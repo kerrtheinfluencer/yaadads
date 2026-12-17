@@ -8,7 +8,7 @@
  *  - Everything else → Network First with cache fallback
  */
 
-const CACHE_VERSION  = 'yaadadz-v157'; // bump this any time style.css or js/*.js changes — otherwise
+const CACHE_VERSION  = 'yaadadz-v158'; // bump this any time style.css or js/*.js changes — otherwise
                                       // Cache-First below will keep serving the OLD file forever,
                                       // no matter how many times the actual file is updated on GitHub.
 const STATIC_CACHE   = CACHE_VERSION + '-static';
@@ -37,6 +37,8 @@ const PRECACHE_URLS = [
   '/smooth.css',
   '/hybrid.css',
   '/motion.css',
+  '/liquid-glass.css',
+  '/js/liquid-glass.js',
   '/js/smooth.js',
   '/js/dock.js',
   '/js/build.js',

@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+/* tools/test-liquid-glass.js — §LIQUID-GLASS v4.4 preview (opt-in skin)
+   Run: node tools/test-liquid-glass.js
+   The preview must change NOTHING for visitors who never open ?ui=glass. */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const root = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+let pass = 0, fail = 0;
+function ok(c, n) { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n); } }
+
+const css = read('liquid-glass.css');
+const js = read('js/liquid-glass.js');
+const html = read('index.html');
+const sw = read('sw.js');
+
+console.log('\n§LIQUID-GLASS — scoped to the opt-in class');
+/* strip comments and @media wrappers, then check every selector list */
+const body = css.replace(/\/\*[\s\S]*?\*\//g, '');
+const rules = [];
+(function walk(s) {
+  let i = 0;
+  while (i < s.length) {
+    const open = s.indexOf('{', i); if (open < 0) break;
+    const head = s.slice(i, open).trim();
+    let depth = 1, j = open + 1;
+    while (j < s.length && depth) { if (s[j] === '{') depth++; else if (s[j] === '}') depth--; j++; }
+    const inner = s.slice(open + 1, j - 1);
+    if (head.startsWith('@media') || head.startsWith('@supports')) walk(inner);
+    else if (head) rules.push(head);
+    i = j;
+  }
+})(body);
+const ownIds = /^(#lgHome|#lgTop|\.lg-[a-z-]+)/;
+const leaks = [];
+rules.forEach(sel => sel.split(',').map(x => x.trim()).forEach(x => {
+  if (x === 'html.lg-ui') return;
+  if (/^html\.lg-ui[\s.:]/.test(x) || /^html:not\(\.lg-ui\)/.test(x)) return;
+  if (ownIds.test(x)) return;           // elements that only exist when the preview is on
+  leaks.push(x);
+}));
+ok(rules.length > 60, 'stylesheet parsed (' + rules.length + ' rules)');
+ok(leaks.length === 0, 'no rule touches the live design outside html.lg-ui' + (leaks.length ? ' — leaks: ' + leaks.slice(0, 5).join(' | ') : ''));
+ok(/#lgHome\s*\{\s*display:\s*none/.test(css), '#lgHome is hidden unless the preview is on');
+ok(/prefers-reduced-transparency/.test(css), 'reduced-transparency gets solid surfaces');
+
+console.log('\n§LIQUID-GLASS — the switch');
+const sw1 = html.match(/<script>\/\* §LIQUID-GLASS preview switch[\s\S]*?<\/script>/);
+ok(!!sw1, 'inline switch present in <head>');
+ok(html.indexOf('§LIQUID-GLASS preview switch') < html.indexOf('<body'), 'switch runs before first paint');
+function runSwitch(search, stored) {
+  const store = Object.assign({}, stored);
+  const cls = new Set();
+  const g = {
+    location: { search },
+    URLSearchParams,
+    localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
+    document: { documentElement: { classList: { add: c => cls.add(c) } } }
+  };
+  const code = sw1[0].replace(/^<script>/, '').replace(/<\/script>$/, '');
+  new Function('location', 'URLSearchParams', 'localStorage', 'document', code)(g.location, g.URLSearchParams, g.localStorage, g.document);
+  return { on: cls.has('lg-ui'), store };
+}
+ok(!runSwitch('', {}).on, 'plain visit → current design');
+ok(runSwitch('?ui=glass', {}).on, '?ui=glass → preview on');
+ok(runSwitch('', { ya_ui: 'glass' }).on, 'remembered on the next visit');
+const off = runSwitch('?ui=classic', { ya_ui: 'glass' });
+ok(!off.on && !('ya_ui' in off.store), '?ui=classic → off and forgotten');
+ok(!runSwitch('?ui=<script>', {}).on, 'any other value → no change');
+
+console.log('\n§LIQUID-GLASS — the script');
+ok(/if \(!root\.classList\.contains\('lg-ui'\)\) return;/.test(js), 'script exits at once when the preview is off');
+ok(!/\.innerHTML\s*=\s*[^;]*\b(a|pick|c)\.(title|desc|parish|seller)\b(?![^;]*esc\()/.test(js), 'ad text never reaches innerHTML unescaped');
+const jsNoHeadline = js.replace(/function headline\(a\) \{[\s\S]*?\n  \}/, '');
+const uses = jsNoHeadline.match(/(esc\()?\b(?:a|pick)\.(?:title|parish|desc)\b(?! ===)/g) || [];
+const raw = uses.filter(u => !u.startsWith('esc('));
+ok(uses.length >= 6 && raw.length === 0, 'every title / parish in markup goes through esc() (' + uses.length + ' places, ' + raw.length + ' raw)');
+ok(/esc\(headline\(pick\)\)/.test(js), 'the pick headline is escaped too');
+ok(/webkitOnly/.test(js) && /lg-refract/.test(js) && /perf-lite/.test(js), 'refraction only on Chromium and never on lite phones');
+ok(!/fetch\(|XMLHttpRequest|supabase/.test(js), 'no network calls — uses ads already loaded');
+ok(/location\.replace\(location\.pathname \+ '\?ui=classic'\)/.test(js), '"switch back" link turns it off');
+
+/* headline helper: run it in isolation */
+const hSrc = js.match(/function headline\(a\) \{[\s\S]*?\n  \}/)[0];
+const headline = new Function(hSrc + '; return headline;')();
+ok(headline({ title: 'T', desc: 'Clean, papers ready. Push start.' }) === 'Clean, papers ready.', 'pick headline uses the first short sentence');
+ok(headline({ title: 'T', desc: 'CALL NOW 876-555-1234!' }) === 'T', 'shouty or phone-number sentence → falls back to the title');
+ok(headline({ title: 'T', desc: '🚗 Clean car for sale.' }) === 'T', 'emoji sentence → title');
+ok(headline({ title: 'T', desc: '' }) === 'T', 'no description → title');
+
+console.log('\n§LIQUID-GLASS — wiring');
+const iL = html.indexOf('src="js/liquid-glass.js"'), iB = html.indexOf('src="js/boot.js"'), iD = html.indexOf('src="js/dock.js"');
+ok(iL > iD && iL < iB, 'loads after dock.js and before boot.js (so the renderHome hook is in place)');
+ok(html.indexOf('href="liquid-glass.css"') > html.indexOf('href="motion.css"'), 'stylesheet loads after motion.css');
+ok(sw.includes("'/liquid-glass.css'") && sw.includes("'/js/liquid-glass.js'"), 'both files precached');
+['pill', 'round', 'circle'].forEach(n => ok(fs.existsSync(path.join(root, 'img/lg/' + n + '.png')), 'displacement map img/lg/' + n + '.png exists'));
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

@@ -430,6 +430,8 @@ if ('serviceWorker' in navigator) {
 (function(){try{var r=document.documentElement,f=null;try{var q=new URLSearchParams(location.search).get('perf');if(q==='lite'||q==='full')localStorage.setItem('ya_perf',q);f=localStorage.getItem('ya_perf');}catch(e){}
 var c=navigator.connection||{},lite=f==='lite'||(f!=='full'&&(c.saveData||(navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4));
 r.classList.add(lite?'perf-lite':'perf-full');}catch(e){}})();</script>
+<script>/* §LIQUID-GLASS preview switch — ?ui=glass turns it on for this browser, ?ui=classic turns it off. */
+(function(){try{var q=new URLSearchParams(location.search).get('ui');if(q==='glass')localStorage.setItem('ya_ui','glass');else if(q==='classic')localStorage.removeItem('ya_ui');if(localStorage.getItem('ya_ui')==='glass')document.documentElement.classList.add('lg-ui');}catch(e){}})();</script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="ad-feedback.css">
 <link rel="stylesheet" href="ad-report.css">
@@ -440,6 +442,8 @@ r.classList.add(lite?'perf-lite':'perf-full');}catch(e){}})();</script>
 <link rel="stylesheet" href="smooth.css">
 <link rel="stylesheet" href="hybrid.css">
 <link rel="stylesheet" href="motion.css">
+<!-- §LIQUID-GLASS — every rule is scoped to html.lg-ui (opt-in preview), so this changes nothing for anyone else. -->
+<link rel="stylesheet" href="liquid-glass.css">
 
 
 
@@ -1587,6 +1591,8 @@ function v3HeroSearch(e){
 <script src="js/site-updates.js" defer></script>
 <script src="js/smooth.js" defer></script>
 <script src="js/dock.js" defer></script>
+<!-- §LIQUID-GLASS — v4.4 preview, only active after yaadadz.com/?ui=glass. Delete this line, the liquid-glass.css link and the switch in <head> to remove it. -->
+<script src="js/liquid-glass.js" defer></script>
 <script src="js/boot.js" defer></script>
 <!-- ── REFERRAL ENV BINDINGS ── -->
 <script>
