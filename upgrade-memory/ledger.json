@@ -536,6 +536,43 @@
           "text": "\"test:home\""
         }
       ]
+    },
+    {
+      "id": "saved-search-push-alerts",
+      "status": "active",
+      "since": "v4.2",
+      "area": "Alerts",
+      "title": "Saved searches only alerted while the app was open",
+      "problem": "\"Notify me\" saved the search on the phone only, and checkSavedSearchAlerts ran inside the open page, so a member with the app closed never heard about a new match.",
+      "fix": "Saved searches are mirrored to Supabase (saved_search_alerts, RLS-locked, reached only through save_search_alert / delete_search_alert). tools/search-alerts.js runs on every new ad from .github/workflows/search-alerts.yml and sends Web Push straight to the phone.",
+      "rule": "Alerts must be delivered server-side. Never fall back to page-only alerts, never open saved_search_alerts to anon with a policy, and keep the server VAPID public key equal to js/core.js.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/search-ai.js",
+          "text": "rpc('save_search_alert'"
+        },
+        {
+          "type": "contains",
+          "file": "js/v3-screens.js",
+          "text": "removeSearchAlert(gone.query)"
+        },
+        {
+          "type": "contains",
+          "file": ".github/workflows/search-alerts.yml",
+          "text": "node tools/search-alerts.js"
+        },
+        {
+          "type": "absent-regex",
+          "file": "sql/saved-search-alerts.sql",
+          "pattern": "create\\s+policy"
+        },
+        {
+          "type": "contains",
+          "file": "package.json",
+          "text": "tools/test-search-alerts.js"
+        }
+      ]
     }
   ]
 }

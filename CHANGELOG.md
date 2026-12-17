@@ -5,7 +5,17 @@
 > Do not edit by hand — it regenerates itself on every commit and on
 > push to main (`npm run changelog` refreshes it manually).
 
-## ✨ v4.1 — Smoother and livelier (Nov 17, 2026) · latest
+## 🔔 v4.2 — Alerts for your saved searches (Dec 16, 2026) · latest
+
+Search for what you want, tap “Notify me”, and we will send you a notification the moment a matching ad is posted, even when Yaad Adz is closed. Your price limit and parish are remembered, so you only hear about what you can actually buy.
+
+- New: saved searches now send a notification when a matching ad is posted, even with the app closed
+- New: tap the notification to go straight to the new ad, or to all the new matches if there are several
+- New: your price range, parish and category are part of the alert, so “Honda Fit under 1.2 million in St. Catherine” only tells you about exactly that
+- Improved: deleting a saved search under Saved › Searches also stops its notifications
+- Note: on iPhone, add Yaad Adz to your Home Screen first, so notifications can reach you
+
+## ✨ v4.1 — Smoother and livelier (Nov 17, 2026)
 
 Everything now moves more smoothly, and new notifications pop up in the middle of your screen, then fly back into the bell at the top.
 

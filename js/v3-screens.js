@@ -180,8 +180,10 @@
     if (ds) {
       e.stopPropagation();
       safe(function () {
-        var list = savedSearches(); list.splice(+ds.getAttribute('data-del-search'), 1);
+        var list = savedSearches(); var gone = list.splice(+ds.getAttribute('data-del-search'), 1)[0];
         localStorage.setItem('ya_saved_searches', JSON.stringify(list));
+        // §SEARCH-ALERTS — stop the push alert on the server too.
+        if (gone && gone.query && typeof removeSearchAlert === 'function') removeSearchAlert(gone.query);
       });
       renderSaved(); return;
     }

@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 154 · release v4.1 · package 4.1.0. The site never goes below these.
+**High-water mark:** build 155 · release v4.2 · package 4.2.0. The site never goes below these.
 
-20 active memories, 61 guards, 0 retired.
+21 active memories, 66 guards, 0 retired.
 
 ## Accessibility
 
@@ -26,6 +26,16 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** A full-width Continue with Google button with the Google logo; email is behind "Use email instead".
 - **Rule:** The primary action on the join card is Google. The email form stays collapsed by default.
 - **Guards:** 3
+
+## Alerts
+
+### Saved searches only alerted while the app was open  `saved-search-push-alerts`
+
+- **Since:** v4.2
+- **Problem:** "Notify me" saved the search on the phone only, and checkSavedSearchAlerts ran inside the open page, so a member with the app closed never heard about a new match.
+- **Fix:** Saved searches are mirrored to Supabase (saved_search_alerts, RLS-locked, reached only through save_search_alert / delete_search_alert). tools/search-alerts.js runs on every new ad from .github/workflows/search-alerts.yml and sends Web Push straight to the phone.
+- **Rule:** Alerts must be delivered server-side. Never fall back to page-only alerts, never open saved_search_alerts to anon with a policy, and keep the server VAPID public key equal to js/core.js.
+- **Guards:** 5
 
 ## CI
 

@@ -1,6 +1,6 @@
 {
   "name": "yaadadz-page-generator",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Static ad page generator for Yaad Adz",
   "private": true,
   "scripts": {
@@ -19,7 +19,7 @@
     "memory:add": "node tools/upgrade-memory.js add",
     "memory:stamp": "node tools/upgrade-memory.js stamp",
     "test:memory": "node tools/test-upgrade-memory.js",
-    "test": "node tools/test-cleanup.js && node tools/upgrade-memory.js check && node tools/test-upgrade-memory.js && node tools/verify-v2.js && node tools/test-page-scripts.js && node tools/test-changelog-privacy.js && node tools/test-chat-v2.js && node tools/test-chat-wiring.js && node tools/test-onboarding.js && node tools/test-data-safety.js && node tools/test-p1-parity.js && node tools/test-p1-no-cdn.js && node tools/test-admin.js && node tools/test-reports.js && node tools/test-for-you.js && node tools/test-gen-perf.js && node tools/test-generator-security.js && node --test tools/test-account-referrals.js",
+    "test": "node tools/test-cleanup.js && node tools/upgrade-memory.js check && node tools/test-upgrade-memory.js && node tools/verify-v2.js && node tools/test-page-scripts.js && node tools/test-changelog-privacy.js && node tools/test-chat-v2.js && node tools/test-chat-wiring.js && node tools/test-onboarding.js && node tools/test-data-safety.js && node tools/test-p1-parity.js && node tools/test-p1-no-cdn.js && node tools/test-admin.js && node tools/test-reports.js && node tools/test-for-you.js && node tools/test-gen-perf.js && node tools/test-search-alerts.js && node tools/test-generator-security.js && node --test tools/test-account-referrals.js",
     "test:onboarding": "node tools/test-onboarding.js",
     "test:cleanup": "node tools/test-cleanup.js",
     "test:safety": "node tools/test-data-safety.js",
@@ -32,6 +32,8 @@
     "test:home": "node tools/test-home-nav.js",
     "test:for-you": "node tools/test-for-you.js",
     "test:gen": "node tools/test-gen-perf.js",
+    "test:alerts": "node tools/test-search-alerts.js",
+    "alerts:dry": "node tools/search-alerts.js --dry-run",
     "fy:preview": "node tools/fy-preview.js"
   },
   "dependencies": {

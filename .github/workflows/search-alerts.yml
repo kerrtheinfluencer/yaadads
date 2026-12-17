@@ -1,0 +1,48 @@
+name: Search Alerts
+
+# §SEARCH-ALERTS — push "new match" notifications for saved searches.
+# Fires on the same repository_dispatch the page generator uses when an ad is
+# posted (supabase-migration-3-instant-page-regen.sql), plus a 30-minute
+# safety net. Read-only on the repo: it never commits anything.
+#
+# Needs these repo secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   (already set)
+#   VAPID_PRIVATE_KEY                         (NEW — the private half of the
+#                                              VAPID key pair in js/core.js)
+
+on:
+  repository_dispatch:
+    types: [new-ad-posted]
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: search-alerts
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  alerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # --no-save / --no-package-lock: web-push is only needed here, so
+      # package.json and package-lock.json stay exactly as they are.
+      - name: Install web-push
+        run: npm install --no-save --no-package-lock --ignore-scripts web-push@3.6.7
+
+      - name: Send alerts
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+        run: node tools/search-alerts.js

@@ -2744,14 +2744,81 @@ function getSavedSearches(){try{return JSON.parse(localStorage.getItem(SAVED_SEA
 function saveSearchAlert(query,filters){
   try{
     const searches=getSavedSearches();
-    if(searches.find(s=>s.query===query)){showToast("Already saved! We'll notify you 🔔",'🔔');return;}
+    if(searches.find(s=>s.query===query)){showToast("Already saved! We'll notify you 🔔",'🔔');syncSearchAlert(query,filters);return;}
     searches.unshift({query,filters:filters||{},saved:Date.now()});
     if(searches.length>10) searches.length=10;
     localStorage.setItem(SAVED_SEARCHES_KEY,JSON.stringify(searches));
     showToast("Search saved! We'll notify you when new listings match 🔔",'🔔');
-    if(typeof requestPushPermission==='function') setTimeout(requestPushPermission,1000);
+    // §SEARCH-ALERTS — called straight from the tap, so the permission prompt
+    // still counts as user-initiated on iPhone (a setTimeout would lose that).
+    syncSearchAlert(query,filters,true);
   }catch(e){}
 }
+
+/* §SEARCH-ALERTS — saved searches also live in Supabase (saved_search_alerts),
+   keyed by this phone's push endpoint, so tools/search-alerts.js can push a
+   "new match" even when the app is closed. localStorage stays the source of
+   truth for the Saved › Searches screen; the server copy is best-effort. */
+function _alertSlim(filters){
+  const f=filters||{},o={};
+  if(Array.isArray(f.categories)&&f.categories.length)o.categories=f.categories.slice(0,5).map(String);
+  if(f.parish)o.parish=String(f.parish);
+  if(f.minPrice)o.minPrice=Number(f.minPrice)||undefined;
+  if(f.maxPrice)o.maxPrice=Number(f.maxPrice)||undefined;
+  if(Array.isArray(f.keywords)&&f.keywords.length)o.keywords=f.keywords.slice(0,8).map(String);
+  if(f.negotiable)o.negotiable=true;
+  return o;
+}
+async function _alertEndpoint(askIfNeeded){
+  try{
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)||typeof Notification==='undefined')return null;
+    if(Notification.permission==='granted'){
+      const reg=await navigator.serviceWorker.ready;
+      const sub=await reg.pushManager.getSubscription();
+      if(sub)return sub.endpoint;
+    }
+    if(!askIfNeeded||Notification.permission==='denied')return null;
+    if(typeof subscribeToPush!=='function')return null;
+    const okd=await subscribeToPush();
+    if(!okd)return null;
+    const reg2=await navigator.serviceWorker.ready;
+    const sub2=await reg2.pushManager.getSubscription();
+    return sub2?sub2.endpoint:null;
+  }catch(e){return null;}
+}
+function _markAlertSynced(query,on){
+  try{
+    const list=getSavedSearches(),s=list.find(x=>x.query===query);
+    if(s){s.synced=!!on;localStorage.setItem(SAVED_SEARCHES_KEY,JSON.stringify(list));}
+  }catch(e){}
+}
+async function syncSearchAlert(query,filters,askIfNeeded){
+  try{
+    if(!query||typeof _db==='undefined'||!_db)return false;
+    const endpoint=await _alertEndpoint(!!askIfNeeded);
+    if(!endpoint)return false;
+    const {error}=await _db.rpc('save_search_alert',{p_endpoint:endpoint,p_query:String(query).slice(0,200),p_filters:_alertSlim(filters)});
+    if(error)return false;
+    _markAlertSynced(query,true);
+    return true;
+  }catch(e){return false;}
+}
+async function removeSearchAlert(query){
+  try{
+    if(!query||typeof _db==='undefined'||!_db)return;
+    const endpoint=await _alertEndpoint(false);
+    if(!endpoint)return;
+    await _db.rpc('delete_search_alert',{p_endpoint:endpoint,p_query:String(query)});
+  }catch(e){}
+}
+/* Upload searches saved before this feature (or while offline) once push is on. */
+function syncPendingSearchAlerts(){
+  try{
+    if(typeof Notification==='undefined'||Notification.permission!=='granted')return;
+    getSavedSearches().filter(s=>!s.synced).slice(0,10).forEach(function(s){syncSearchAlert(s.query,s.filters,false);});
+  }catch(e){}
+}
+setTimeout(syncPendingSearchAlerts,8000);
 
 
 function checkSavedSearchAlerts(newAds){

@@ -32,7 +32,7 @@
 
 
 var SITE_UPDATES = {
-  current: 'v4-1-smoother',
+  current: 'v4-2-search-alerts',
   items: {
     'message-v2': {
       version: 'v2.17',
@@ -484,6 +484,23 @@ var SITE_UPDATES = {
         'New: Ask Yaad Brain now has an animated chat bubble with typing dots, and the Home tab scrolls you back to the top when you are already on Home',
         'Fixed: the highlighted tab on the minimized bar is no longer cut off at the edge',
         'Fixed: the listing photo and the contact bar no longer shake while you scroll up and down on an ad',
+      ],
+      url: '/',
+    },
+    'v4-2-search-alerts': {
+      version: 'v4.2',
+      icon: '🔔',
+      title: 'Alerts for your saved searches',
+      cta: 'Ask Yaad Brain',
+      ctaFn: 'openAiSheet',
+      body: 'Search for what you want, tap “Notify me”, and we will send you a notification the moment a matching ad is posted, even when Yaad Adz is closed. Your price limit and parish are remembered, so you only hear about what you can actually buy.',
+      date: 'Dec 16, 2026',
+      notes: [
+        'New: saved searches now send a notification when a matching ad is posted, even with the app closed',
+        'New: tap the notification to go straight to the new ad, or to all the new matches if there are several',
+        'New: your price range, parish and category are part of the alert, so “Honda Fit under 1.2 million in St. Catherine” only tells you about exactly that',
+        'Improved: deleting a saved search under Saved › Searches also stops its notifications',
+        'Note: on iPhone, add Yaad Adz to your Home Screen first, so notifications can reach you',
       ],
       url: '/',
     },
