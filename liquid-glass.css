@@ -1,9 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   §LIQUID-GLASS — v4.4 preview skin (iOS 26 "Liquid Glass" material).
-   OPT-IN ONLY: every rule is scoped to html.lg-ui, which is set by the inline
-   switch in index.html when someone opens yaadadz.com/?ui=glass (remembered in
-   localStorage ya_ui). ?ui=classic turns it off again. Visitors who never use
-   the switch get no change at all from this file.
+   §LIQUID-GLASS — v4.4 design (iOS 26 "Liquid Glass" material). DEFAULT since v4.4.
+   Every rule is scoped to html.lg-ui, which the inline switch in index.html sets
+   for everyone unless this browser chose yaadadz.com/?ui=classic (remembered in
+   localStorage ya_ui='classic'); ?ui=glass brings it back. With the class off,
+   this file changes nothing, so the classic design stays intact.
    Phones only (≤640px), like hybrid.css. Loads after hybrid.css so it wins.
 
    The material:

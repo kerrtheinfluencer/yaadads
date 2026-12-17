@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* tools/test-liquid-glass.js — §LIQUID-GLASS v4.4 preview (opt-in skin)
    Run: node tools/test-liquid-glass.js
-   The preview must change NOTHING for visitors who never open ?ui=glass. */
+   Liquid Glass is the default; ?ui=classic must still get the untouched classic design. */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -41,14 +41,14 @@ rules.forEach(sel => sel.split(',').map(x => x.trim()).forEach(x => {
   leaks.push(x);
 }));
 ok(rules.length > 60, 'stylesheet parsed (' + rules.length + ' rules)');
-ok(leaks.length === 0, 'no rule touches the live design outside html.lg-ui' + (leaks.length ? ' — leaks: ' + leaks.slice(0, 5).join(' | ') : ''));
+ok(leaks.length === 0, 'no rule touches the classic design outside html.lg-ui' + (leaks.length ? ' — leaks: ' + leaks.slice(0, 5).join(' | ') : ''));
 ok(/#lgHome\s*\{\s*display:\s*none/.test(css), '#lgHome is hidden unless the preview is on');
 ok(/prefers-reduced-transparency/.test(css), 'reduced-transparency gets solid surfaces');
 
 console.log('\n§LIQUID-GLASS — the switch');
-const sw1 = html.match(/<script>\/\* §LIQUID-GLASS preview switch[\s\S]*?<\/script>/);
+const sw1 = html.match(/<script>\/\* §LIQUID-GLASS switch[\s\S]*?<\/script>/);
 ok(!!sw1, 'inline switch present in <head>');
-ok(html.indexOf('§LIQUID-GLASS preview switch') < html.indexOf('<body'), 'switch runs before first paint');
+ok(html.indexOf('§LIQUID-GLASS switch') < html.indexOf('<body'), 'switch runs before first paint');
 function runSwitch(search, stored) {
   const store = Object.assign({}, stored);
   const cls = new Set();
@@ -62,12 +62,13 @@ function runSwitch(search, stored) {
   new Function('location', 'URLSearchParams', 'localStorage', 'document', code)(g.location, g.URLSearchParams, g.localStorage, g.document);
   return { on: cls.has('lg-ui'), store };
 }
-ok(!runSwitch('', {}).on, 'plain visit → current design');
-ok(runSwitch('?ui=glass', {}).on, '?ui=glass → preview on');
-ok(runSwitch('', { ya_ui: 'glass' }).on, 'remembered on the next visit');
-const off = runSwitch('?ui=classic', { ya_ui: 'glass' });
-ok(!off.on && !('ya_ui' in off.store), '?ui=classic → off and forgotten');
-ok(!runSwitch('?ui=<script>', {}).on, 'any other value → no change');
+ok(runSwitch('', {}).on, 'plain visit → Liquid Glass (the default)');
+const off = runSwitch('?ui=classic', {});
+ok(!off.on && off.store.ya_ui === 'classic', '?ui=classic → classic design, remembered');
+ok(!runSwitch('', { ya_ui: 'classic' }).on, 'classic stays on the next visit');
+const back = runSwitch('?ui=glass', { ya_ui: 'classic' });
+ok(back.on && !('ya_ui' in back.store), '?ui=glass → back to Liquid Glass');
+ok(runSwitch('?ui=<script>', {}).on && runSwitch('', { ya_ui: 'glass' }).on, 'any other value → default');
 
 console.log('\n§LIQUID-GLASS — the script');
 ok(/if \(!root\.classList\.contains\('lg-ui'\)\) return;/.test(js), 'script exits at once when the preview is off');
@@ -80,7 +81,7 @@ ok(/esc\(headline\(pick\)\)/.test(js), 'the pick headline is escaped too');
 ok(/webkitOnly/.test(js) && /lg-refract/.test(js) && /perf-lite/.test(js), 'refraction only on Chromium and never on lite phones');
 const fetches = js.match(/fetch\(([^)]*)\)/g) || [];
 ok(!/XMLHttpRequest|supabase/.test(js) && fetches.length === 1 && fetches[0] === "fetch('/gas-prices-data.json')", 'only network call is the same-origin gas file (ads come from what is already loaded)');
-ok(/location\.replace\(location\.pathname \+ '\?ui=classic'\)/.test(js), '"switch back" link turns it off');
+ok(/location\.replace\(location\.pathname \+ '\?ui=classic'\)/.test(js), '"classic design" link at the end of the feed switches over');
 
 /* headline helper: run it in isolation */
 const hSrc = js.match(/function headline\(a\) \{[\s\S]*?\n  \}/)[0];
@@ -91,7 +92,7 @@ ok(headline({ title: 'T', desc: '🚗 Clean car for sale.' }) === 'T', 'emoji se
 ok(headline({ title: 'T', desc: '' }) === 'T', 'no description → title');
 
 console.log('\n§LIQUID-GLASS — tab bar (Tiles on home)');
-ok(/html\.lg-ui body \.mob-nav \{ display: none !important; \}/.test(css), 'the old tab bar is hidden only in the preview');
+ok(/html\.lg-ui body \.mob-nav \{ display: none !important; \}/.test(css), 'the classic tab bar is hidden only under Liquid Glass');
 ['mnHome', 'mnSaved', 'mnMsgs', 'mnAccount'].forEach(id => ok(js.includes("id: '" + id + "'") && html.includes('id="' + id + '"'), 'tab ' + id + ' passes taps to the real tab'));
 ok(/typeof openPostAd === 'function'\) openPostAd\(\)/.test(js), '+ opens the real Post an ad');
 ok(/#lgDock\.merged \.lgd-tiles/.test(css) && /#lgDock\.merged \.lgd-mini/.test(css), 'scrolling down merges tiles and tabs into the small capsule');

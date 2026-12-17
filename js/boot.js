@@ -49,7 +49,7 @@ init();
      too, not just the ones named here. */
   function ptrBlockedTarget(el) {
     if (!el || !el.closest) return false;
-    if (el.closest('.cat-row, .rail-start, .rail-end, .recent-search-row, .results-header, .gallery-track')) return true;
+    if (el.closest('.cat-row, .rail-start, .rail-end, .recent-search-row, .results-header, .gallery-track, .lg-rail, .lg-tiles, #lgDock, #lgTop')) return true;
     var n = el;
     while (n && n !== document.body) {
       var ox = getComputedStyle(n).overflowX;

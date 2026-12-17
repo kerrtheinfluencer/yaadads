@@ -32,7 +32,7 @@
 
 
 var SITE_UPDATES = {
-  current: 'v4-3-trust',
+  current: 'v4-4-liquid-glass',
   items: {
     'message-v2': {
       version: 'v2.17',
@@ -517,6 +517,22 @@ var SITE_UPDATES = {
         'New: car ads link to the import cost calculator, so you can compare with shipping one in',
         'New: a warning in chat when a message asks for a deposit, a transfer, a gift card or a code',
         'Improved: saved searches show their filters and whether push alerts are on, with a button to turn them on',
+      ],
+      url: '/',
+    },
+    'v4-4-liquid-glass': {
+      version: 'v4.4',
+      icon: '🫧',
+      title: 'A new look: Liquid Glass',
+      body: 'Yaad Adz has a new design. The home screen opens with a pick of the day, the newest listings in the busiest category and what is popular in your parish. Buttons and bars are made of clear glass that bends the photos behind it, like the latest iPhone. The tab bar shows today\u2019s gas price and Ask Yaad Brain, and folds into one small pill while you scroll so you see more photos. Ads open as a full-screen photo with the details on a glass sheet.',
+      date: 'Dec 17, 2026',
+      notes: [
+        'New: home screen with a pick of the day, a "New in" row and a popular list you can set to your parish',
+        'New: round category buttons that show a photo from that category',
+        'New: gas price and Ask Yaad Brain tiles on the home screen tab bar',
+        'New: the tab bar folds into one pill while you scroll down and opens again when you scroll up',
+        'New: ads open as a full-screen photo with a glass sheet for the details',
+        'Prefer the old look? Open yaadadz.com/?ui=classic (or use the link at the end of the feed)',
       ],
       url: '/',
     },

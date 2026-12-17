@@ -105,7 +105,8 @@ async function waitForCdp() {
     await send('Network.enable');
     await send('Network.setCacheDisabled', { cacheDisabled: true });
     await send('Network.setBypassServiceWorker', { bypass: true });
-    await send('Page.navigate', { url: 'http://localhost:' + PORT + '/' });
+    /* this measures the classic hero; Liquid Glass (the default since v4.4) replaces it on phones and has tools/test-liquid-glass.js */
+    await send('Page.navigate', { url: 'http://localhost:' + PORT + '/?ui=classic' });
     await new Promise(resolve => setTimeout(resolve, 9000));
     await evaluate(`document.fonts.ready.then(() => true)`);
     // Dismiss onboarding only in this disposable browser, to measure the feed.

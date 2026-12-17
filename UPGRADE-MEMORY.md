@@ -3,7 +3,7 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 161 · release v4.3 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 162 · release v4.4 · package 4.4.0. The site never goes below these.
 
 24 active memories, 79 guards, 0 retired.
 
@@ -49,12 +49,12 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 
 ## Design
 
-### New Liquid Glass look is a preview, not a switch-over  `liquid-glass-preview-opt-in`
+### Liquid Glass went live only after it was reviewed in a preview  `liquid-glass-preview-opt-in`
 
 - **Since:** v4.4
 - **Problem:** A full visual redesign shipped straight to everyone can't be reviewed on a real phone first, and a bad look reaches every visitor at once.
-- **Fix:** liquid-glass.css + js/liquid-glass.js only act when html.lg-ui is set. The inline switch in <head> sets it after yaadadz.com/?ui=glass (remembered in localStorage ya_ui); ?ui=classic turns it off. Refraction (SVG backdrop filters) is Chromium-only and skipped on perf-lite phones. The preview's tab bar is "Tiles on home" (#lgDock): it passes every tap to the real, hidden #mobNav buttons and folds into a small capsule while scrolling down.
-- **Rule:** Every rule in liquid-glass.css stays scoped to html.lg-ui (tools/test-liquid-glass.js fails on a leak). Do not make it the default without Renardo's approval on his iPhone.
+- **Fix:** liquid-glass.css + js/liquid-glass.js only act when html.lg-ui is set. The inline switch in <head> sets it after yaadadz.com/?ui=glass (remembered in localStorage ya_ui); ?ui=classic turns it off. Refraction (SVG backdrop filters) is Chromium-only and skipped on perf-lite phones. The preview's tab bar is "Tiles on home" (#lgDock): it passes every tap to the real, hidden #mobNav buttons and folds into a small capsule while scrolling down. Approved and turned on for everyone in v4.4: the switch now defaults to Liquid Glass; ?ui=classic keeps the previous design (localStorage ya_ui='classic').
+- **Rule:** Every rule in liquid-glass.css stays scoped to html.lg-ui (tools/test-liquid-glass.js fails on a leak), so ?ui=classic keeps working. Big visual changes go behind a preview first and only become the default after Renardo approves them on his iPhone.
 - **Guards:** 6
 
 ## Layout

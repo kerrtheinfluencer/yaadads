@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "build": 161,
-  "release": "v4.3",
+  "build": 162,
+  "release": "v4.4",
   "package": "4.4.0",
   "ledgerIds": [
     "ad-feedback-no-markup-strings",
@@ -54,7 +54,8 @@
     "v4-fresh-look",
     "v4-1-smoother",
     "v4-2-search-alerts",
-    "v4-3-trust"
+    "v4-3-trust",
+    "v4-4-liquid-glass"
   ],
   "updated": "2026-12-17"
 }

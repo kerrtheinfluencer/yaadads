@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   §LIQUID-GLASS — v4.4 preview (yaadadz.com/?ui=glass). Styles: liquid-glass.css.
+   §LIQUID-GLASS — v4.4 default design (?ui=classic keeps the previous one). Styles: liquid-glass.css.
    ───────────────────────────────────────────────────────────────────────────
-   Does nothing unless html.lg-ui is set (by the inline switch in index.html).
+   Does nothing unless html.lg-ui is set (by the inline switch in index.html; on by default).
    When it is on, it:
      1. adds the SVG refraction filters and, on Chromium, html.lg-refract
      2. builds the new home shelf (#lgHome) from the ads already loaded:
@@ -559,7 +559,7 @@
       if (grid && !$('lgOff')) {
         var b = document.createElement('button');
         b.type = 'button'; b.id = 'lgOff'; b.className = 'lg-off'; b.setAttribute('data-lg', 'off');
-        b.textContent = 'Liquid Glass preview · switch back to the current design';
+        b.textContent = 'Prefer the previous look? Switch to the classic design';
         b.addEventListener('click', off);
         grid.parentNode.insertBefore(b, grid.nextSibling);
         b.style.display = 'block'; b.style.margin = '18px auto 190px';
