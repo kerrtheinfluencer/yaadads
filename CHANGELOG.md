@@ -5,7 +5,18 @@
 > Do not edit by hand — it regenerates itself on every commit and on
 > push to main (`npm run changelog` refreshes it manually).
 
-## 🔔 v4.2 — Alerts for your saved searches (Dec 16, 2026) · latest
+## 🛡️ v4.3 — Safer deals and prices in US dollars (Dec 16, 2026) · latest
+
+Every ad now shows how long the seller has been on Yaad Adz and how many ads they have posted, plus a tip on where to meet safely. You can switch any price to US dollars, and car ads link to our import cost calculator. In chats, we now warn you if a message looks like a scam, like a request for a deposit before you see the item.
+
+- New: switch any price between JMD and USD (an approximate rate, remembered on your phone)
+- New: see when a seller joined Yaad Adz and how many ads they have posted
+- New: a safety tip on every ad, worded for cars, rentals, jobs and services
+- New: car ads link to the import cost calculator, so you can compare with shipping one in
+- New: a warning in chat when a message asks for a deposit, a transfer, a gift card or a code
+- Improved: saved searches show their filters and whether push alerts are on, with a button to turn them on
+
+## 🔔 v4.2 — Alerts for your saved searches (Dec 16, 2026)
 
 Search for what you want, tap “Notify me”, and we will send you a notification the moment a matching ad is posted, even when Yaad Adz is closed. Your price limit and parish are remembered, so you only hear about what you can actually buy.
 

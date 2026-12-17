@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 155 · release v4.2 · package 4.2.0. The site never goes below these.
+**High-water mark:** build 157 · release v4.3 · package 4.3.0. The site never goes below these.
 
-21 active memories, 66 guards, 0 retired.
+23 active memories, 73 guards, 0 retired.
 
 ## Accessibility
 
@@ -197,4 +197,22 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Problem:** A change used innerHTML in js/ad-feedback.js; the security test rejects that and CI went red.
 - **Fix:** The Google button and its logo are built with createElement/createElementNS.
 - **Rule:** js/ad-feedback.js never uses innerHTML or localStorage (member text goes in through textContent only).
+- **Guards:** 3
+
+## Trust
+
+### Ad pages had no trust or currency help  `ad-trust-strip`
+
+- **Since:** v4.3
+- **Problem:** Buyers had no way to judge a seller's history, no USD view for diaspora buyers, and no safety tip on the listing itself.
+- **Fix:** js/ad-trust.js enhances both the generated /ad/ page and the in-app detail view: JMD/USD switch, seller-history line from the public ads table, category meetup tip, and an import-cost link on vehicles.
+- **Rule:** Trust info must be real data (no invented badges or counts). Listing text goes through textContent only. Both ad surfaces carry data-ad-trust.
+- **Guards:** 4
+
+### Chats gave no warning on deposit scams  `scam-radar-in-chat`
+
+- **Since:** v4.3
+- **Problem:** Common scams (deposit to hold, Western Union, gift cards, OTP codes) arrived in chat with only a generic safety line.
+- **Fix:** js/scam-radar.js matches incoming messages on the phone and shows one static warning per thread, dismissible per chat. Normal rental security deposits are not flagged.
+- **Rule:** Only check INCOMING messages; never echo message text into the warning; keep the rental security-deposit case unflagged.
 - **Guards:** 3

@@ -32,7 +32,7 @@
 
 
 var SITE_UPDATES = {
-  current: 'v4-2-search-alerts',
+  current: 'v4-3-trust',
   items: {
     'message-v2': {
       version: 'v2.17',
@@ -501,6 +501,22 @@ var SITE_UPDATES = {
         'New: your price range, parish and category are part of the alert, so “Honda Fit under 1.2 million in St. Catherine” only tells you about exactly that',
         'Improved: deleting a saved search under Saved › Searches also stops its notifications',
         'Note: on iPhone, add Yaad Adz to your Home Screen first, so notifications can reach you',
+      ],
+      url: '/',
+    },
+    'v4-3-trust': {
+      version: 'v4.3',
+      icon: '🛡️',
+      title: 'Safer deals and prices in US dollars',
+      body: 'Every ad now shows how long the seller has been on Yaad Adz and how many ads they have posted, plus a tip on where to meet safely. You can switch any price to US dollars, and car ads link to our import cost calculator. In chats, we now warn you if a message looks like a scam, like a request for a deposit before you see the item.',
+      date: 'Dec 16, 2026',
+      notes: [
+        'New: switch any price between JMD and USD (an approximate rate, remembered on your phone)',
+        'New: see when a seller joined Yaad Adz and how many ads they have posted',
+        'New: a safety tip on every ad, worded for cars, rentals, jobs and services',
+        'New: car ads link to the import cost calculator, so you can compare with shipping one in',
+        'New: a warning in chat when a message asks for a deposit, a transfer, a gift card or a code',
+        'Improved: saved searches show their filters and whether push alerts are on, with a button to turn them on',
       ],
       url: '/',
     },

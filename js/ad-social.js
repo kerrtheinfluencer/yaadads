@@ -140,7 +140,10 @@ function showAdInline(ad) {
   var isSold = ad.status === 'sold';
   var spec = function (ic, k, v) { return '<div class="v3d-spec"><span class="v3d-spec-ic" aria-hidden="true">' + ic + '</span><span class="v3d-spec-k">' + k + '</span><span class="v3d-spec-v">' + v + '</span></div>'; };
 
-  var html = '<div class="v3d">'
+  /* §AD-TRUST — js/ad-trust.js reads these to add the JMD/USD switch, the
+     seller-history line, the meetup tip and (vehicles) the import link. */
+  var trustAttrs = ' data-ad-trust data-price="' + (Number(ad.price) > 0 ? Number(ad.price) : 0) + '" data-category="' + escHtml(ad.category || '') + '" data-parish="' + escHtml(ad.parish || '') + '" data-seller-id="' + escHtml(ad.sellerId || '') + '" data-status="' + escHtml(ad.status || '') + '"';
+  var html = '<div class="v3d"' + trustAttrs + '>'
     + (photos.length ? '<div class="v3d-bg" aria-hidden="true"></div>' : '')
     + '<div class="v3d-hero">'
     +   gallery
@@ -188,6 +191,7 @@ function showAdInline(ad) {
 
   var el = document.getElementById('detailPage');
   el.innerHTML = html;
+  try { if (window.YaadAdTrust) window.YaadAdTrust.scan(el); } catch (e) {}
   /* §MSG-V2 — mount the real Message button now that the markup exists. Built
      with DOM APIs and wired by listener: a seller NAME never reaches an inline
      handler (it is read from the ad at click time instead). */

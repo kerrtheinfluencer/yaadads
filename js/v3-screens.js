@@ -100,16 +100,51 @@
   }
 
   function savedSearches() { var s = []; safe(function () { s = (typeof getSavedSearches === 'function') ? getSavedSearches() : []; }); return s; }
+  /* §SEARCH-ALERTS-UI (v4.3) — each saved search is a card: the query, its
+     filters as chips (category, parish, price range), and whether push
+     alerts reach this phone with the app closed. "Turn on" asks for
+     notification permission from the tap and syncs it (js/search-ai.js). */
+  function fmtM(n) { n = Number(n) || 0; return n >= 1e6 ? 'J$' + (Math.round(n / 1e5) / 10) + 'M' : n >= 1e3 ? 'J$' + Math.round(n / 1e3) + 'K' : 'J$' + n; }
+  function searchChips(f) {
+    var out = [];
+    safe(function () {
+      f = f || {};
+      (f.categories || []).slice(0, 2).forEach(function (c) { var nm = (typeof catById === 'function' && catById(c) && catById(c).name) || c; out.push(String(nm)); });
+      if (f.parish) out.push(String(f.parish));
+      if (f.minPrice && f.maxPrice) out.push(fmtM(f.minPrice) + '–' + fmtM(f.maxPrice));
+      else if (f.maxPrice) out.push('Up to ' + fmtM(f.maxPrice));
+      else if (f.minPrice) out.push('From ' + fmtM(f.minPrice));
+      if (f.negotiable) out.push('Negotiable');
+    });
+    return out;
+  }
+  function pushState() {
+    try {
+      if (typeof Notification === 'undefined' || !('serviceWorker' in navigator)) return 'unsupported';
+      return Notification.permission; // granted | denied | default
+    } catch (e) { return 'unsupported'; }
+  }
   function renderSearches() {
     var list = savedSearches();
     if (!list.length) return empty('🔔', 'No saved searches', 'Search for something, then tap “Notify me” and it will show up here.');
-    return '<div class="v3s-card v3s-rows">' + list.map(function (s, i) {
-      var f = [];
-      safe(function () { Object.keys(s.filters || {}).forEach(function (k) { var v = s.filters[k]; if (typeof v === 'string' || typeof v === 'number') f.push(String(v)); }); });
-      return '<div class="v3s-row" data-search="' + i + '" role="button" tabindex="0">' +
-        '<span class="v3s-ric">' + bellSvg + '</span>' +
-        '<span class="v3s-rmid"><b>' + esc(s.query) + '</b><span>' + esc(f.slice(0, 3).join(' · ') || 'We’ll tell you about new matches') + (s.saved && typeof fmtTime === 'function' ? ' · ' + esc(fmtTime(s.saved)) : '') + '</span></span>' +
-        (editing ? '<button type="button" class="v3s-del" data-del-search="' + i + '" aria-label="Delete saved search">' + closeSvg + '</button>' : '<span class="v3s-chev" aria-hidden="true">›</span>') + '</div>';
+    var ps = pushState();
+    return '<div class="v3sa-list">' + list.map(function (s, i) {
+      var chips = searchChips(s.filters).map(function (c) { return '<span class="v3sa-chip">' + esc(c) + '</span>'; }).join('');
+      var on = !!s.synced && ps === 'granted';
+      var status = on
+        ? '<span class="v3sa-on"><span class="v3sa-dot" aria-hidden="true"></span>Push alerts on</span>'
+        : (ps === 'denied'
+          ? '<span class="v3sa-off">Notifications are blocked in your browser settings</span>'
+          : (ps === 'unsupported'
+            ? '<span class="v3sa-off">Alerts show while the app is open</span>'
+            : '<button type="button" class="v3sa-turnon" data-alert-on="' + i + '">Turn on push alerts</button>'));
+      return '<div class="v3sa-card v3s-row" data-search="' + i + '" role="button" tabindex="0">' +
+        '<div class="v3sa-top"><b class="v3sa-q">' + esc(s.query) + '</b>' +
+          (editing ? '<button type="button" class="v3s-del" data-del-search="' + i + '" aria-label="Delete saved search">' + closeSvg + '</button>' : '<span class="v3s-chev" aria-hidden="true">›</span>') +
+        '</div>' +
+        (chips ? '<div class="v3sa-chips">' + chips + '</div>' : '') +
+        '<div class="v3sa-foot">' + status + (s.saved && typeof fmtTime === 'function' ? '<span class="v3sa-when">Saved ' + esc(fmtTime(s.saved)) + '</span>' : '') + '</div>' +
+      '</div>';
     }).join('') + '</div>';
   }
 
@@ -174,6 +209,16 @@
       var card = un.closest('.v3s-sc');
       if (typeof togFav === 'function' && typeof isFav === 'function' && isFav(id)) togFav(id);
       if (card) { card.classList.add('leaving'); setTimeout(renderSaved, 260); } else renderSaved();
+      return;
+    }
+    var ao = t.closest('[data-alert-on]');
+    if (ao) {
+      e.stopPropagation();
+      var sv = savedSearches()[+ao.getAttribute('data-alert-on')];
+      if (sv && typeof syncSearchAlert === 'function') {
+        ao.disabled = true; ao.textContent = 'Turning on…';
+        syncSearchAlert(sv.query, sv.filters, true).then(function () { renderSaved(); }, function () { renderSaved(); });
+      }
       return;
     }
     var ds = t.closest('[data-del-search]');

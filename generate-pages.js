@@ -1183,6 +1183,7 @@ ${ad.image ? `<meta name="twitter:image" content="${esc(xf(ad.image,1200,75))}">
 <!-- §V3 — Lagoon Liquid Glass layer for ad pages (loads last; delete this line to roll back) -->
 <link rel="stylesheet" href="/v3-pages.css">
 <script src="/js/v3-ad-bg.js" defer></script>
+<script src="/js/ad-trust.js" defer></script>
 </head>
 <body>
 
@@ -1241,7 +1242,7 @@ ${ad.image ? `<meta name="twitter:image" content="${esc(xf(ad.image,1200,75))}">
 
     <!-- RIGHT: Price + Contact -->
     <div class="ad-panel">
-      <div class="price-card v3-sheet">
+      <div class="price-card v3-sheet" data-ad-trust data-price="${Number(ad.price) > 0 ? Number(ad.price) : 0}" data-category="${esc(ad.category || '')}" data-parish="${esc(ad.parish || '')}" data-seller-id="${esc(ad.sellerId || '')}" data-status="${esc(ad.status || '')}">
         ${ad.status === 'sold' ? soldBadge : ''}
         <div class="price-main">${price}${ad.neg ? ' <span class="price-neg-pill">negotiable</span>' : ''}</div>
         ${ad.neg ? '<div class="price-neg sr-only-neg">Price is negotiable</div>' : ''}

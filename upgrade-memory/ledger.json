@@ -573,6 +573,64 @@
           "text": "tools/test-search-alerts.js"
         }
       ]
+    },
+    {
+      "id": "ad-trust-strip",
+      "status": "active",
+      "since": "v4.3",
+      "area": "Trust",
+      "title": "Ad pages had no trust or currency help",
+      "problem": "Buyers had no way to judge a seller's history, no USD view for diaspora buyers, and no safety tip on the listing itself.",
+      "fix": "js/ad-trust.js enhances both the generated /ad/ page and the in-app detail view: JMD/USD switch, seller-history line from the public ads table, category meetup tip, and an import-cost link on vehicles.",
+      "rule": "Trust info must be real data (no invented badges or counts). Listing text goes through textContent only. Both ad surfaces carry data-ad-trust.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "generate-pages.js",
+          "text": "<script src=\"/js/ad-trust.js\" defer></script>"
+        },
+        {
+          "type": "contains",
+          "file": "js/ad-social.js",
+          "text": "YaadAdTrust.scan(el)"
+        },
+        {
+          "type": "in-precache",
+          "file": "js/ad-trust.js"
+        },
+        {
+          "type": "contains",
+          "file": "package.json",
+          "text": "tools/test-v43.js"
+        }
+      ]
+    },
+    {
+      "id": "scam-radar-in-chat",
+      "status": "active",
+      "since": "v4.3",
+      "area": "Trust",
+      "title": "Chats gave no warning on deposit scams",
+      "problem": "Common scams (deposit to hold, Western Union, gift cards, OTP codes) arrived in chat with only a generic safety line.",
+      "fix": "js/scam-radar.js matches incoming messages on the phone and shows one static warning per thread, dismissible per chat. Normal rental security deposits are not flagged.",
+      "rule": "Only check INCOMING messages; never echo message text into the warning; keep the rental security-deposit case unflagged.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/auth-account.js",
+          "text": "YaadScamRadar.check(m.text"
+        },
+        {
+          "type": "in-precache",
+          "file": "js/scam-radar.js"
+        },
+        {
+          "type": "load-order",
+          "file": "index.html",
+          "first": "js/scam-radar.js",
+          "then": "js/auth-account.js"
+        }
+      ]
     }
   ]
 }

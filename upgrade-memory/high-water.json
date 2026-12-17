@@ -1,10 +1,11 @@
 {
   "schema": 1,
-  "build": 155,
-  "release": "v4.2",
-  "package": "4.2.0",
+  "build": 157,
+  "release": "v4.3",
+  "package": "4.3.0",
   "ledgerIds": [
     "ad-feedback-no-markup-strings",
+    "ad-trust-strip",
     "ask-bubble-not-orb",
     "bell-unread-badge",
     "buyer-signup-google-first",
@@ -21,6 +22,7 @@
     "one-footer-on-phone",
     "reduced-motion-respected",
     "saved-search-push-alerts",
+    "scam-radar-in-chat",
     "sheets-never-overshoot",
     "smoke-test-installs-deps",
     "sw-precache-new-files",
@@ -50,7 +52,8 @@
     "v3-gas-assistant",
     "v4-fresh-look",
     "v4-1-smoother",
-    "v4-2-search-alerts"
+    "v4-2-search-alerts",
+    "v4-3-trust"
   ],
   "updated": "2026-12-17"
 }

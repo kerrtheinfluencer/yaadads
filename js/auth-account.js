@@ -443,6 +443,7 @@ function renderChat(key) {
       msgsHtml += '<div class="chat-earlier"><button class="chat-earlier-btn" type="button" data-earlier="' + escHtml(key) + '">⬆ Show full history (' + hiddenCount + ' more)</button></div>';
     }
     var lastDay = '';
+    var scamShown = false;
     slice.forEach(function (m) {
       var d = new Date(m.ts);
       var bad = isNaN(d.getTime());
@@ -460,6 +461,14 @@ function renderChat(key) {
       msgsHtml += '<div class="msg ' + (out ? 'msg-out' : 'msg-in') + '">' +
         '<div class="msg-bubble">' + escHtml(m.text || '') + '</div>' +
         '<div class="msg-time">' + fmtTime(m.ts) + ticks + '</div></div>';
+      // §SCAM-RADAR — one warning, under the first incoming message that
+      // looks like a deposit / transfer / code scam (js/scam-radar.js).
+      if (!out && !scamShown && window.YaadScamRadar) {
+        try {
+          var sr = window.YaadScamRadar.check(m.text || '');
+          if (sr.flag) { msgsHtml += window.YaadScamRadar.warningHtml(key, sr); scamShown = true; }
+        } catch (e) {}
+      }
     });
   }
 
