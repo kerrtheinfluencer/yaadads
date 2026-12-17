@@ -99,6 +99,13 @@ ok(/setMerged\(y < 60 \? false : d > 0\)/.test(js), 'down = merge, up or near th
 ok(/page-detail\.active\) #lgDock/.test(css), 'hidden on the ad page (its own contact bar is there)');
 ok(/kb-open #lgDock/.test(css), 'steps aside while typing');
 
+console.log('\n§LIQUID-GLASS — the bend');
+ok(/feDisplacementMap[\s\S]*feBlend in="rg" in2="b" mode="screen"/.test(js), 'Chromium: three displaced channels recombined (edge dispersion)');
+ok(/saturate\(1[0-9]{2}%\)( brightness\([.0-9]+\))? url\(#lg(Pill|Round|Wide|Circle)\)/.test(css), 'the bend runs after the blur, so the blur never smears it');
+ok(/useLens = !root\.classList\.contains\('lg-refract'\) && !lite/.test(js), 'iPhone lens only where SVG refraction is off, never on lite phones');
+ok(/im\.closest\('\.lg-lens'\)/.test(js), 'a lens never copies another lens (no runaway copies)');
+['pill', 'round', 'circle', 'wide'].forEach(n => ok(fs.existsSync(path.join(root, 'img/lg/' + n + '.png')), 'map img/lg/' + n + '.png'));
+
 console.log('\n§LIQUID-GLASS — wiring');
 const iL = html.indexOf('src="js/liquid-glass.js"'), iB = html.indexOf('src="js/boot.js"'), iD = html.indexOf('src="js/dock.js"');
 ok(iL > iD && iL < iB, 'loads after dock.js and before boot.js (so the renderHome hook is in place)');

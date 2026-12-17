@@ -9,6 +9,7 @@
         "New in …" rail · popular list · then the normal feed continues
      3. adds the floating glass header that appears once the title scrolls away
      4. adds the sheet handle to the ad page
+     6. on iPhone, gives glass over photos a lens so it still bends at the edges
      5. replaces the tab bar with "Tiles on home": gas + Ask tiles over the tabs on
         Home; scrolling down folds it all into one small capsule beside the +
    It only calls the app's existing functions (catFilter, openDetail, goPage,
@@ -39,14 +40,22 @@
   var lite = root.classList.contains('perf-lite');
   function addFilters() {
     if ($('lgFilters')) return;
+    /* three displacement passes, one per colour channel, a little apart: the
+       rim bends what is behind it and splits it slightly, like real glass */
     var f = function (id, img, scale) {
+      var dm = function (k, out) { return '<feDisplacementMap in="SourceGraphic" in2="m" scale="' + (scale * k).toFixed(3) + '" xChannelSelector="R" yChannelSelector="G" result="' + out + '"/>'; };
+      var cm = function (inp, v, out) { return '<feColorMatrix in="' + inp + '" type="matrix" values="' + v + '" result="' + out + '"/>'; };
       return '<filter id="' + id + '" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">' +
-        '<feImage href="/img/lg/' + img + '.png" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="m"/>' +
-        '<feDisplacementMap in="SourceGraphic" in2="m" scale="' + scale + '" xChannelSelector="R" yChannelSelector="G"/></filter>';
+        '<feImage href="/img/lg/' + img + '.png?v=2" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="m"/>' +
+        dm(0.95, 'dr') + dm(1, 'dg') + dm(1.05, 'db') +
+        cm('dr', '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', 'r') +
+        cm('dg', '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', 'g') +
+        cm('db', '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', 'b') +
+        '<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen"/></filter>';
     };
     var d = document.createElement('div');
     d.innerHTML = '<svg id="lgFilters" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false">' +
-      f('lgPill', 'pill', 0.16) + f('lgRound', 'round', 0.10) + f('lgCircle', 'circle', 0.32) + '</svg>';
+      f('lgPill', 'pill', 0.42) + f('lgRound', 'round', 0.22) + f('lgCircle', 'circle', 0.42) + f('lgWide', 'wide', 0.36) + '</svg>';
     document.body.appendChild(d.firstChild);
     if (chromium && !lite) root.classList.add('lg-refract');
   }
@@ -317,8 +326,9 @@
       '<div class="lg-pill lgd-tabs" role="navigation" aria-label="Main">' + tabs + '</div>' +
       '<div class="lg-pill lgd-mini">' +
         '<button type="button" class="lgd-cur" data-lg="expand" aria-label="Show all tabs" id="lgdCur">' + svg(TABS[0].d, 19) + '</button>' +
-        '<a class="lgd-mgas" href="/gas-prices.html#prices" aria-label="Gas prices today">' + svg(GASD, 15, 2.2) + '<b id="lgdGasMini">' + esc(gasText().replace(/^J\$/, '')) + '</b></a>' +
+        '<a class="lgd-mgas" href="/gas-prices.html#prices" aria-label="Gas prices today">' + svg(GASD, 15, 2.2) + '<b id="lgdGasMini">' + esc(gasText()) + '</b></a>' +
         '<button type="button" class="lgd-mask" data-lg="ask" aria-label="Ask Yaad Brain">' + SPARKD + '</button>' +
+        '<span class="lgd-sep" aria-hidden="true"></span><span class="lgd-slot" aria-hidden="true"></span>' +
       '</div>' +
       '<button type="button" class="lgd-plus" data-lg="post" aria-label="Post an ad"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>';
     document.body.appendChild(dock);
@@ -357,7 +367,7 @@
   }
   function syncGas() {
     var t = gasText(), a = $('lgdGas'), m = $('lgdGasMini');
-    if (a) a.textContent = t; if (m) m.textContent = t.replace(/^J\$/, '');
+    if (a) a.textContent = t; if (m) m.textContent = t;
   }
   function onPage() {
     if (!dock) return;
@@ -395,11 +405,138 @@
     }).catch(function () {});
   }
 
+
+  /* ── 6. lens for iPhone (WebKit cannot bend a backdrop) ──────────────────
+     Glass that sits over photos gets a "lens": copies of the photos under it,
+     magnified a little more in each of three bands toward the rim and clipped to
+     those bands. Content therefore bends at the edges like iOS glass, using only
+     transforms and masks that Safari runs fast. Chromium uses the real SVG
+     refraction instead (html.lg-refract), so this only runs where that is off. */
+  var useLens = false;   // decided in startLens(), after addFilters() has picked refraction or not
+  var BANDS = [{ depth: 0.66, shift: 3 }, { depth: 0.4, shift: 8 }, { depth: 0.2, shift: 15 }];  // inner → outer
+  function lensFor(el) {
+    if (el._lg) return el._lg;
+    var cs = getComputedStyle(el);
+    if (cs.position === 'static') el.style.position = 'relative';
+    el.classList.add('lg-lensed');
+    var box = document.createElement('span'); box.className = 'lg-lens'; box.setAttribute('aria-hidden', 'true');
+    var rings = BANDS.map(function () {
+      var r = document.createElement('span'); r.className = 'lg-ring';
+      var st = document.createElement('span'); st.className = 'lg-stage';
+      r.appendChild(st); box.appendChild(r);
+      return { ring: r, stage: st, clones: new Map() };
+    });
+    el.insertBefore(box, el.firstChild);
+    el._lg = { box: box, rings: rings };
+    return el._lg;
+  }
+  function lensUpdate(el, imgs) {
+    var L0 = lensFor(el), er = el.getBoundingClientRect();
+    if (!er.width || !er.height) return;
+    var half = Math.min(er.width, er.height) / 2, live = [];
+    imgs.forEach(function (im) {
+      if (!im || !im.complete || !im.naturalWidth || el.contains(im) || im.closest('.lg-lens')) return;
+      var r = im.getBoundingClientRect();
+      if (r.right < er.left - 12 || r.left > er.right + 12 || r.bottom < er.top - 12 || r.top > er.bottom + 12 || !r.width) return;
+      live.push({ im: im, r: r });
+    });
+    L0.rings.forEach(function (R, i) {
+      var b = BANDS[i], pad = Math.max(3, Math.round(half * b.depth));
+      R.ring.style.padding = pad + 'px';
+      var sx = 1 + b.shift / (er.width / 2), sy = 1 + b.shift / (er.height / 2);
+      R.stage.style.transform = 'scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')';
+      var seen = new Set();
+      live.forEach(function (o) {
+        var c = R.clones.get(o.im);
+        if (!c) {
+          c = document.createElement('img'); c.alt = ''; c.decoding = 'async';
+          var ics = getComputedStyle(o.im);
+          c.style.objectFit = ics.objectFit; c.style.objectPosition = ics.objectPosition; c.style.borderRadius = ics.borderRadius;
+          R.stage.appendChild(c); R.clones.set(o.im, c);
+        }
+        var src = o.im.currentSrc || o.im.src;
+        if (c.getAttribute('src') !== src) c.setAttribute('src', src);
+        c.style.left = (o.r.left - er.left) + 'px'; c.style.top = (o.r.top - er.top) + 'px';
+        c.style.width = o.r.width + 'px'; c.style.height = o.r.height + 'px';
+        seen.add(o.im);
+      });
+      R.clones.forEach(function (c, im) { if (!seen.has(im)) { c.remove(); R.clones.delete(im); } });
+    });
+  }
+  /* which photos each kind of glass sits on */
+  function lensTargets() {
+    var out = [];
+    var add = function (sel, imgsOf) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (el) { out.push([el, imgsOf(el)]); }); };
+    add('#lgHome .lg-pick-bar', function (el) { var p = el.closest('.lg-pick'); return p ? [p.querySelector(':scope > img')] : []; });
+    add('#lgHome .lg-tile-p .lg-pill', function (el) { return [el.parentNode.querySelector('img')]; });
+    add('#homeGrid .ad-card .ad-card-body, #homeGrid .ad-card .fav-btn, #homeGrid .ad-card .fresh-badge, #homeGrid .ad-card .trending-badge, #homeGrid .ad-card .photo-count-badge', function (el) {
+      var c = el.closest('.ad-card'); return c ? Array.prototype.slice.call(c.querySelectorAll('.ad-card-img img')) : [];
+    });
+    add('#detailPage .v3d-panel, #detailPage .v3d-circ:not(.v3d-cta .v3d-circ), #detailPage .gallery-dots', function (el) {
+      var d = el.closest('.v3d'); return d ? Array.prototype.slice.call(d.querySelectorAll('.v3d-hero img')) : [];
+    });
+    return out;
+  }
+  var lensQueued = false, lensIO = null, inView = new Set();
+  function lensAll() {
+    lensQueued = false;
+    lensTargets().forEach(function (t) {
+      var el = t[0];
+      if (lensIO && !el._lgWatched) { el._lgWatched = true; lensIO.observe(el); }
+      if (!lensIO || inView.has(el)) safe(function () { lensUpdate(el, t[1]); });
+    });
+    lensDock();
+  }
+  function lensSoon() { if (!useLens || lensQueued) return; lensQueued = true; requestAnimationFrame(lensAll); }
+  /* the tab bar and header float over whatever is scrolling past */
+  function pagePhotos() {
+    var act = document.querySelector('.page.active');
+    if (!act) return [];
+    var vh = window.innerHeight;
+    return Array.prototype.filter.call(act.querySelectorAll('img'), function (im) {
+      if (im.closest('#lgDock,#lgTop,.lg-lens')) return false;
+      var r = im.getBoundingClientRect(); return r.bottom > 0 && r.top < vh && r.width > 40;
+    });
+  }
+  function lensDock() {
+    var imgs = null;
+    ['#lgDock .lgd-tabs', '#lgDock .lgd-mini', '#lgDock.tiles-on .lgd-tile', '#lgTop.show'].forEach(function (sel) {
+      Array.prototype.forEach.call(document.querySelectorAll(sel), function (el) {
+        imgs = imgs || pagePhotos();
+        safe(function () { lensUpdate(el, imgs); });
+      });
+    });
+  }
+  function startLens() {
+    useLens = !root.classList.contains('lg-refract') && !lite && !(window.matchMedia && matchMedia('(prefers-reduced-transparency: reduce)').matches);
+    if (!useLens) return;
+    root.classList.add('lg-lens-on');
+    if (window.IntersectionObserver) {
+      lensIO = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) inView.add(e.target); else inView.delete(e.target); });
+        lensSoon();
+      }, { rootMargin: '200px 0px' });
+    }
+    window.addEventListener('scroll', lensSoon, { passive: true });
+    window.addEventListener('resize', lensSoon);
+    document.addEventListener('scroll', function (e) { if (e.target && e.target.classList && e.target.classList.contains('ad-strip')) lensSoon(); }, true);
+    document.addEventListener('load', function (e) { if (e.target && e.target.tagName === 'IMG') lensSoon(); }, true);
+    if (window.MutationObserver) {
+      var dp = $('detailPage'); if (dp) new MutationObserver(lensSoon).observe(dp, { childList: true });
+      var hg = $('homeGrid'); if (hg) new MutationObserver(lensSoon).observe(hg, { childList: true });
+      var lh = $('lgHome'); if (lh) new MutationObserver(lensSoon).observe(lh, { childList: true });
+    }
+    /* the dock animates its own size while merging: follow it for a moment */
+    var dk = $('lgDock');
+    if (dk) dk.addEventListener('transitionend', lensSoon);
+    lensSoon();
+  }
+
   /* ── wiring: re-render whenever the app re-renders the feed ── */
   function hook(name) {
     var orig = window[name];
     if (typeof orig !== 'function' || orig._lg) return;
-    var w = function () { var r = orig.apply(this, arguments); safe(render); return r; };
+    var w = function () { var r = orig.apply(this, arguments); safe(render); if (typeof lensSoon === 'function') lensSoon(); return r; };
     w._lg = true; window[name] = w;
   }
 
@@ -408,6 +545,7 @@
     safe(addTop);
     safe(handleDetail);
     safe(buildDock);
+    safe(startLens);
     hook('renderHome');
     safe(render);
     /* the "turn off" link sits at the very end of the feed */
@@ -428,6 +566,7 @@
       if (dot) new MutationObserver(syncBell).observe(dot, { attributes: true });
     }
     window.YaadLiquidGlass.render = render;
+    window.YaadLiquidGlass.lens = lensSoon;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
