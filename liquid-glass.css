@@ -218,45 +218,60 @@ html.lg-ui {
   html.lg-ui body .home-grid .ad-card .ad-card-body { margin: -40px 6px 0; border-radius: 16px; }
   html.lg-ui body .home-grid .ad-card .ad-dots, html.lg-ui body .home-grid .ad-card .photo-count-badge, html.lg-ui body .home-grid .ad-card .trending-badge { bottom: 50px; }
 
-  /* ── 4. TAB BAR: a glass capsule with the four tabs, the gold + beside it ── */
-  html.lg-ui body .mob-nav, html.lg-ui body .mob-nav.scrolled-transparent, html.lg-ui body .mob-nav.mob-nav-compact {
-    left: 14px; right: 14px; height: 92px; padding-top: 26px; overflow: visible;
-    bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 12px));
-    grid-template-columns: 1fr 1fr 1fr 1fr 74px;
-    background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
-  }
-  html.lg-ui body .mob-nav::before {
-    display: block; content: ""; position: absolute; z-index: 0; left: 0; top: 0; bottom: 0; right: 74px; width: auto;
-    border-radius: 33px; transform: none; opacity: 1 !important; pointer-events: none;
-    background: var(--lg-sheen), rgba(10,30,36,.22);
-    -webkit-backdrop-filter: var(--lg-clear); backdrop-filter: var(--lg-clear);
-    box-shadow: var(--lg-rim), var(--lg-drop);
-  }
-  html.lg-ui body .mob-nav::after { display: none; }
-  html.lg-ui body #mnHome { grid-column: 1; } html.lg-ui body #mnSaved { grid-column: 2; }
-  html.lg-ui body #mnMsgs { grid-column: 3; } html.lg-ui body #mnAccount { grid-column: 4; }
-  html.lg-ui body .mob-nav-item:has(.mob-nav-post), html.lg-ui body .mob-nav.mob-nav-compact .mob-nav-item:has(.mob-nav-post) {
-    grid-column: 5; justify-self: end; align-self: end; width: 64px; height: 64px; margin: 0 0 -2px; }
-  html.lg-ui body .mob-nav-post, html.lg-ui body .mob-nav.mob-nav-compact .mob-nav-post, html.lg-ui body .mob-nav:has(.hy-strip) .mob-nav-post {
-    width: 64px; height: 64px; border-radius: 50%; font-size: 30px; color: var(--lg-ink); background: var(--lg-gold);
-    box-shadow: 0 0 0 1px rgba(255,255,255,.25), 0 12px 30px rgba(226,164,60,.45), inset 0 1px 1px rgba(255,255,255,.8); }
-  html.lg-ui body .mob-nav-item, html.lg-ui body .mob-nav.mob-nav-compact .mob-nav-item {
-    position: relative; z-index: 1; height: 52px; margin: 0 3px; padding: 0; flex-direction: column; gap: 3px; justify-content: center; justify-self: stretch;
-    border-radius: 26px; color: rgba(255,255,255,.88); text-shadow: 0 1px 2px rgba(0,0,0,.45); }
-  html.lg-ui body .mob-nav-item .hy-ic, html.lg-ui body .mob-nav.mob-nav-compact .mob-nav-item .hy-ic { display: block; width: 21px; height: 21px; }
-  html.lg-ui body .mob-nav .mn-label, html.lg-ui body .mob-nav.mob-nav-compact .mob-nav-item:not(.active) .mn-label { display: block; font: 600 10.5px/1 'Outfit', sans-serif; opacity: 1; }
-  html.lg-ui body .mob-nav-item.active, html.lg-ui body .mob-nav.mob-nav-compact .mob-nav-item.active {
-    color: #FFD27A; background: rgba(255,255,255,.12); box-shadow: var(--lg-rim); }
-  /* gas + Ask: a thin line of gold text on the glass, above the tabs */
-  html.lg-ui body .hy-strip, html.lg-ui body .mob-nav.mob-nav-compact .hy-strip {
-    z-index: 1; right: 74px; height: 26px; padding: 0 16px; background: transparent; color: #FFD27A; font: 700 11.5px/1 'Outfit', sans-serif;
-    border-bottom: 1px solid rgba(255,255,255,.12); text-shadow: 0 1px 2px rgba(0,0,0,.45); }
-  html.lg-ui body .hy-strip a, html.lg-ui body .hy-strip button { min-height: 26px; gap: 5px; }
-  html.lg-ui body .hy-strip::before, html.lg-ui body .hy-strip::after { display: none; }
-  html.lg-ui body .hy-orb, html.lg-ui body .hy-strip .hy-chat { display: none; }
-  html.lg-ui body .mob-nav .hy-ask-short { display: none; }
-  html.lg-ui body .mob-nav .hy-ask-full { display: inline; }
-  html.lg-ui body .mob-nav-item .badge-wrap { display: contents; }
+  /* ── 4. TAB BAR — "Tiles on home" (js/liquid-glass.js builds #lgDock and keeps the
+        real #mobNav, hidden, as the source of truth: taps are passed to it).
+        Home: gas + Ask tiles over the tabs, gold + beside them.
+        Scrolling down: tiles sink into the bar and the bar folds into one small
+        capsule (open tab · gas · Ask) next to the +. Scrolling up springs it back. ── */
+  html.lg-ui body .mob-nav { display: none !important; }
+  html.lg-ui body .back-to-top { display: none !important; }
+  #lgDock { display: none; }
+  html.lg-ui #lgDock { display: block; position: fixed; z-index: 150; left: 14px; right: 14px; bottom: max(14px, calc(env(safe-area-inset-bottom, 0px) - 6px)); height: 62px;
+    font-family: 'Outfit', system-ui, sans-serif; color: #fff; pointer-events: none; }
+  html.lg-ui #lgDock.tiles-on { height: 148px; }
+  html.lg-ui.kb-open #lgDock, html.lg-ui body:has(#page-detail.active) #lgDock { display: none; }
+  #lgDock > * { pointer-events: auto; }
+  #lgDock button, #lgDock a { font-family: inherit; -webkit-tap-highlight-color: transparent; }
+
+  .lgd-tiles { position: absolute; left: 0; right: 0; top: 0; height: 78px; display: flex; gap: 8px; transform-origin: 50% 100%;
+    transition: transform .55s cubic-bezier(.2,.9,.25,1), opacity .3s ease, filter .4s ease; }
+  #lgDock:not(.tiles-on) .lgd-tiles { display: none; }
+  html.lg-ui .lgd-tile { flex: 1; min-width: 0; border-radius: 24px; padding: 11px 14px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; cursor: pointer; text-decoration: none; color: #fff;
+    background: var(--lg-sheen), linear-gradient(180deg, rgba(14,36,42,.22), rgba(6,22,28,.42)); -webkit-backdrop-filter: blur(12px) saturate(170%); backdrop-filter: blur(12px) saturate(170%); }
+  .lgd-k { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.8); white-space: nowrap; }
+  .lgd-k.gold { color: #FFD27A; font-weight: 700; }
+  .lgd-v { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; }
+  .lgd-price { font: 900 20px/1 'Fraunces', Georgia, serif; color: #FFD27A; white-space: nowrap; }
+  .lgd-line { flex: none; }
+  .lgd-q { font-size: 13.5px; font-weight: 600; line-height: 1.2; color: rgba(255,255,255,.9); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  html.lg-ui .lgd-tabs { position: absolute; left: 0; right: 72px; bottom: 0; height: 62px; padding: 5px; display: flex; align-items: center; background: var(--lg-sheen), rgba(4,18,24,.3);
+    transform-origin: 50% 50%; transition: transform .6s cubic-bezier(.34,1.56,.64,1), opacity .3s ease .04s, filter .4s ease; }
+  .lgd-tab { position: relative; flex: 1; height: 52px; border: 0; border-radius: 26px; background: none; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    font: 600 10.5px/1 'Outfit', sans-serif; cursor: pointer; text-shadow: 0 1px 2px rgba(0,0,0,.45); padding: 0; }
+  .lgd-tab.on { color: #FFD27A; background: rgba(0,0,0,.28); box-shadow: var(--lg-rim); }
+  .lgd-badge { position: absolute; top: 5px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #FF5A5F; color: #fff; font: 800 10px/16px 'Outfit', sans-serif; text-align: center; text-shadow: none; }
+  .lgd-badge:empty, .lgd-badge[data-n="0"] { display: none; }
+
+  .lgd-plus { position: absolute; right: 0; bottom: 0; width: 62px; height: 62px; border: 0; border-radius: 50%; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 3;
+    background: var(--lg-gold); color: var(--lg-ink); box-shadow: 0 0 0 1px rgba(255,255,255,.25), 0 12px 30px rgba(226,164,60,.45), inset 0 1px 1px rgba(255,255,255,.8);
+    transition: transform .6s cubic-bezier(.34,1.56,.64,1); }
+  .lgd-plus:active { transform: scale(.92); }
+  html.lg-ui .lgd-tabs:active, html.lg-ui .lgd-mini:active { transform: none; }
+
+  html.lg-ui .lgd-mini { position: absolute; left: calc(50% - 141px); bottom: 6px; width: 212px; height: 50px; border-radius: 25px; display: flex; align-items: center; gap: 4px; padding: 0 6px; z-index: 2;
+    background: var(--lg-sheen), rgba(4,18,24,.3); opacity: 0; transform: scale(.6); pointer-events: none; transition: transform .55s cubic-bezier(.34,1.56,.64,1), opacity .22s ease; }
+  .lgd-mini > * { height: 38px; border: 0; border-radius: 19px; display: flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; text-decoration: none; font: 800 13px 'Outfit', sans-serif; padding: 0; }
+  .lgd-mini .lgd-cur { width: 38px; flex: none; background: rgba(0,0,0,.28); color: #FFD27A; }
+  .lgd-mini .lgd-mgas { flex: 1; min-width: 0; color: #fff; background: rgba(255,255,255,.1); }
+  .lgd-mini .lgd-mgas b { color: #FFD27A; }
+  .lgd-mini .lgd-mask { width: 48px; flex: none; color: #FFD27A; background: rgba(255,255,255,.1); }
+
+  /* merged (scrolling down) */
+  #lgDock.merged .lgd-tiles { transform: translateY(74px) scale(.55); opacity: 0; filter: blur(8px); pointer-events: none; }
+  #lgDock.merged .lgd-tabs { transform: scaleX(.45) scaleY(.85); opacity: 0; filter: blur(6px); pointer-events: none; }
+  #lgDock.merged .lgd-mini { opacity: 1; transform: none; pointer-events: auto; transition-delay: .1s; }
+  #lgDock.merged .lgd-plus { transform: translate(calc(155px - 50vw), -3px) scale(.9); }
 
   /* ── 5. AD PAGE: the photo fills the screen, a glass sheet floats over it ── */
   html.lg-ui body .v3d-hero .gallery-wrap { border-radius: 0; background: #000; }
@@ -318,8 +333,7 @@ html.lg-ui {
   html.lg-ui.lg-refract .lg-circ, html.lg-ui.lg-refract body .v3d-circ, html.lg-ui.lg-refract body .ad-card .fav-btn {
     -webkit-backdrop-filter: url(#lgCircle) blur(.6px) saturate(160%) brightness(1.05);
     backdrop-filter: url(#lgCircle) blur(.6px) saturate(160%) brightness(1.05); }
-  html.lg-ui.lg-refract .lg-pick-bar, html.lg-ui.lg-refract body .v3d-seller,
-  html.lg-ui.lg-refract body .mob-nav::before {
+  html.lg-ui.lg-refract .lg-pick-bar, html.lg-ui.lg-refract body .v3d-seller {
     -webkit-backdrop-filter: url(#lgRound) blur(1px) saturate(160%) brightness(1.05);
     backdrop-filter: url(#lgRound) blur(1px) saturate(160%) brightness(1.05); }
   html.lg-ui.lg-refract body .v3d-panel.detail-body, html.lg-ui.lg-refract body .ad-card .ad-card-body {
@@ -335,9 +349,9 @@ html.lg-ui {
 /* motion and transparency preferences win */
 @media (max-width: 640px) and (prefers-reduced-transparency: reduce) {
   html.lg-ui .lg-pill, html.lg-ui .lg-circ, html.lg-ui .lg-round, html.lg-ui #lgTop,
-  html.lg-ui body .v3d-panel.detail-body, html.lg-ui body .ad-card .ad-card-body, html.lg-ui body .mob-nav::before, html.lg-ui body .v3d-cta {
+  html.lg-ui body .v3d-panel.detail-body, html.lg-ui body .ad-card .ad-card-body, html.lg-ui .lgd-tabs, html.lg-ui .lgd-mini, html.lg-ui .lgd-tile, html.lg-ui body .v3d-cta {
     background: rgba(8,30,38,.92) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
-  html.lg-ui .lg-pill, html.lg-ui .lg-circ, .lg-cat-r, #lgTop { transition: none; }
+  html.lg-ui .lg-pill, html.lg-ui .lg-circ, .lg-cat-r, #lgTop, .lgd-tiles, html.lg-ui .lgd-tabs, html.lg-ui .lgd-mini, .lgd-plus { transition: none; }
 }

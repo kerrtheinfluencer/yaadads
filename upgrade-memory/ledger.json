@@ -639,7 +639,7 @@
       "area": "Design",
       "title": "New Liquid Glass look is a preview, not a switch-over",
       "problem": "A full visual redesign shipped straight to everyone can't be reviewed on a real phone first, and a bad look reaches every visitor at once.",
-      "fix": "liquid-glass.css + js/liquid-glass.js only act when html.lg-ui is set. The inline switch in <head> sets it after yaadadz.com/?ui=glass (remembered in localStorage ya_ui); ?ui=classic turns it off. Refraction (SVG backdrop filters) is Chromium-only and skipped on perf-lite phones.",
+      "fix": "liquid-glass.css + js/liquid-glass.js only act when html.lg-ui is set. The inline switch in <head> sets it after yaadadz.com/?ui=glass (remembered in localStorage ya_ui); ?ui=classic turns it off. Refraction (SVG backdrop filters) is Chromium-only and skipped on perf-lite phones. The preview's tab bar is \"Tiles on home\" (#lgDock): it passes every tap to the real, hidden #mobNav buttons and folds into a small capsule while scrolling down.",
       "rule": "Every rule in liquid-glass.css stays scoped to html.lg-ui (tools/test-liquid-glass.js fails on a leak). Do not make it the default without Renardo's approval on his iPhone.",
       "guards": [
         {
@@ -665,6 +665,11 @@
           "file": "index.html",
           "first": "js/liquid-glass.js",
           "then": "js/boot.js"
+        },
+        {
+          "type": "contains",
+          "file": "liquid-glass.css",
+          "text": "html.lg-ui body .mob-nav { display: none !important; }"
         }
       ]
     }

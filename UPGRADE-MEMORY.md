@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 158 · release v4.3 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 159 · release v4.3 · package 4.4.0. The site never goes below these.
 
-24 active memories, 78 guards, 0 retired.
+24 active memories, 79 guards, 0 retired.
 
 ## Accessibility
 
@@ -53,9 +53,9 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 
 - **Since:** v4.4
 - **Problem:** A full visual redesign shipped straight to everyone can't be reviewed on a real phone first, and a bad look reaches every visitor at once.
-- **Fix:** liquid-glass.css + js/liquid-glass.js only act when html.lg-ui is set. The inline switch in <head> sets it after yaadadz.com/?ui=glass (remembered in localStorage ya_ui); ?ui=classic turns it off. Refraction (SVG backdrop filters) is Chromium-only and skipped on perf-lite phones.
+- **Fix:** liquid-glass.css + js/liquid-glass.js only act when html.lg-ui is set. The inline switch in <head> sets it after yaadadz.com/?ui=glass (remembered in localStorage ya_ui); ?ui=classic turns it off. Refraction (SVG backdrop filters) is Chromium-only and skipped on perf-lite phones. The preview's tab bar is "Tiles on home" (#lgDock): it passes every tap to the real, hidden #mobNav buttons and folds into a small capsule while scrolling down.
 - **Rule:** Every rule in liquid-glass.css stays scoped to html.lg-ui (tools/test-liquid-glass.js fails on a leak). Do not make it the default without Renardo's approval on his iPhone.
-- **Guards:** 5
+- **Guards:** 6
 
 ## Layout
 

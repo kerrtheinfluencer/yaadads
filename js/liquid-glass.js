@@ -9,6 +9,8 @@
         "New in …" rail · popular list · then the normal feed continues
      3. adds the floating glass header that appears once the title scrolls away
      4. adds the sheet handle to the ad page
+     5. replaces the tab bar with "Tiles on home": gas + Ask tiles over the tabs on
+        Home; scrolling down folds it all into one small capsule beside the +
    It only calls the app's existing functions (catFilter, openDetail, goPage,
    openAiSheet …) and wraps renderHome the same way js/v3-home.js does, so
    removing this <script> line returns the app to how it was.
@@ -282,6 +284,117 @@
     add();
   }
 
+
+  /* ── 5. tab bar: "Tiles on home" that merges while scrolling ── */
+  var TABS = [
+    { id: 'mnHome', name: 'Home', d: 'M4 11 12 4l8 7v9H4z' },
+    { id: 'mnSaved', name: 'Saved', d: 'M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21.5l8.8-8.8a5 5 0 0 0 0-7.1z' },
+    { id: 'mnMsgs', name: 'Chats', d: 'M4 5h16v11H8l-4 4z' },
+    { id: 'mnAccount', name: 'Me', d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' }
+  ];
+  var GASD = 'M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M5 20h9M14 9h2.5a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V9l-3-3M7 8h5';
+  function svg(d, sz, w) { return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; }
+  var SPARKD = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z"/></svg>';
+  var ASKS = ['"Find me a Voxy under J$2M"', '"Rentals in Portmore"', '"iPhone 15 in Kingston"', '"Cheapest gas near me"', '"Fridge under J$80K"'];
+  var dock = null, merged = false, lastY = 0;
+
+  function gasText() { var g = $('hyGasPrice') || $('bannerPrice'); var t = g ? g.textContent.trim() : ''; return /\d/.test(t) ? t : 'Gas'; }
+  function buildDock() {
+    if ($('lgDock')) return;
+    dock = document.createElement('div');
+    dock.id = 'lgDock';
+    var tabs = TABS.map(function (t) {
+      return '<button type="button" class="lgd-tab" data-tab="' + t.id + '" aria-label="' + t.name + '">' + svg(t.d, 21) + t.name +
+        (t.id === 'mnMsgs' ? '<span class="lgd-badge" id="lgdBadge"></span>' : '') + '</button>';
+    }).join('');
+    dock.innerHTML =
+      '<div class="lgd-tiles">' +
+        '<a class="lg-round lgd-tile" href="/gas-prices.html#prices" aria-label="Gas prices today"><span class="lgd-k">' + svg(GASD, 14, 2.2) + 'Gas today</span>' +
+          '<span class="lgd-v"><span class="lgd-price" id="lgdGas">' + esc(gasText()) + '</span><svg class="lgd-line" id="lgdLine" width="74" height="26" viewBox="0 0 74 26" aria-hidden="true"></svg></span></a>' +
+        '<button type="button" class="lg-round lgd-tile" data-lg="ask" aria-label="Ask Yaad Brain"><span class="lgd-k gold">' + SPARKD + 'Ask Yaad Brain</span>' +
+          '<span class="lgd-q">' + ASKS[new Date().getDate() % ASKS.length] + '</span></button>' +
+      '</div>' +
+      '<div class="lg-pill lgd-tabs" role="navigation" aria-label="Main">' + tabs + '</div>' +
+      '<div class="lg-pill lgd-mini">' +
+        '<button type="button" class="lgd-cur" data-lg="expand" aria-label="Show all tabs" id="lgdCur">' + svg(TABS[0].d, 19) + '</button>' +
+        '<a class="lgd-mgas" href="/gas-prices.html#prices" aria-label="Gas prices today">' + svg(GASD, 15, 2.2) + '<b id="lgdGasMini">' + esc(gasText().replace(/^J\$/, '')) + '</b></a>' +
+        '<button type="button" class="lgd-mask" data-lg="ask" aria-label="Ask Yaad Brain">' + SPARKD + '</button>' +
+      '</div>' +
+      '<button type="button" class="lgd-plus" data-lg="post" aria-label="Post an ad"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>';
+    document.body.appendChild(dock);
+    dock.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-tab],[data-lg]');
+      if (!t) return;
+      var tab = t.getAttribute('data-tab');
+      if (tab) { var real = $(tab); if (real) real.click(); setMerged(false); setTimeout(syncDock, 30); return; }
+      var k = t.getAttribute('data-lg');
+      if (k === 'ask') { if (typeof openAiSheet === 'function') openAiSheet(); }
+      else if (k === 'expand') setMerged(false);
+      else if (k === 'post') { if (typeof openPostAd === 'function') openPostAd(); }
+    });
+    /* keep in step with the real (hidden) tab bar */
+    if (window.MutationObserver) {
+      TABS.forEach(function (t) { var el = $(t.id); if (el) new MutationObserver(syncDock).observe(el, { attributes: true, attributeFilter: ['class'] }); });
+      var b = $('mobMsgBadge'); if (b) new MutationObserver(syncDock).observe(b, { childList: true, characterData: true, subtree: true });
+      var g = $('hyGasPrice') || $('bannerPrice'); if (g) new MutationObserver(syncGas).observe(g, { childList: true, characterData: true, subtree: true });
+      Array.prototype.forEach.call(document.querySelectorAll('.page'), function (pg) { new MutationObserver(onPage).observe(pg, { attributes: true, attributeFilter: ['class'] }); });
+    }
+    window.addEventListener('scroll', onDockScroll, { passive: true });
+    syncDock(); syncGas(); onPage(); loadTrend();
+  }
+  function syncDock() {
+    if (!dock) return;
+    var cur = TABS[0];
+    TABS.forEach(function (t) {
+      var on = !!($(t.id) && $(t.id).classList.contains('active'));
+      var b = dock.querySelector('[data-tab="' + t.id + '"]');
+      if (b) { b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); }
+      if (on) cur = t;
+    });
+    var c = $('lgdCur'); if (c) { c.innerHTML = svg(cur.d, 19); c.setAttribute('aria-label', cur.name + ' — show all tabs'); }
+    var src = $('mobMsgBadge'), dst = $('lgdBadge');
+    if (src && dst) { var n = src.textContent.trim(); dst.textContent = n && n !== '0' ? n : ''; }
+  }
+  function syncGas() {
+    var t = gasText(), a = $('lgdGas'), m = $('lgdGasMini');
+    if (a) a.textContent = t; if (m) m.textContent = t.replace(/^J\$/, '');
+  }
+  function onPage() {
+    if (!dock) return;
+    var act = document.querySelector('.page.active');
+    dock.classList.toggle('tiles-on', !!act && act.id === 'page-home');
+    setMerged(false); lastY = window.scrollY || 0;
+  }
+  function setMerged(on) {
+    if (!dock || on === merged) return;
+    merged = on; dock.classList.toggle('merged', on);
+  }
+  var dockTick = false;
+  function onDockScroll() {
+    if (dockTick) return; dockTick = true;
+    requestAnimationFrame(function () {
+      dockTick = false;
+      var y = window.scrollY || 0, d = y - lastY;
+      if (Math.abs(d) < 6) return;
+      lastY = y;
+      setMerged(y < 60 ? false : d > 0);
+    });
+  }
+  /* the tile's little line: 87 octane over the last weeks (same file the gas banner reads) */
+  function loadTrend() {
+    if (!window.fetch) return;
+    fetch('/gas-prices-data.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      var h = d && d.history && d.history['87'];
+      var line = $('lgdLine');
+      if (!line || !Array.isArray(h) || h.length < 3) return;
+      h = h.slice(-10).map(Number).filter(isFinite);
+      var lo = Math.min.apply(null, h), hi = Math.max.apply(null, h), span = (hi - lo) || 1;
+      var pts = h.map(function (v, i) { return (2 + i * 70 / (h.length - 1)).toFixed(1) + ' ' + (22 - (v - lo) / span * 18).toFixed(1); });
+      line.innerHTML = '<path d="M' + pts.join(' L') + '" fill="none" stroke="#FFD27A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+      line.setAttribute('aria-label', h[h.length - 1] <= h[0] ? 'Gas price down over recent weeks' : 'Gas price up over recent weeks');
+    }).catch(function () {});
+  }
+
   /* ── wiring: re-render whenever the app re-renders the feed ── */
   function hook(name) {
     var orig = window[name];
@@ -294,6 +407,7 @@
     safe(addFilters);
     safe(addTop);
     safe(handleDetail);
+    safe(buildDock);
     hook('renderHome');
     safe(render);
     /* the "turn off" link sits at the very end of the feed */
@@ -305,7 +419,7 @@
         b.textContent = 'Liquid Glass preview · switch back to the current design';
         b.addEventListener('click', off);
         grid.parentNode.insertBefore(b, grid.nextSibling);
-        b.style.display = 'block'; b.style.margin = '18px auto 120px';
+        b.style.display = 'block'; b.style.margin = '18px auto 190px';
       }
     });
     var badge = $('mobMsgBadge'), dot = $('v3BellDot');

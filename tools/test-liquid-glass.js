@@ -32,7 +32,7 @@ const rules = [];
     i = j;
   }
 })(body);
-const ownIds = /^(#lgHome|#lgTop|\.lg-[a-z-]+)/;
+const ownIds = /^(#lgHome|#lgTop|#lgDock|\.lgd?-[a-z-]+)/;
 const leaks = [];
 rules.forEach(sel => sel.split(',').map(x => x.trim()).forEach(x => {
   if (x === 'html.lg-ui') return;
@@ -78,7 +78,8 @@ const raw = uses.filter(u => !u.startsWith('esc('));
 ok(uses.length >= 6 && raw.length === 0, 'every title / parish in markup goes through esc() (' + uses.length + ' places, ' + raw.length + ' raw)');
 ok(/esc\(headline\(pick\)\)/.test(js), 'the pick headline is escaped too');
 ok(/webkitOnly/.test(js) && /lg-refract/.test(js) && /perf-lite/.test(js), 'refraction only on Chromium and never on lite phones');
-ok(!/fetch\(|XMLHttpRequest|supabase/.test(js), 'no network calls — uses ads already loaded');
+const fetches = js.match(/fetch\(([^)]*)\)/g) || [];
+ok(!/XMLHttpRequest|supabase/.test(js) && fetches.length === 1 && fetches[0] === "fetch('/gas-prices-data.json')", 'only network call is the same-origin gas file (ads come from what is already loaded)');
 ok(/location\.replace\(location\.pathname \+ '\?ui=classic'\)/.test(js), '"switch back" link turns it off');
 
 /* headline helper: run it in isolation */
@@ -88,6 +89,15 @@ ok(headline({ title: 'T', desc: 'Clean, papers ready. Push start.' }) === 'Clean
 ok(headline({ title: 'T', desc: 'CALL NOW 876-555-1234!' }) === 'T', 'shouty or phone-number sentence → falls back to the title');
 ok(headline({ title: 'T', desc: '🚗 Clean car for sale.' }) === 'T', 'emoji sentence → title');
 ok(headline({ title: 'T', desc: '' }) === 'T', 'no description → title');
+
+console.log('\n§LIQUID-GLASS — tab bar (Tiles on home)');
+ok(/html\.lg-ui body \.mob-nav \{ display: none !important; \}/.test(css), 'the old tab bar is hidden only in the preview');
+['mnHome', 'mnSaved', 'mnMsgs', 'mnAccount'].forEach(id => ok(js.includes("id: '" + id + "'") && html.includes('id="' + id + '"'), 'tab ' + id + ' passes taps to the real tab'));
+ok(/typeof openPostAd === 'function'\) openPostAd\(\)/.test(js), '+ opens the real Post an ad');
+ok(/#lgDock\.merged \.lgd-tiles/.test(css) && /#lgDock\.merged \.lgd-mini/.test(css), 'scrolling down merges tiles and tabs into the small capsule');
+ok(/setMerged\(y < 60 \? false : d > 0\)/.test(js), 'down = merge, up or near the top = open again');
+ok(/page-detail\.active\) #lgDock/.test(css), 'hidden on the ad page (its own contact bar is there)');
+ok(/kb-open #lgDock/.test(css), 'steps aside while typing');
 
 console.log('\n§LIQUID-GLASS — wiring');
 const iL = html.indexOf('src="js/liquid-glass.js"'), iB = html.indexOf('src="js/boot.js"'), iD = html.indexOf('src="js/dock.js"');
