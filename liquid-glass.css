@@ -363,16 +363,16 @@ html.lg-ui {
 .lg-lens { display: none; }
 @media (max-width: 640px) {
   html.lg-ui.lg-lens-on .lg-lensed { isolation: isolate; }
-  html.lg-ui.lg-lens-on .lg-lens { display: block; position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: -1; opacity: .92; }
+  html.lg-ui.lg-lens-on .lg-lens { display: block; position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: -1; opacity: .85; }
   html.lg-ui.lg-lens-on .lg-ring { position: absolute; inset: 0; border-radius: inherit; box-sizing: border-box; overflow: hidden;
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-  html.lg-ui.lg-lens-on .lg-stage { position: absolute; inset: 0; transform-origin: 50% 50%; filter: saturate(1.5) brightness(1.06); }
+  html.lg-ui.lg-lens-on .lg-stage { position: absolute; inset: 0; transform-origin: 50% 50%; }
   html.lg-ui.lg-lens-on .lg-stage img { position: absolute; display: block; max-width: none; margin: 0; padding: 0; border: 0; }
   /* the rim highlight is part of the host's background, so the lens would cover it: repaint it on top */
   html.lg-ui.lg-lens-on .lg-lens::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: var(--lg-rim); }
   /* the darker sheets keep their tint over the lens */
-  html.lg-ui.lg-lens-on .ad-card .ad-card-body > .lg-lens, html.lg-ui.lg-lens-on .v3d-panel > .lg-lens { opacity: .55; }
+  html.lg-ui.lg-lens-on .ad-card .ad-card-body > .lg-lens, html.lg-ui.lg-lens-on .v3d-panel > .lg-lens { opacity: .7; }
 }
 
 /* motion and transparency preferences win */

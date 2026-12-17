@@ -413,7 +413,7 @@
      transforms and masks that Safari runs fast. Chromium uses the real SVG
      refraction instead (html.lg-refract), so this only runs where that is off. */
   var useLens = false;   // decided in startLens(), after addFilters() has picked refraction or not
-  var BANDS = [{ depth: 0.66, shift: 3 }, { depth: 0.4, shift: 8 }, { depth: 0.2, shift: 15 }];  // inner → outer
+  var BANDS = [{ depth: 0.5, cap: 26, shift: 3 }, { depth: 0.3, cap: 15, shift: 7 }, { depth: 0.15, cap: 7, shift: 13 }];  // inner → outer; only the rim bends
   function lensFor(el) {
     if (el._lg) return el._lg;
     var cs = getComputedStyle(el);
@@ -427,6 +427,11 @@
       return { ring: r, stage: st, clones: new Map() };
     });
     el.insertBefore(box, el.firstChild);
+    /* match the glass it sits in: as frosted and as dark as the host's own backdrop */
+    var bf = cs.webkitBackdropFilter || cs.backdropFilter || '', bm = bf.match(/blur\(([\d.]+)px\)/), bl = bm ? parseFloat(bm[1]) : 3;
+    var dark = /brightness\(0?\.[0-9]/.test(bf) || bl > 6;
+    var flt = 'saturate(1.5) brightness(' + (dark ? .82 : 1.05) + ') blur(' + (bl * .5).toFixed(1) + 'px)';
+    rings.forEach(function (R) { R.stage.style.filter = flt; });
     el._lg = { box: box, rings: rings };
     return el._lg;
   }
@@ -441,7 +446,7 @@
       live.push({ im: im, r: r });
     });
     L0.rings.forEach(function (R, i) {
-      var b = BANDS[i], pad = Math.max(3, Math.round(half * b.depth));
+      var b = BANDS[i], pad = Math.max(3, Math.round(Math.min(half * b.depth, b.cap)));
       R.ring.style.padding = pad + 'px';
       var sx = 1 + b.shift / (er.width / 2), sy = 1 + b.shift / (er.height / 2);
       R.stage.style.transform = 'scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')';
