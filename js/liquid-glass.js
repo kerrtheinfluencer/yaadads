@@ -30,7 +30,10 @@
   if (!root.classList.contains('lg-ui')) return;
 
   function $(id) { return document.getElementById(id); }
+  var phoneMQ = window.matchMedia ? matchMedia('(max-width: 640px)') : { matches: true };
+  function phone() { return phoneMQ.matches; }
   function safe(fn) { try { return fn(); } catch (e) { /* the preview must never break the app */ } }
+  function cleanTitle(t) { return String(t == null ? '' : t).replace(/\*\*|__/g, '').replace(/\s{2,}/g, ' ').trim(); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   /* ── 1. refraction filters (Chromium only: WebKit cannot use SVG in backdrop-filter) ── */
@@ -113,7 +116,7 @@
     var d = String(a.desc || '').replace(/\s+/g, ' ').trim();
     var m = d.match(/^[^.!?\n]{8,60}[.!]/);
     if (m && !/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]|\d{3}[- ]?\d{4}|https?:|www\./u.test(m[0]) && m[0].toUpperCase() !== m[0]) return m[0];
-    return a.title;
+    return cleanTitle(a.title);
   }
   function catCounts(list) {
     var c = {}, wk = Date.now() - 7 * 864e5;
@@ -169,10 +172,10 @@
 
     var pick = choosePick(list);
     if (pick) {
-      h += '<button type="button" class="lg-pick lg-ed" data-ad="' + esc(pick.id) + '" aria-label="' + esc(pick.title) + ', ' + esc(shortPrice(pick.price)) + '">' +
+      h += '<button type="button" class="lg-pick lg-ed" data-ad="' + esc(pick.id) + '" aria-label="' + esc(cleanTitle(pick.title)) + ', ' + esc(shortPrice(pick.price)) + '">' +
         '<img src="' + esc(photo(pick)) + '" alt="" decoding="async"><span class="lg-pick-shade" aria-hidden="true"></span>' +
         '<span class="lg-pick-t"><span class="lg-kick">' + pickLabel() + '</span><span class="lg-pick-h">' + esc(headline(pick)) + '</span></span>' +
-        '<span class="lg-pick-info"><span class="lg-pb-t"><span class="lg-pb-n">' + esc(pick.title) + '</span><span class="lg-pb-s">' + esc(pick.parish || '') + ' · ' + esc(when(pick)) + '</span></span>' +
+        '<span class="lg-pick-info"><span class="lg-pb-t"><span class="lg-pb-n">' + esc(cleanTitle(pick.title)) + '</span><span class="lg-pb-s">' + esc(pick.parish || '') + ' · ' + esc(when(pick)) + '</span></span>' +
         '<span class="lg-pb-p">' + esc(shortPrice(pick.price)) + '</span></span></button>';
     }
 
@@ -185,7 +188,7 @@
         h += '<section class="lg-sec lg-ed"><div class="lg-sec-h"><h2>New in ' + esc(top.name) + '</h2><button type="button" class="lg-more" data-cat="' + esc(top.id) + '">See all</button></div><div class="lg-tiles">';
         rail.forEach(function (a) {
           h += '<button type="button" class="lg-tile" data-ad="' + esc(a.id) + '"><span class="lg-tile-p"><img src="' + esc(photo(a)) + '" alt="" loading="lazy" decoding="async"></span>' +
-            '<span class="lg-tile-n">' + esc(a.title) + '</span><span class="lg-tile-pr">' + esc(shortPrice(a.price)) + '</span><span class="lg-tile-s">' + esc(a.parish || '') + ' · ' + esc(when(a)) + '</span></button>';
+            '<span class="lg-tile-n">' + esc(cleanTitle(a.title)) + '</span><span class="lg-tile-pr">' + esc(shortPrice(a.price)) + '</span><span class="lg-tile-s">' + esc(a.parish || '') + ' · ' + esc(when(a)) + '</span></button>';
         });
         h += '</div></section>';
       }
@@ -203,7 +206,7 @@
       pop.forEach(function (a) {
         var c = catOf(a.category);
         h += '<button type="button" class="lg-row" data-ad="' + esc(a.id) + '">' + (photo(a) ? '<img src="' + esc(photo(a)) + '" alt="" loading="lazy" decoding="async">' : '<span class="lg-row-ph" aria-hidden="true">' + esc(c ? c.icon : '📦') + '</span>') +
-          '<span class="lg-row-t"><span class="lg-row-n">' + esc(a.title) + '</span><span class="lg-row-s">' + esc(a.parish || '') + ' · ' + views(a) + ' views</span></span>' +
+          '<span class="lg-row-t"><span class="lg-row-n">' + esc(cleanTitle(a.title)) + '</span><span class="lg-row-s">' + esc(a.parish || '') + ' · ' + views(a) + ' views</span></span>' +
           '<span class="lg-row-p">' + esc(shortPrice(a.price)) + '</span></button>';
       });
       h += '</div>';
@@ -443,7 +446,7 @@
     });
   }
   function decorateInbox() {
-    if (typeof _msgs === 'undefined') return;
+    if (typeof _msgs === 'undefined' || !phone()) return;   // the classic layout on computers keeps its own avatars
     Array.prototype.forEach.call(document.querySelectorAll('#inboxList .inbox-item[data-conv]'), function (row) {
       if (row.querySelector('.lg-ithumb')) return;
       var conv = _msgs[row.getAttribute('data-conv')], ad = conv && adById(conv.adId), av = row.querySelector('.inbox-avatar');
@@ -463,12 +466,21 @@
     var im = document.createElement('img'); im.className = 'lg-athumb'; im.alt = ''; im.decoding = 'async'; im.src = small(photo(ad));
     bar.insertBefore(im, bar.firstChild);
   }
+  /* sellers sometimes paste titles with **bold** markers from WhatsApp: show them clean */
+  function tidyTitles() {
+    Array.prototype.forEach.call(document.querySelectorAll('.detail-title, .detail-desc, .v3d-desc, #homeGrid .ad-title, .v3s-title, .chat-adbar-t, .inbox-ad'), function (el) {
+      if (el.textContent.indexOf('**') < 0 && el.textContent.indexOf('__') < 0) return;
+      var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+      while ((n = w.nextNode())) if (/\*\*|__/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/\*\*|__/g, '');
+    });
+  }
   function startScreens() {
     if (!window.MutationObserver) return;
     var watch = function (id, fn, sub) { var el = $(id); if (el) { new MutationObserver(function () { safe(fn); }).observe(el, { childList: true, subtree: !!sub }); safe(fn); } };
     watch('v3bGrid', decorateBrowse); watch('v3bFeature', decorateBrowse);
     watch('inboxList', decorateInbox);
     watch('chatInner', decorateChat, true);
+    watch('detailPage', tidyTitles); watch('homeGrid', tidyTitles); watch('v3SavedBody', tidyTitles);
   }
 
 
@@ -560,6 +572,7 @@
   }
   function bendAll() {
     bendQ = false;
+    if (!phone()) return;
     var photos = null, rich = bendRich;
     bendTargets().forEach(function (t) {
       var el = t[0];

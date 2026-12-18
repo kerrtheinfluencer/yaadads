@@ -311,7 +311,7 @@ html.lg-ui {
   html.lg-ui body .v3d-hero::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 110px; pointer-events: none; z-index: 2;
     background: linear-gradient(180deg, rgba(0,0,0,.3), rgba(0,0,0,0)); }
   html.lg-ui body .v3d-circ { width: 44px; height: 44px; }
-  html.lg-ui body .v3d-hero .gallery-dots { bottom: 44px; height: 22px; padding: 0 10px; align-items: center; border-radius: 11px; }
+  html.lg-ui body .v3d-hero .gallery-dots { left: 50%; right: auto; transform: translateX(-50%); bottom: 44px; width: auto; height: 24px; padding: 0 10px; gap: 6px; align-items: center; justify-content: center; border-radius: 12px; }
   html.lg-ui body .v3d-panel.detail-body {
     margin: -28px 0 0; padding: 10px 20px 24px; border-radius: 30px 30px 0 0; position: relative; z-index: 3;
     background: var(--s-1) !important; border: 0 !important; box-shadow: 0 -10px 30px rgba(0,0,0,.25) !important;
@@ -319,7 +319,13 @@ html.lg-ui {
   .lg-handle { display: none; }
   html.lg-ui .lg-handle { display: block; flex: none; width: 36px; height: 5px; border-radius: 3px; margin: 0 auto 14px; align-self: center; background: rgba(255,255,255,.22); }
   html.lg-ui body .v3d-panel > .lg-handle { order: 0; margin-bottom: 0; }
-  html.lg-ui body .v3d-panel .detail-price { font: 900 30px/1.1 'Fraunces', Georgia, serif; color: #FFD27A; letter-spacing: -.01em; }
+  html.lg-ui body .v3d-panel .detail-price { font: 900 30px/1.1 'Fraunces', Georgia, serif; color: #FFD27A; letter-spacing: -.01em; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  html.lg-ui body .detail-price .yat-ccy { display: inline-flex; height: 30px; padding: 3px; gap: 2px; border-radius: 15px; border: 0; margin: 0;
+    background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px var(--s-line); }
+  html.lg-ui body .detail-price .yat-ccy button { height: 24px; min-width: 0; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: rgba(255,255,255,.7); font: 700 12px/24px 'Outfit', sans-serif; letter-spacing: .02em; box-shadow: none; }
+  html.lg-ui body .detail-price .yat-ccy button[aria-pressed="true"] { background: #fff; color: var(--lg-bg); }
+  html.lg-ui body .detail-price .yat-ccy-note { flex-basis: 100%; font: 500 12px 'Outfit', sans-serif; color: rgba(255,255,255,.6); }
+  html.lg-ui body .detail-price .neg-pill, html.lg-ui body .detail-price .v3d-neg { font: 700 12px 'Outfit', sans-serif; height: 26px; padding: 0 10px; border-radius: 13px; display: inline-flex; align-items: center; }
   html.lg-ui body .v3d-panel .detail-title { font: 800 24px/1.15 'Outfit', sans-serif; letter-spacing: -.02em; }
   html.lg-ui body .v3d-loc { color: rgba(255,255,255,.7); }
   html.lg-ui body .v3d-spec { border-radius: 16px; background: var(--s-2) !important; border: 1px solid var(--s-line) !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -329,9 +335,10 @@ html.lg-ui {
   html.lg-ui body .v3d-extras .btn { background: var(--s-2) !important; border: 1px solid var(--s-line) !important; color: #fff; box-shadow: none !important; }
   html.lg-ui body .v3d-cta {
     left: 12px; right: 12px; padding: 6px; gap: 8px; border-radius: 34px;
-    background: var(--g-fill), var(--g-tint) !important; border: 0 !important;
-    -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+    background: var(--g-fill), rgba(10,26,32,.55) !important; border: 0 !important;
+    -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
     box-shadow: var(--g-edge), var(--g-shadow) !important; }
+  html.lg-ui body .v3d-panel.detail-body { padding-bottom: 110px; }
   html.lg-ui body .v3d-cta .v3d-circ { width: 54px; height: 54px; background: rgba(255,255,255,.12) !important; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none !important; }
   html.lg-ui body .v3d-cta .v3d-wa { width: auto; border-radius: 27px; background: var(--lg-gold) !important; color: var(--lg-ink); text-shadow: none;
     box-shadow: inset 0 1px 1px rgba(255,255,255,.8) !important; }
@@ -341,7 +348,8 @@ html.lg-ui {
 
   /* ── 6. refraction (Chromium only). Gentle — the bend shows at the rim and
         never folds text back on itself. Only on the floating controls. ── */
-  html.lg-ui.lg-refract .lg-pill, html.lg-ui.lg-refract .lgd-tabs, html.lg-ui.lg-refract .lgd-mini, html.lg-ui.lg-refract body .v3d-cta {
+  html.lg-ui.lg-refract body .v3d-cta { -webkit-backdrop-filter: blur(16px) saturate(180%) url(#lgPill); backdrop-filter: blur(16px) saturate(180%) url(#lgPill); }
+  html.lg-ui.lg-refract .lg-pill, html.lg-ui.lg-refract .lgd-tabs, html.lg-ui.lg-refract .lgd-mini {
     -webkit-backdrop-filter: blur(2px) saturate(165%) url(#lgPill); backdrop-filter: blur(2px) saturate(165%) url(#lgPill); }
   html.lg-ui.lg-refract .lg-circ { -webkit-backdrop-filter: blur(2px) saturate(165%) url(#lgCircle); backdrop-filter: blur(2px) saturate(165%) url(#lgCircle); }
   html.lg-ui.lg-refract body .v3d-circ:not(.v3d-cta .v3d-circ), html.lg-ui.lg-refract body .ad-card .fav-btn, html.lg-ui.lg-refract body .v3s-heart {
@@ -482,6 +490,12 @@ html.lg-ui {
   html.lg-ui body .v3me-menu .v3s-row:nth-child(5) .v3s-ric { background: #34A35E; }
   html.lg-ui body .v3me-menu .v3s-chev { color: rgba(255,255,255,.4); }
   html.lg-ui body #v3MyAds .section-title { font: 800 22px 'Outfit', sans-serif; color: #fff; }
+}
+
+/* computers and tablets (wider than 640px) keep the classic layout: everything
+   js/liquid-glass.js adds for phones stays hidden there */
+@media (min-width: 641px) {
+  #lgHome, #lgTop, #lgDock, #lgOff, #lgFilters, .lg-bend, .lg-ithumb, .lg-athumb, .lg-tbg, .lg-handle, .lg-count { display: none !important; }
 }
 
 /* the iPhone bend (js/liquid-glass.js §8): a canvas just above the glass fill,

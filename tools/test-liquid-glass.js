@@ -32,7 +32,7 @@ const rules = [];
     i = j;
   }
 })(body);
-const ownIds = /^(#lgHome|#lgTop|#lgDock|\.lgd?-[a-z-]+)/;
+const ownIds = /^(#lgHome|#lgTop|#lgDock|#lgOff|#lgFilters|\.lgd?-[a-z-]+)/;
 const leaks = [];
 rules.forEach(sel => sel.split(',').map(x => x.trim()).forEach(x => {
   if (x === 'html.lg-ui') return;
@@ -74,10 +74,12 @@ console.log('\n§LIQUID-GLASS — the script');
 ok(/if \(!root\.classList\.contains\('lg-ui'\)\) return;/.test(js), 'script exits at once when the preview is off');
 ok(!/\.innerHTML\s*=\s*[^;]*\b(a|pick|c)\.(title|desc|parish|seller)\b(?![^;]*esc\()/.test(js), 'ad text never reaches innerHTML unescaped');
 const jsNoHeadline = js.replace(/function headline\(a\) \{[\s\S]*?\n  \}/, '');
-const uses = jsNoHeadline.match(/(esc\()?\b(?:a|pick)\.(?:title|parish|desc)\b(?! ===)/g) || [];
+const uses = jsNoHeadline.match(/(esc\((?:cleanTitle\()?)?\b(?:a|pick)\.(?:title|parish|desc)\b(?! ===)/g) || [];
 const raw = uses.filter(u => !u.startsWith('esc('));
 ok(uses.length >= 6 && raw.length === 0, 'every title / parish in markup goes through esc() (' + uses.length + ' places, ' + raw.length + ' raw)');
 ok(/esc\(headline\(pick\)\)/.test(js), 'the pick headline is escaped too');
+const cleanTitle = new Function(js.match(/function cleanTitle\(t\) \{[^\n]*\}/)[0] + '; return cleanTitle;')();
+ok(cleanTitle('🚙 **2004 NISSAN X-TRAIL – FOR SALE**') === '🚙 2004 NISSAN X-TRAIL – FOR SALE', 'WhatsApp **bold** markers are taken out of titles');
 ok(/webkitOnly/.test(js) && /lg-refract/.test(js) && /perf-lite/.test(js), 'refraction only on Chromium and never on lite phones');
 const fetches = js.match(/fetch\(([^)]*)\)/g) || [];
 ok(!/XMLHttpRequest|supabase/.test(js) && fetches.length === 1 && fetches[0] === "fetch('/gas-prices-data.json')", 'only network call is the same-origin gas file (ads come from what is already loaded)');
@@ -85,7 +87,8 @@ ok(/location\.replace\(location\.pathname \+ '\?ui=classic'\)/.test(js), '"class
 
 /* headline helper: run it in isolation */
 const hSrc = js.match(/function headline\(a\) \{[\s\S]*?\n  \}/)[0];
-const headline = new Function(hSrc + '; return headline;')();
+const cSrc = js.match(/function cleanTitle\(t\) \{[^\n]*\}/)[0];
+const headline = new Function(cSrc + '\n' + hSrc + '; return headline;')();
 ok(headline({ title: 'T', desc: 'Clean, papers ready. Push start.' }) === 'Clean, papers ready.', 'pick headline uses the first short sentence');
 ok(headline({ title: 'T', desc: 'CALL NOW 876-555-1234!' }) === 'T', 'shouty or phone-number sentence → falls back to the title');
 ok(headline({ title: 'T', desc: '🚗 Clean car for sale.' }) === 'T', 'emoji sentence → title');
