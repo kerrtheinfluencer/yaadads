@@ -532,6 +532,8 @@ var SITE_UPDATES = {
         'New: gas price and Ask Yaad Brain tiles on the home screen tab bar',
         'New: the tab bar folds into one pill while you scroll down and opens again when you scroll up',
         'New: ads open as a full-screen photo with a glass sheet for the details',
+        'New on computers: a glass header with your pages and search, a big pick of the day beside today\u2019s gas price and Ask Yaad Brain, every category in one row, and the feed as clean photo cards four across',
+        'New on computers: ads show the photos on the left with thumbnails, and the price, Message, WhatsApp and Call on the right, staying in view while you read',
         'Prefer the old look? Open yaadadz.com/?ui=classic (or use the link at the end of the feed)',
       ],
       url: '/',

@@ -694,6 +694,28 @@
           "text": "getImageData"
         }
       ]
+    },
+    {
+      "id": "liquid-glass-computer-layout",
+      "status": "active",
+      "since": "v4.4",
+      "area": "Design",
+      "title": "Liquid Glass on computers: own layout, real nav kept",
+      "problem": "On computers the glass design fell back to the classic layout (the phone shelf was hidden), which looked unfinished: a tall empty hero, boxed cards with too many badges, and an ad page that was a stretched phone screen with a floating contact bar.",
+      "fix": "js/liquid-glass.js §9 + the COMPUTERS AND TABLETS block in liquid-glass.css (>640px). The real <nav> becomes the glass header (page links, Ask inside search) so sign-in, posting and search keep their own code; the home shelf has a computer version (pick + gas + Ask, all category rings, order switch, parish); cards are photo + title + price + parish only; the ad page is rearranged into photos/details left and a sticky price/contact panel right, and put back in order if the window narrows to phone width.",
+      "rule": "Keep the computer rules inside @media (min-width: 641px) and the phone rules inside (max-width: 640px). Don't hide body > nav on computers or build a second header — extend the real one. Content stays plain (no backdrop-filter on cards, the pick, the side cards or the contact panel).",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/liquid-glass.js",
+          "text": "function undoDetail"
+        },
+        {
+          "type": "contains",
+          "file": "liquid-glass.css",
+          "text": "COMPUTERS AND TABLETS (wider than 640px)"
+        }
+      ]
     }
   ]
 }

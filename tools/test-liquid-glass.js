@@ -32,7 +32,7 @@ const rules = [];
     i = j;
   }
 })(body);
-const ownIds = /^(#lgHome|#lgTop|#lgDock|#lgOff|#lgFilters|\.lgd?-[a-z-]+)/;
+const ownIds = /^(#lgHome|#lgTop|#lgDock|#lgOff|#lgFilters|\.lg[dk]?-[a-z-]+)/;
 const leaks = [];
 rules.forEach(sel => sel.split(',').map(x => x.trim()).forEach(x => {
   if (x === 'html.lg-ui') return;
@@ -122,6 +122,20 @@ ok(!/lg-pill/.test((js.match(/class="lg-tile-p"[^;]*/) || [''])[0]) && /lg-tile-
 ok(!/lg-pick-bar/.test(js) && /lg-pick-info/.test(js), 'pick of the day: no glass bar over the photo');
 ok(/var\(--g-blur\)/.test(ruleFor('html.lg-ui .lg-pill, html.lg-ui .lg-circ {')), 'controls use the regular glass material');
 ['pill', 'round', 'circle', 'wide'].forEach(n => ok(fs.existsSync(path.join(root, 'img/lg/' + n + '.png')), 'map img/lg/' + n + '.png'));
+
+console.log('\n§LIQUID-GLASS — computers (§9)');
+const deskCss = (css.match(/COMPUTERS AND TABLETS[\s\S]*?\/\* narrower computers and tablets \*\//) || [''])[0];
+ok(deskCss.length > 2000, 'computer layout lives in its own block of liquid-glass.css');
+ok(/function deskHtml/.test(js) && /if \(!phone\(\)\) h = deskHtml\(/.test(js), 'home shelf has a computer version, chosen by screen width');
+ok(/addEventListener\('change', onMQ\)|addListener\(onMQ\)/.test(js), 're-draws when the window crosses the phone/computer line');
+ok(/function undoDetail/.test(js) && /if \(phone\(\)\) \{ undoDetail\(v\); return; \}/.test(js), 'ad page: the two-column arrangement is undone on a phone-width window');
+ok(!/body > nav \{[^}]*display:\s*none/.test(deskCss), 'the real nav stays the header (sign-in, posting and search keep working)');
+ok(['detail', 'browse', 'msgs', 'saved', 'myads', 'notifs'].every(p => deskCss.includes('body:has(#page-' + p + '.active) > nav')), 'the header stays on every page on computers (the phone layout hid it on some)');
+ok(/\.lgk-dside \{[^}]*position: sticky/.test(deskCss) && !/\.lgk-dside \{[^}]*backdrop-filter/.test(deskCss), 'contact panel stays in view and is a plain surface (no glass on content)');
+ok(!/\.lgk-card \{[^}]*backdrop-filter/.test(deskCss) && !/\.lgk-pick \{[^}]*backdrop-filter/.test(deskCss), 'pick, gas and Ask cards are plain surfaces');
+ok(/repeat\(4, minmax\(0, 1fr\)\)/.test(deskCss) && /repeat\(3, minmax\(0, 1fr\)\)/.test(css) && /repeat\(2, minmax\(0, 1fr\)\)/.test(css), 'feed is 4 across, then 3, then 2 as the window narrows');
+ok(/ensureAsk/.test(js) && /observe\(nav, \{ childList: true, subtree: true \}\)/.test(js), 'Ask comes back after the app redraws the header (sign in / out)');
+ok(/c\.id !== 'all'/.test(js), 'every category gets a ring on computers');
 
 console.log('\n§LIQUID-GLASS — wiring');
 const iL = html.indexOf('src="js/liquid-glass.js"'), iB = html.indexOf('src="js/boot.js"'), iD = html.indexOf('src="js/dock.js"');

@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 165 · release v4.4 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 166 · release v4.4 · package 4.4.0. The site never goes below these.
 
-25 active memories, 81 guards, 0 retired.
+26 active memories, 83 guards, 0 retired.
 
 ## Accessibility
 
@@ -63,6 +63,14 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Problem:** Glass panels on every card, price label and the ad sheet (plus photo-copy 'lenses' on iPhone) looked milky and tacky on a real iPhone — Apple's guidance says not to use Liquid Glass in the content layer.
 - **Fix:** Glass is kept for the floating controls (tab bar, tiles, merged pill, search capsule, round buttons, contact bar, chat composer). Cards use a photo fade, the ad sheet is a plain surface, prices are text. Refraction on Chromium is gentle (no folded text); no lens copies on iPhone. On iPhone the floating glass now bends the photos under it with a canvas (§8 in js/liquid-glass.js: row/column strips, no pixel reads, rainbow fringe when idle); the glass itself is nearly clear like the iOS dock so the bend shows.
 - **Rule:** Don't put backdrop-filter glass on content (ad cards, prices, sheets, list rows). tools/test-liquid-glass.js checks the card body, ad sheet, rail prices and pick card.
+- **Guards:** 2
+
+### Liquid Glass on computers: own layout, real nav kept  `liquid-glass-computer-layout`
+
+- **Since:** v4.4
+- **Problem:** On computers the glass design fell back to the classic layout (the phone shelf was hidden), which looked unfinished: a tall empty hero, boxed cards with too many badges, and an ad page that was a stretched phone screen with a floating contact bar.
+- **Fix:** js/liquid-glass.js §9 + the COMPUTERS AND TABLETS block in liquid-glass.css (>640px). The real <nav> becomes the glass header (page links, Ask inside search) so sign-in, posting and search keep their own code; the home shelf has a computer version (pick + gas + Ask, all category rings, order switch, parish); cards are photo + title + price + parish only; the ad page is rearranged into photos/details left and a sticky price/contact panel right, and put back in order if the window narrows to phone width.
+- **Rule:** Keep the computer rules inside @media (min-width: 641px) and the phone rules inside (max-width: 640px). Don't hide body > nav on computers or build a second header — extend the real one. Content stays plain (no backdrop-filter on cards, the pick, the side cards or the contact panel).
 - **Guards:** 2
 
 ## Layout

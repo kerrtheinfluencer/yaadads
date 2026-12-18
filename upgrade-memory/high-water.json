@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "build": 165,
+  "build": 166,
   "release": "v4.4",
   "package": "4.4.0",
   "ledgerIds": [
@@ -15,6 +15,7 @@
     "dock-columns-animate",
     "home-tab-scrolls-top",
     "keyboard-hides-nav",
+    "liquid-glass-computer-layout",
     "liquid-glass-controls-only",
     "liquid-glass-preview-opt-in",
     "listing-scroll-shake",

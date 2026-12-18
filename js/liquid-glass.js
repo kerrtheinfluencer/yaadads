@@ -10,6 +10,8 @@
      3. adds the floating glass header that appears once the title scrolls away
      4. adds the sheet handle to the ad page
      6. on iPhone, bends the photos under the floating glass (see §8)
+     7. on computers, its own layout (see §9): glass header, pick + gas + Ask, photo grid,
+        and an ad page with the contact panel beside the photos
      5. replaces the tab bar with "Tiles on home": gas + Ask tiles over the tabs on
         Home; scrolling down folds it all into one small capsule beside the +
    It only calls the app's existing functions (catFilter, openDetail, goPage,
@@ -132,6 +134,19 @@
     return '<button type="button" class="lg-circ" data-lg="me" aria-label="Sign in or your account" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center">' + ICON.person + '</button>';
   }
 
+  function ringsHtml(cats, counts, cur) {
+    var h = '';
+    h += '<button type="button" class="lg-cat fresh' + (cur === 'all' ? ' on' : '') + '" data-cat="all" aria-pressed="' + (cur === 'all') + '"><span class="lg-cat-r"><span class="lg-cat-i">✨</span></span><span class="lg-cat-n">All</span></button>';
+    cats.forEach(function (c) {
+      var k = counts[c.id];
+      var inner = k.pic ? '<img src="' + esc(k.pic) + '" alt="" loading="lazy" decoding="async">' : esc(c.icon);
+      h += '<button type="button" class="lg-cat' + (k.fresh ? ' fresh' : '') + (cur === c.id ? ' on' : '') + '" data-cat="' + esc(c.id) + '" aria-pressed="' + (cur === c.id) + '" aria-label="' + esc(c.name) + ', ' + k.n + ' listings">' +
+        '<span class="lg-cat-r"><span class="lg-cat-i">' + inner + '</span></span><span class="lg-cat-n">' + esc(c.name) + '</span></button>';
+    });
+    h += '<button type="button" class="lg-cat" data-lg="more" aria-label="All categories"><span class="lg-cat-r"><span class="lg-cat-i">•••</span></span><span class="lg-cat-n">More</span></button>';
+    return h;
+  }
+
   function render() {
     var host = $('lgHome');
     var page = $('page-home');
@@ -149,26 +164,19 @@
       .sort(function (a, b) { return counts[b.id].n - counts[a.id].n; });
     var cur = (typeof activeF !== 'undefined') ? activeF : 'all';
 
+    var q = (typeof searchQ !== 'undefined' && searchQ) ? String(searchQ) : '';
     var h = '';
+    if (!phone()) h = deskHtml(list, counts, cats, cur, q);
+    else {
     h += '<div class="lg-hd"><div class="lg-hd-t"><span class="lg-date">' + esc(dateLine()) + '</span><h1 class="lg-title">Yaad Adz</h1></div>' +
       '<div class="lg-hd-b"><button type="button" class="lg-circ" data-lg="bell" aria-label="Notifications">' + ICON.bell + '<span class="lg-dot" id="lgBellDot" hidden></span></button>' + meHtml() + '</div></div>';
 
-    var q = (typeof searchQ !== 'undefined' && searchQ) ? String(searchQ) : '';
     h += '<div class="lg-search-w"><div class="lg-pill lg-search" role="button" tabindex="0" data-lg="search" aria-label="' + (q ? 'Searching for ' + esc(q) + '. Search again' : 'Search Yaad Adz') + '">' + ICON.search +
       (q ? '<span class="lg-q">' + esc(q) + '</span><button type="button" class="lg-clear" data-lg="clear" aria-label="Clear the search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'
          : '<span>Search, or just ask…</span>') +
       '<button type="button" class="lg-ask" data-lg="ask" aria-label="Ask Yaad Brain">' + ICON.spark + 'Ask</button></div></div>';
 
-    h += '<div class="lg-rail" role="group" aria-label="Browse by category">';
-    h += '<button type="button" class="lg-cat fresh' + (cur === 'all' ? ' on' : '') + '" data-cat="all" aria-pressed="' + (cur === 'all') + '"><span class="lg-cat-r"><span class="lg-cat-i">✨</span></span><span class="lg-cat-n">All</span></button>';
-    cats.forEach(function (c) {
-      var k = counts[c.id];
-      var inner = k.pic ? '<img src="' + esc(k.pic) + '" alt="" loading="lazy" decoding="async">' : esc(c.icon);
-      h += '<button type="button" class="lg-cat' + (k.fresh ? ' fresh' : '') + (cur === c.id ? ' on' : '') + '" data-cat="' + esc(c.id) + '" aria-pressed="' + (cur === c.id) + '" aria-label="' + esc(c.name) + ', ' + k.n + ' listings">' +
-        '<span class="lg-cat-r"><span class="lg-cat-i">' + inner + '</span></span><span class="lg-cat-n">' + esc(c.name) + '</span></button>';
-    });
-    h += '<button type="button" class="lg-cat" data-lg="more" aria-label="All categories"><span class="lg-cat-r"><span class="lg-cat-i">•••</span></span><span class="lg-cat-n">More</span></button>';
-    h += '</div>';
+    h += '<div class="lg-rail" role="group" aria-label="Browse by category">' + ringsHtml(cats, counts, cur) + '</div>';
 
     var pick = choosePick(list);
     if (pick) {
@@ -222,7 +230,9 @@
       h += '<div class="lg-count"><span id="lgCount"></span><button type="button" class="lg-pill lg-notify" data-lg="notify">' + ICON.bell.replace('width="20" height="20"', 'width="15" height="15"') + (saved ? 'Saved' : 'Notify me') + '</button></div>';
     }
 
+    }
     host.innerHTML = h;
+    host.classList.toggle('lg-desk', !phone());
     host.classList.toggle('lg-filtered', filtered());
     host.classList.toggle('lg-searching', !!q);
     if (q) safe(function () {
@@ -230,6 +240,8 @@
       var total = t ? t[0] : String(n);
       $('lgCount').innerHTML = '<b>' + esc(total) + '</b> result' + (total === '1' ? '' : 's');
     });
+    if (!phone()) safe(deskAfter);
+    if (!q && !phone()) safe(deskAfter);
     syncBell();
   }
 
@@ -248,8 +260,10 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest('[data-ad],[data-cat],[data-lg]');
+    var t = e.target.closest('[data-ad],[data-cat],[data-lg],[data-sort],[data-askq]');
     if (!t) return;
+    if (t.hasAttribute('data-sort')) { setSort(t.getAttribute('data-sort')); return; }
+    if (t.hasAttribute('data-askq')) { if (typeof openAiSheet === 'function') openAiSheet(t.getAttribute('data-askq')); return; }
     if (t.hasAttribute('data-ad')) { open(t.getAttribute('data-ad')); return; }
     if (t.hasAttribute('data-cat')) {
       var id = t.getAttribute('data-cat');
@@ -415,8 +429,10 @@
     fetch('/gas-prices-data.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       var h = d && d.history && d.history['87'];
       var line = $('lgdLine');
-      if (!line || !Array.isArray(h) || h.length < 3) return;
+      if (!Array.isArray(h) || h.length < 3) return;
+      if (!line) { gasHist = h.slice(-10).map(Number).filter(isFinite); safe(drawDeskGas); return; }
       h = h.slice(-10).map(Number).filter(isFinite);
+      gasHist = h; safe(drawDeskGas);
       var lo = Math.min.apply(null, h), hi = Math.max.apply(null, h), span = (hi - lo) || 1;
       var pts = h.map(function (v, i) { return (2 + i * 70 / (h.length - 1)).toFixed(1) + ' ' + (22 - (v - lo) / span * 18).toFixed(1); });
       line.innerHTML = '<path d="M' + pts.join(' L') + '" fill="none" stroke="#FFD27A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -608,6 +624,233 @@
     bendSoon(true);
   }
 
+
+  /* ── 9. computers (wider than 640px) ────────────────────────────────────
+     Same rules as the phone: glass only on what floats (the header capsule, its
+     search, small buttons on photos); listings, prices and the ad's details sit
+     on plain surfaces. The real nav stays the header — it just gets glass, page
+     links and an Ask button — so signing in, posting and searching keep working
+     exactly as before. Home: pick of the day with gas + Ask beside it, category
+     rings, then the feed as clean photo cards. Ad page: photo and details on the
+     left, the price and contact buttons on the right, staying in view. */
+  var gasHist = null;
+  var SORTS = [['foryou', 'For you'], ['newest', 'Newest'], ['price-lo', 'Lowest price']];
+  var ASKQ = ['Cars under J$2M', 'Rentals in Portmore', 'iPhone 15 in Kingston', 'Fridge under J$80K', 'Land in St. Elizabeth'];
+
+  function sortSel() { return $('homeSortSel'); }
+  function setSort(v) {
+    var sel = sortSel(); if (!sel || sel.value === v) return;
+    sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true }));
+    setTimeout(function () { safe(render); }, 30);
+  }
+
+  function deskHtml(list, counts, cats, cur, q) {
+    var h = '', pick = filtered() ? null : choosePick(list);
+    if (!filtered()) {
+      h += '<div class="lgk-hero' + (pick ? '' : ' lgk-nopick') + '">';
+      if (pick) {
+        var hl = esc(headline(pick)), tt = esc(cleanTitle(pick.title));
+        h += '<button type="button" class="lgk-pick" data-ad="' + esc(pick.id) + '" aria-label="' + tt + ', ' + esc(shortPrice(pick.price)) + '">' +
+          '<img src="' + esc(photo(pick)) + '" alt="" decoding="async" fetchpriority="high"><span class="lgk-shade" aria-hidden="true"></span>' +
+          '<span class="lgk-kick">' + pickLabel() + '</span>' +
+          '<span class="lgk-pb"><span class="lgk-pt"><span class="lgk-ph">' + hl + '</span>' +
+          '<span class="lgk-ps">' + (hl !== tt ? tt + ' · ' : '') + esc(pick.parish || '') + ' · ' + esc(when(pick)) + '</span></span>' +
+          '<span class="lgk-pp">' + esc(shortPrice(pick.price)) + '</span></span></button>';
+      }
+      var d = new Date().getDate();
+      h += '<div class="lgk-side">' +
+        '<a class="lgk-card lgk-gas" href="/gas-prices.html#prices" aria-label="Gas prices today">' +
+          '<span class="lgk-k">' + svg(GASD, 16, 2.2) + 'Gas today · 87</span>' +
+          '<span class="lgk-gv"><b id="lgkGas">' + esc(gasText()) + '</b><svg class="lgk-line" id="lgkLine" width="150" height="44" viewBox="0 0 150 44" aria-hidden="true"></svg></span>' +
+          '<span class="lgk-gd" id="lgkGasD"></span></a>' +
+        '<div class="lgk-card lgk-ask"><span class="lgk-k gold">' + SPARKD + 'Ask Yaad Brain</span>' +
+          '<button type="button" class="lgk-aq" data-lg="ask">What are you looking for? Ask it the way you\'d ask a friend.</button>' +
+          '<span class="lgk-chips">' + [0, 1, 2].map(function (k) { var t = ASKQ[(d + k) % ASKQ.length]; return '<button type="button" class="lgk-chip" data-askq="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</span>' +
+          '<button type="button" class="lgk-afield" data-lg="ask"><span>Type your question…</span><span class="lgk-ago" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button></div>' +
+        '</div></div>';
+    }
+    /* every category on a computer — there is room, and it is the way around the site */
+    var allc = {}, more = [];
+    Object.keys(counts).forEach(function (k) { allc[k] = counts[k]; });
+    (typeof CATS !== 'undefined' ? CATS : []).forEach(function (c) { if (!allc[c.id] && c.id !== 'all') { allc[c.id] = { n: 0, fresh: 0, pic: '' }; more.push(c); } });
+    h += '<div class="lg-rail lgk-rail" role="group" aria-label="Browse by category">' + ringsHtml(cats.concat(more), allc, cur) + '</div>';
+
+    var p = parish(), sel = sortSel(), sv = sel ? sel.value : '';
+    var opts = '<option value="">All Jamaica</option>' + (typeof PARISHES !== 'undefined' ? PARISHES : []).map(function (x) { return '<option' + (x === p ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('');
+    h += '<div class="lg-sec-h lg-feed-h lgk-feed-h"><h2>' + (q ? 'Results for “' + esc(q) + '”' : (cur !== 'all' && catOf(cur)) ? esc(catOf(cur).name) : filtered() ? 'Results' : 'Everything new') + '</h2><span class="lgk-n" id="lgkN"></span>';
+    if (q) {
+      var saved = false;
+      safe(function () { saved = (typeof getSavedSearches === 'function') && getSavedSearches().some(function (x) { return x.query === q; }); });
+      h += '<span id="lgCount" hidden></span><button type="button" class="lgk-btn" data-lg="notify">' + ICON.bell.replace('width="20" height="20"', 'width="16" height="16"') + (saved ? 'Saved' : 'Notify me') + '</button>' +
+        '<button type="button" class="lgk-btn" data-lg="clear">Clear search</button>';
+    }
+    if (sel) h += '<span class="lgk-seg" role="group" aria-label="Order">' + SORTS.map(function (m) { return '<button type="button" class="lgk-sb' + (sv === m[0] ? ' on' : '') + '" data-sort="' + m[0] + '" aria-pressed="' + (sv === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</span>';
+    h += '<label class="lgk-btn lgk-parish">' + svg('M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', 16) + '<span>' + esc(p || 'All Jamaica') + '</span>' + ICON.chev +
+      '<select data-lg="parish" aria-label="Show listings from">' + opts + '</select></label></div>';
+    return h;
+  }
+  /* after the shelf is drawn: listing count, gas line */
+  function deskAfter() {
+    var n = $('lgkN'), rc = $('resultsCount');
+    if (n) {
+      var t = rc ? rc.textContent.match(/\d[\d,]*/) : null;
+      var total = t ? t[0] : String(document.querySelectorAll('#homeGrid .ad-card').length);
+      n.textContent = total + ' listing' + (total === '1' ? '' : 's');
+    }
+    drawDeskGas();
+  }
+  function drawDeskGas() {
+    var g = $('lgkGas'); if (g) g.textContent = gasText();
+    var line = $('lgkLine'), dd = $('lgkGasD'), h = gasHist;
+    if (!line || !h || h.length < 3) return;
+    var lo = Math.min.apply(null, h), hi = Math.max.apply(null, h), span = (hi - lo) || 1;
+    var pts = h.map(function (v, i) { return (3 + i * 144 / (h.length - 1)).toFixed(1) + ' ' + (38 - (v - lo) / span * 32).toFixed(1); });
+    line.innerHTML = '<path d="M' + pts.join(' L') + '" fill="none" stroke="#FFD27A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+    if (dd) {
+      var diff = h[h.length - 1] - h[h.length - 2], amt = Math.abs(diff).toFixed(2);
+      dd.textContent = Math.abs(diff) < 0.005 ? 'No change this week' : (diff < 0 ? 'Down J$' : 'Up J$') + amt + ' this week';
+      dd.classList.toggle('up', diff > 0.005);
+    }
+  }
+
+  /* the header: page links after the logo, and Ask inside the search */
+  var DLINKS = [['home', 'Home', 'page-home'], ['browse', 'Browse', 'page-browse'], ['saved', 'Saved', 'page-saved'], ['chats', 'Chats', 'page-msgs']];
+  function navEl() { return document.querySelector('body > nav'); }
+  function addDeskNav() {
+    var nav = navEl(); if (!nav || nav.querySelector('.lgk-links')) return;
+    var logo = nav.querySelector('.nav-logo');
+    var box = document.createElement('div');
+    box.className = 'lgk-links'; box.setAttribute('role', 'navigation'); box.setAttribute('aria-label', 'Pages');
+    box.innerHTML = DLINKS.map(function (l) { return '<button type="button" class="lgk-link" data-k="' + l[0] + '">' + l[1] + '</button>'; }).join('') +
+      '<a class="lgk-link" href="/gas-prices.html#prices">Gas prices</a>';
+    if (logo && logo.nextSibling) nav.insertBefore(box, logo.nextSibling); else nav.appendChild(box);
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-k]'); if (!b) return;
+      var k = b.getAttribute('data-k');
+      if (k === 'home') { if (typeof goHome === 'function') goHome(); }
+      else if (k === 'browse') { if (typeof goPage === 'function') goPage('browse'); }
+      else if (k === 'saved') { var s = $('mnSaved'); if (s) s.click(); }
+      else if (k === 'chats') { var m = $('mnMsgs'); if (m) m.click(); }
+      window.scrollTo(0, 0);
+      setTimeout(syncLinks, 30);
+    });
+    if (logo && !logo.querySelector('.lgk-word')) { var w = document.createElement('span'); w.className = 'lgk-word'; w.setAttribute('aria-hidden', 'true'); w.textContent = 'Yaad Adz'; logo.appendChild(w); }
+    ensureAsk();
+    /* the app redraws the search/sign-in buttons when you sign in or out */
+    if (window.MutationObserver) new MutationObserver(function () { safe(ensureAsk); }).observe(nav, { childList: true, subtree: true });
+    if (window.MutationObserver) Array.prototype.forEach.call(document.querySelectorAll('.page'), function (pg) { new MutationObserver(syncLinks).observe(pg, { attributes: true, attributeFilter: ['class'] }); });
+    syncLinks();
+  }
+  function ensureAsk() {
+    var pill = $('navSearchPill');
+    if (pill && !pill.querySelector('.lgk-sask')) {
+      var a = document.createElement('button');
+      a.type = 'button'; a.className = 'lgk-sask'; a.setAttribute('aria-label', 'Ask Yaad Brain');
+      a.innerHTML = SPARKD + 'Ask';
+      a.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var inp = $('navSearchInput'), v = inp ? inp.value.trim() : '';
+        if (typeof openAiSheet === 'function') openAiSheet(v || undefined);
+      });
+      pill.appendChild(a);
+    }
+  }
+  function syncLinks() {
+    var act = document.querySelector('.page.active'), id = act ? act.id : '';
+    Array.prototype.forEach.call(document.querySelectorAll('.lgk-link[data-k]'), function (b) {
+      var on = DLINKS.some(function (l) { return l[0] === b.getAttribute('data-k') && l[2] === id; });
+      b.classList.toggle('on', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+  }
+
+  /* the ad page: photo + details on the left, price and contact on the right.
+     The app rebuilds #detailPage for every ad, so this rearranges its pieces
+     once per ad, and puts them back in order if the window narrows to a phone. */
+  function deskDetail() {
+    var v = document.querySelector('#detailPage .v3d');
+    if (!v) return;
+    if (phone()) { undoDetail(v); return; }
+    if (v._lgk) return;
+    var hero = v.querySelector(':scope > .v3d-hero'), panel = v.querySelector(':scope > .v3d-panel');
+    if (!hero || !panel) return;
+    var order = Array.prototype.slice.call(v.children), porder = Array.prototype.slice.call(panel.children);
+    var grid = document.createElement('div'); grid.className = 'lgk-dgrid';
+    var main = document.createElement('div'); main.className = 'lgk-dmain';
+    var side = document.createElement('aside'); side.className = 'lgk-dside'; side.setAttribute('aria-label', 'Price and contact');
+    var sim = null, bg = null;
+    order.forEach(function (c) {
+      if (c.classList.contains('v3d-bg')) bg = c;
+      else if (c.classList.contains('similar-section')) sim = c;
+      else if (c.classList.contains('v3d-cta') || c.classList.contains('v3d-seller') || c.classList.contains('yat-meet')) side.appendChild(c);
+      else main.appendChild(c);
+    });
+    ['.v3d-loc', '.detail-title', '.detail-price'].forEach(function (sel) {
+      var el = panel.querySelector(':scope > ' + sel); if (el) side.insertBefore(el, side.firstChild);
+    });
+    /* the order inside the right column: where · title · price · contact · seller · safety */
+    ['.v3d-loc', '.detail-title', '.detail-price', '.v3d-cta', '.v3d-seller', '.yat-meet'].forEach(function (sel) { var el = side.querySelector(':scope > ' + sel); if (el) side.appendChild(el); });
+    var title = side.querySelector('.detail-title'); if (title) { title.setAttribute('role', 'heading'); title.setAttribute('aria-level', '1'); }
+    var thumbs = buildThumbs(hero);
+    if (thumbs) main.insertBefore(thumbs, hero.nextSibling);
+    grid.appendChild(main); grid.appendChild(side);
+    if (bg && bg.nextSibling) v.insertBefore(grid, bg.nextSibling); else v.insertBefore(grid, v.firstChild);
+    if (sim) v.appendChild(sim);
+    v._lgk = { order: order, porder: porder, panel: panel, grid: grid, thumbs: thumbs };
+    v.classList.add('lgk-d');
+  }
+  function undoDetail(v) {
+    var k = v._lgk; if (!k) return;
+    k.order.forEach(function (c) { v.appendChild(c); });
+    k.porder.forEach(function (c) { k.panel.appendChild(c); });
+    if (k.thumbs && k.thumbs.parentNode) k.thumbs.parentNode.removeChild(k.thumbs);
+    if (k.grid.parentNode) k.grid.parentNode.removeChild(k.grid);
+    v._lgk = null; v.classList.remove('lgk-d');
+  }
+  function buildThumbs(hero) {
+    var slides = hero.querySelectorAll('.gallery-slide'), track = hero.querySelector('.gallery-track');
+    /* a soft, blurred copy of each photo fills the frame around it, so tall phone photos don't sit in black bars */
+    Array.prototype.forEach.call(slides, function (s) {
+      var im = s.querySelector('img');
+      if (im && im.getAttribute('src')) s.style.setProperty('--lgk-bg', 'url("' + String(small(im.getAttribute('src'))).replace(/["\\\n\r]/g, '') + '")');
+    });
+    if (slides.length < 2 || !track) return null;
+    var box = document.createElement('div');
+    box.className = 'lgk-thumbs'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Photos');
+    Array.prototype.forEach.call(slides, function (s, i) {
+      var im = s.querySelector('img'); if (!im) return;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'lgk-th' + (i === 0 ? ' on' : ''); b.setAttribute('aria-label', 'Photo ' + (i + 1));
+      var t = document.createElement('img'); t.alt = ''; t.loading = 'lazy'; t.decoding = 'async'; t.src = small(im.getAttribute('src'));
+      b.appendChild(t);
+      b.addEventListener('click', function () {
+        var dot = hero.querySelector('.gallery-dot[data-i="' + i + '"]');
+        if (dot) dot.click(); else track.scrollTo({ left: s.offsetLeft, behavior: 'smooth' });
+        mark(i);
+      });
+      box.appendChild(b);
+    });
+    function mark(i) { Array.prototype.forEach.call(box.children, function (b, k) { b.classList.toggle('on', k === i); }); }
+    var raf = 0;
+    track.addEventListener('scroll', function () {
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        raf = 0; var best = 0, min = Infinity;
+        for (var k = 0; k < slides.length; k++) { var dd = Math.abs(slides[k].offsetLeft - track.scrollLeft); if (dd < min) { min = dd; best = k; } }
+        mark(best);
+      });
+    }, { passive: true });
+    return box;
+  }
+  function startDesk() {
+    safe(addDeskNav);
+    var dp = $('detailPage');
+    if (dp && window.MutationObserver) new MutationObserver(function () { safe(deskDetail); }).observe(dp, { childList: true });
+    safe(deskDetail);
+    var onMQ = function () { safe(render); safe(deskDetail); };
+    if (phoneMQ.addEventListener) phoneMQ.addEventListener('change', onMQ); else if (phoneMQ.addListener) phoneMQ.addListener(onMQ);
+  }
+
   /* ── wiring: re-render whenever the app re-renders the feed ── */
   function hook(name) {
     var orig = window[name];
@@ -623,6 +866,7 @@
     safe(buildDock);
     safe(startScreens);
     safe(startBend);
+    safe(startDesk);
     hook('renderHome');
     safe(render);
     /* the "turn off" link sits at the very end of the feed */
