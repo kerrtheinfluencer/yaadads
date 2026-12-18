@@ -23,16 +23,17 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 html.lg-ui {
-  /* regular glass — bars and controls */
-  --g-fill: linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.035));
-  --g-tint: rgba(14,28,34,.40);
-  --g-blur: blur(14px) saturate(185%);
-  /* clear glass — small controls that sit on photos (with Apple's light dim) */
-  --g-clear: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04)), rgba(0,0,0,.18);
-  --g-blur-clear: blur(5px) saturate(170%);
-  /* the edge: top highlight, faint bounce below, thin rim, soft lift */
-  --g-edge: inset 0 1px 0 rgba(255,255,255,.40), inset 0 -1px 0 rgba(255,255,255,.07), inset 0 0 0 .5px rgba(255,255,255,.16);
-  --g-shadow: 0 8px 26px rgba(0,0,0,.26);
+  /* the glass: nearly clear like the iOS dock and widgets, so the bend at the
+     edge shows. A light blur and a slight dark tint keep labels readable. */
+  --g-fill: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.02));
+  --g-tint: rgba(4,14,18,.16);
+  --g-blur: blur(3px) saturate(165%) brightness(1.04);
+  /* clear glass — small controls that sit on photos */
+  --g-clear: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.03)), rgba(0,0,0,.10);
+  --g-blur-clear: blur(2px) saturate(165%);
+  /* the edge: a crisp bright line on top, inner glow, thin rim, soft lift */
+  --g-edge: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(255,255,255,.14), inset 0 0 0 .5px rgba(255,255,255,.22), inset 0 0 16px rgba(255,255,255,.07);
+  --g-shadow: 0 10px 30px rgba(0,0,0,.30);
   /* content surfaces (standard material, no glass) */
   --s-1: #0D2328;
   --s-2: rgba(255,255,255,.055);
@@ -68,9 +69,11 @@ html.lg-ui {
   /* specular rim: brighter where the light hits (top-left), fainter opposite */
   html.lg-ui .lg-pill::before, html.lg-ui .lg-circ::before, html.lg-ui .lgd-tabs::before, html.lg-ui .lgd-mini::before, html.lg-ui .lgd-tile::before {
     content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
-    background: linear-gradient(135deg, rgba(255,255,255,.55), rgba(255,255,255,.08) 30%, rgba(255,255,255,0) 50%, rgba(255,255,255,.05) 70%, rgba(255,255,255,.28));
+    padding: 1.5px;
+    background: linear-gradient(135deg, rgba(255,255,255,.95), rgba(255,255,255,.25) 18%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 62%, rgba(255,255,255,.22) 82%, rgba(255,255,255,.7));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
   }
+  html.lg-ui .lg-pill, html.lg-ui .lg-circ, html.lg-ui .lgd-tabs, html.lg-ui .lgd-mini, html.lg-ui .lgd-tile { text-shadow: 0 1px 3px rgba(0,0,0,.45); }
   html.lg-ui .lg-pill { border-radius: 999px; }
   html.lg-ui .lg-circ { border-radius: 50%; }
   html.lg-ui .lg-pill, html.lg-ui .lg-circ { transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
@@ -260,7 +263,7 @@ html.lg-ui {
     transition: transform .55s cubic-bezier(.2,.9,.25,1), opacity .3s ease, filter .4s ease; }
   #lgDock:not(.tiles-on) .lgd-tiles { display: none; }
   html.lg-ui .lgd-tile { position: relative; border: 0; font-family: inherit; flex: 1; min-width: 0; border-radius: 24px; padding: 11px 14px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; cursor: pointer; text-decoration: none; color: #fff;
-    background: var(--g-fill), var(--g-tint); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); box-shadow: var(--g-edge), var(--g-shadow); }
+    background: var(--g-fill), rgba(4,14,18,.28); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); box-shadow: var(--g-edge), var(--g-shadow); }
   .lgd-k { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.8); white-space: nowrap; }
   .lgd-k.gold { color: #FFD27A; font-weight: 700; }
   .lgd-v { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; }
@@ -339,11 +342,13 @@ html.lg-ui {
   /* ── 6. refraction (Chromium only). Gentle — the bend shows at the rim and
         never folds text back on itself. Only on the floating controls. ── */
   html.lg-ui.lg-refract .lg-pill, html.lg-ui.lg-refract .lgd-tabs, html.lg-ui.lg-refract .lgd-mini, html.lg-ui.lg-refract body .v3d-cta {
-    -webkit-backdrop-filter: blur(12px) saturate(185%) url(#lgPill); backdrop-filter: blur(12px) saturate(185%) url(#lgPill); }
-  html.lg-ui.lg-refract .lg-circ { -webkit-backdrop-filter: blur(12px) saturate(185%) url(#lgCircle); backdrop-filter: blur(12px) saturate(185%) url(#lgCircle); }
-  html.lg-ui.lg-refract body .v3d-circ:not(.v3d-cta .v3d-circ), html.lg-ui.lg-refract body .ad-card .fav-btn {
-    -webkit-backdrop-filter: blur(4px) saturate(170%) url(#lgCircle); backdrop-filter: blur(4px) saturate(170%) url(#lgCircle); }
-  html.lg-ui.lg-refract .lgd-tile { -webkit-backdrop-filter: blur(12px) saturate(185%) url(#lgRound); backdrop-filter: blur(12px) saturate(185%) url(#lgRound); }
+    -webkit-backdrop-filter: blur(2px) saturate(165%) url(#lgPill); backdrop-filter: blur(2px) saturate(165%) url(#lgPill); }
+  html.lg-ui.lg-refract .lg-circ { -webkit-backdrop-filter: blur(2px) saturate(165%) url(#lgCircle); backdrop-filter: blur(2px) saturate(165%) url(#lgCircle); }
+  html.lg-ui.lg-refract body .v3d-circ:not(.v3d-cta .v3d-circ), html.lg-ui.lg-refract body .ad-card .fav-btn, html.lg-ui.lg-refract body .v3s-heart {
+    -webkit-backdrop-filter: blur(1.5px) saturate(165%) url(#lgCircle); backdrop-filter: blur(1.5px) saturate(165%) url(#lgCircle); }
+  html.lg-ui.lg-refract body .ad-card .ad-contact-btn, html.lg-ui.lg-refract body .v3d-hero .gallery-dots {
+    -webkit-backdrop-filter: blur(1.5px) saturate(165%) url(#lgPill); backdrop-filter: blur(1.5px) saturate(165%) url(#lgPill); }
+  html.lg-ui.lg-refract .lgd-tile { -webkit-backdrop-filter: blur(3px) saturate(165%) url(#lgRound); backdrop-filter: blur(3px) saturate(165%) url(#lgRound); }
 
   /* ── 7. the rest of the app ── */
   /* search results: two photo tiles a row; price is text, not a glass label */
@@ -477,6 +482,18 @@ html.lg-ui {
   html.lg-ui body .v3me-menu .v3s-row:nth-child(5) .v3s-ric { background: #34A35E; }
   html.lg-ui body .v3me-menu .v3s-chev { color: rgba(255,255,255,.4); }
   html.lg-ui body #v3MyAds .section-title { font: 800 22px 'Outfit', sans-serif; color: #fff; }
+}
+
+/* the iPhone bend (js/liquid-glass.js §8): a canvas just above the glass fill,
+   under the rim line and the labels */
+.lg-bend { display: none; }
+@media (max-width: 640px) {
+  html.lg-ui.lg-bend-on .lg-bend-host { isolation: isolate; }
+  html.lg-ui.lg-bend-on .lg-bend { display: block; position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; z-index: -1; pointer-events: none;
+    filter: blur(.5px) saturate(1.3) brightness(.9); }
+  /* like Apple's dim under clear glass: small buttons on photos stay readable on a bright sky */
+  html.lg-ui.lg-bend-on .v3d-circ > .lg-bend, html.lg-ui.lg-bend-on .fav-btn > .lg-bend, html.lg-ui.lg-bend-on .v3s-heart > .lg-bend,
+  html.lg-ui.lg-bend-on .ad-contact-btn > .lg-bend, html.lg-ui.lg-bend-on .gallery-dots > .lg-bend { filter: blur(.6px) saturate(1.3) brightness(.72); }
 }
 
 /* accessibility settings win: solid surfaces, no motion */

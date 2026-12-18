@@ -3,7 +3,7 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 163 · release v4.4 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 164 · release v4.4 · package 4.4.0. The site never goes below these.
 
 25 active memories, 81 guards, 0 retired.
 
@@ -61,7 +61,7 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 
 - **Since:** v4.4
 - **Problem:** Glass panels on every card, price label and the ad sheet (plus photo-copy 'lenses' on iPhone) looked milky and tacky on a real iPhone — Apple's guidance says not to use Liquid Glass in the content layer.
-- **Fix:** Glass is kept for the floating controls (tab bar, tiles, merged pill, search capsule, round buttons, contact bar, chat composer). Cards use a photo fade, the ad sheet is a plain surface, prices are text. Refraction on Chromium is gentle (no folded text); no lens copies on iPhone.
+- **Fix:** Glass is kept for the floating controls (tab bar, tiles, merged pill, search capsule, round buttons, contact bar, chat composer). Cards use a photo fade, the ad sheet is a plain surface, prices are text. Refraction on Chromium is gentle (no folded text); no lens copies on iPhone. On iPhone the floating glass now bends the photos under it with a canvas (§8 in js/liquid-glass.js: row/column strips, no pixel reads, rainbow fringe when idle); the glass itself is nearly clear like the iOS dock so the bend shows.
 - **Rule:** Don't put backdrop-filter glass on content (ad cards, prices, sheets, list rows). tools/test-liquid-glass.js checks the card body, ad sheet, rail prices and pick card.
 - **Guards:** 2
 

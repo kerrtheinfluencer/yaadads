@@ -9,6 +9,7 @@
         "New in …" rail · popular list · then the normal feed continues
      3. adds the floating glass header that appears once the title scrolls away
      4. adds the sheet handle to the ad page
+     6. on iPhone, bends the photos under the floating glass (see §8)
      5. replaces the tab bar with "Tiles on home": gas + Ask tiles over the tabs on
         Home; scrolling down folds it all into one small capsule beside the +
    It only calls the app's existing functions (catFilter, openDetail, goPage,
@@ -470,11 +471,135 @@
     watch('chatInner', decorateChat, true);
   }
 
+
+  /* ── 8. refraction on iPhone ────────────────────────────────────────────
+     WebKit can't bend a backdrop, but it can draw photos. So for the glass that
+     floats over photos, the photos under it are drawn into a canvas inside the
+     glass and bent the way a convex lens bends them: toward the rim the picture
+     is pulled in from further inside, so it stretches and curves along the edge
+     (what the iOS dock and widgets do). Two passes of thin strips — rows, then
+     columns — give the bend without reading pixels (so photos from other sites
+     work), and when scrolling stops each colour channel is bent by a slightly
+     different amount for the rainbow fringe. Areas with no photo underneath stay
+     transparent, so text there shows through as before.
+     Chromium uses SVG refraction instead (html.lg-refract), so this is skipped. */
+  var bendOn = false, bendQ = false, bendRich = false, bendIdle = 0, bendIO = null, bendSeen = new Set();
+  function bendHost(el) {
+    if (el._bend) return el._bend;
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    el.classList.add('lg-bend-host');
+    var c = document.createElement('canvas'); c.className = 'lg-bend'; c.setAttribute('aria-hidden', 'true');
+    el.insertBefore(c, el.firstChild);
+    var mk = function () { return document.createElement('canvas'); };
+    el._bend = { c: c, src: mk(), tmp: mk(), ch: [mk(), mk(), mk()], w: 0, h: 0 };
+    return el._bend;
+  }
+  function bendDraw(el, imgs, rich) {
+    var B = bendHost(el), r = el.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) return;
+    var S = rich ? Math.min(2, window.devicePixelRatio || 1) : 1, W = Math.round(r.width * S), H = Math.round(r.height * S);   // half the work while scrolling
+    [B.c, B.src, B.tmp].concat(B.ch).forEach(function (cv) { if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } });
+    var sx = B.src.getContext('2d'); sx.clearRect(0, 0, W, H);
+    var drew = 0;
+    imgs.forEach(function (im) {
+      if (!im || !im.complete || !im.naturalWidth || el.contains(im)) return;
+      var q = im.getBoundingClientRect();
+      if (q.right <= r.left || q.left >= r.right || q.bottom <= r.top || q.top >= r.bottom || q.width < 2) return;
+      var fit = getComputedStyle(im).objectFit, nw = im.naturalWidth, nh = im.naturalHeight;
+      var k = fit === 'contain' ? Math.min(q.width / nw, q.height / nh) : fit === 'fill' ? 0 : Math.max(q.width / nw, q.height / nh);
+      var dw = k ? nw * k : q.width, dh = k ? nh * k : q.height;
+      var ox = q.left + (q.width - dw) / 2, oy = q.top + (q.height - dh) / 2;
+      sx.save(); sx.beginPath(); sx.rect((q.left - r.left) * S, (q.top - r.top) * S, q.width * S, q.height * S); sx.clip();
+      try { sx.drawImage(im, (ox - r.left) * S, (oy - r.top) * S, dw * S, dh * S); drew++; } catch (e) {}
+      sx.restore();
+    });
+    var out = B.c.getContext('2d'); out.clearRect(0, 0, W, H);
+    if (!drew) return;
+    var band = Math.min(W, H) * 0.42, amp = band * 0.42;          // slope stays under 1: bends, never folds
+    var shift = function (d, a) { return d >= band ? 0 : a * Math.pow(1 - d / band, 2); };
+    var pass = function (dst, a) {
+      var t = B.tmp.getContext('2d'); t.clearRect(0, 0, W, H);
+      for (var y = 0; y < H; y++) {
+        var d = Math.min(y, H - 1 - y), s = shift(d, a), yy = y < H / 2 ? y + s : y - s;
+        if (s < 0.05) t.drawImage(B.src, 0, y, W, 1, 0, y, W, 1); else t.drawImage(B.src, 0, yy, W, 1, 0, y, W, 1);
+      }
+      var o = dst.getContext('2d'); o.clearRect(0, 0, W, H);
+      for (var x = 0; x < W; x++) {
+        var dx = Math.min(x, W - 1 - x), sh = shift(dx, a), xx = x < W / 2 ? x + sh : x - sh;
+        o.drawImage(B.tmp, sh < 0.05 ? x : xx, 0, 1, H, x, 0, 1, H);
+      }
+    };
+    if (!rich) { pass(B.c, amp); return; }
+    var cols = ['#f00', '#0f0', '#00f'], ks = [0.9, 1, 1.12];
+    B.ch.forEach(function (cv, i) {
+      pass(cv, amp * ks[i]);
+      var g = cv.getContext('2d');
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = cols[i]; g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = 'destination-in'; g.drawImage(B.tmp, 0, 0);
+      g.globalCompositeOperation = 'source-over';
+    });
+    out.globalCompositeOperation = 'lighter';
+    B.ch.forEach(function (cv) { out.drawImage(cv, 0, 0); });
+    out.globalCompositeOperation = 'source-over';
+  }
+  function visiblePhotos() {
+    var act = document.querySelector('.page.active'), vh = window.innerHeight;
+    if (!act) return [];
+    return Array.prototype.filter.call(act.querySelectorAll('img'), function (im) {
+      if (im.closest('#lgDock,#lgTop')) return false;
+      var q = im.getBoundingClientRect(); return q.bottom > 0 && q.top < vh && q.width > 40;
+    });
+  }
+  function bendTargets() {
+    var out = [], add = function (sel, of) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (el) { out.push([el, of]); }); };
+    add('#lgDock .lgd-tabs, #lgDock .lgd-mini, #lgDock.tiles-on .lgd-tile, #lgTop.show .lg-circ', 'page');
+    add('#homeGrid .ad-card .fav-btn, #homeGrid .ad-card .ad-contact-btn', function (el) { var c = el.closest('.ad-card'); return c ? Array.prototype.slice.call(c.querySelectorAll('.ad-card-img img')) : []; });
+    add('.v3d-hero .v3d-circ, .v3d-hero .gallery-dots, #page-detail .v3d-top .v3d-circ', function (el) { var d = el.closest('.v3d'); return d ? Array.prototype.slice.call(d.querySelectorAll('.v3d-hero img')) : []; });
+    add('.v3s-sc .v3s-heart', function (el) { var c = el.closest('.v3s-sc'); return c ? Array.prototype.slice.call(c.querySelectorAll('img')) : []; });
+    return out;
+  }
+  function bendAll() {
+    bendQ = false;
+    var photos = null, rich = bendRich;
+    bendTargets().forEach(function (t) {
+      var el = t[0];
+      if (t[1] !== 'page') {
+        if (bendIO && !el._bendWatch) { el._bendWatch = 1; bendIO.observe(el); }
+        if (bendIO && !bendSeen.has(el)) return;
+      }
+      var imgs = t[1] === 'page' ? (photos = photos || visiblePhotos()) : t[1](el);
+      safe(function () { bendDraw(el, imgs, rich); });
+    });
+  }
+  function bendSoon(rich) {
+    if (!bendOn) return;
+    bendRich = !!rich;
+    if (!rich) { clearTimeout(bendIdle); bendIdle = setTimeout(function () { bendSoon(true); }, 180); }
+    if (bendQ) return; bendQ = true; requestAnimationFrame(bendAll);
+  }
+  function startBend() {
+    bendOn = !root.classList.contains('lg-refract') && !lite && !(window.matchMedia && matchMedia('(prefers-reduced-transparency: reduce)').matches);
+    if (!bendOn) return;
+    root.classList.add('lg-bend-on');
+    if (window.IntersectionObserver) bendIO = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) bendSeen.add(e.target); else bendSeen.delete(e.target); }); bendSoon(true);
+    });
+    var soon = function () { bendSoon(false); };
+    window.addEventListener('scroll', soon, { passive: true });
+    window.addEventListener('resize', soon);
+    document.addEventListener('scroll', function (e) { if (e.target && e.target.classList && (e.target.classList.contains('ad-strip') || e.target.classList.contains('gallery-track'))) soon(); }, true);
+    document.addEventListener('load', function (e) { if (e.target && e.target.tagName === 'IMG') bendSoon(true); }, true);
+    if (window.MutationObserver) ['homeGrid', 'detailPage', 'lgHome', 'v3SavedBody'].forEach(function (id) { var el = $(id); if (el) new MutationObserver(function () { bendSoon(true); }).observe(el, { childList: true }); });
+    var dk = $('lgDock'); if (dk) dk.addEventListener('transitionend', function () { bendSoon(true); });
+    Array.prototype.forEach.call(document.querySelectorAll('.page'), function (pg) { new MutationObserver(function () { bendSoon(true); }).observe(pg, { attributes: true, attributeFilter: ['class'] }); });
+    bendSoon(true);
+  }
+
   /* ── wiring: re-render whenever the app re-renders the feed ── */
   function hook(name) {
     var orig = window[name];
     if (typeof orig !== 'function' || orig._lg) return;
-    var w = function () { var r = orig.apply(this, arguments); safe(render); return r; };
+    var w = function () { var r = orig.apply(this, arguments); safe(render); bendSoon(true); return r; };
     w._lg = true; window[name] = w;
   }
 
@@ -484,6 +609,7 @@
     safe(handleDetail);
     safe(buildDock);
     safe(startScreens);
+    safe(startBend);
     hook('renderHome');
     safe(render);
     /* the "turn off" link sits at the very end of the feed */

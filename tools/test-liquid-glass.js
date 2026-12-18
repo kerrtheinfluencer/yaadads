@@ -107,6 +107,10 @@ ok(!/lg-lens|lensUpdate/.test(js + css), 'no photo-copy "lens" on iPhone (it mad
 const scale = n => Number((js.match(new RegExp("f\\('" + n + "', '[a-z]+', ([0-9.]+)\\)")) || [])[1]);
 ok(scale('lgPill') <= 0.08 && scale('lgRound') <= 0.06 && scale('lgCircle') <= 0.2, 'refraction is gentle: bends at the rim without folding text back');
 
+ok(/function bendDraw/.test(js) && !/getImageData|toDataURL/.test(js), 'iPhone bend draws photo strips without reading pixels (photos from other sites still work)');
+ok(/bendOn = !root\.classList\.contains\('lg-refract'\) && !lite/.test(js), 'iPhone bend only where SVG refraction is off, never on lite phones');
+ok(/var band = Math\.min\(W, H\) \* 0\.42, amp = band \* 0\.42/.test(js), 'bend strength keeps the slope under 1 (no folded picture)');
+
 console.log('\n§LIQUID-GLASS — Apple\'s rule: glass for controls, never for content');
 const ruleFor = sel => { const i = css.indexOf(sel); return i < 0 ? '' : css.slice(i, css.indexOf('}', i)); };
 ok(/backdrop-filter: none/.test(ruleFor('html.lg-ui body .ad-card .ad-card-body {')), 'feed card text sits on a photo fade, not glass');
