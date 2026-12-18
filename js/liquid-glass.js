@@ -9,7 +9,6 @@
         "New in …" rail · popular list · then the normal feed continues
      3. adds the floating glass header that appears once the title scrolls away
      4. adds the sheet handle to the ad page
-     6. on iPhone, gives glass over photos a lens so it still bends at the edges
      5. replaces the tab bar with "Tiles on home": gas + Ask tiles over the tabs on
         Home; scrolling down folds it all into one small capsule beside the +
    It only calls the app's existing functions (catFilter, openDetail, goPage,
@@ -55,7 +54,7 @@
     };
     var d = document.createElement('div');
     d.innerHTML = '<svg id="lgFilters" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false">' +
-      f('lgPill', 'pill', 0.42) + f('lgRound', 'round', 0.22) + f('lgCircle', 'circle', 0.42) + f('lgWide', 'wide', 0.36) + '</svg>';
+      f('lgPill', 'pill', 0.07) + f('lgRound', 'round', 0.05) + f('lgCircle', 'circle', 0.16) + f('lgWide', 'wide', 0.05) + '</svg>';
     document.body.appendChild(d.firstChild);
     if (chromium && !lite) root.classList.add('lg-refract');
   }
@@ -150,8 +149,11 @@
     h += '<div class="lg-hd"><div class="lg-hd-t"><span class="lg-date">' + esc(dateLine()) + '</span><h1 class="lg-title">Yaad Adz</h1></div>' +
       '<div class="lg-hd-b"><button type="button" class="lg-circ" data-lg="bell" aria-label="Notifications">' + ICON.bell + '<span class="lg-dot" id="lgBellDot" hidden></span></button>' + meHtml() + '</div></div>';
 
-    h += '<div class="lg-search-w"><div class="lg-pill lg-search" role="button" tabindex="0" data-lg="search" aria-label="Search Yaad Adz">' + ICON.search +
-      '<span>Search, or just ask…</span><button type="button" class="lg-ask" data-lg="ask" aria-label="Ask Yaad Brain">' + ICON.spark + 'Ask</button></div></div>';
+    var q = (typeof searchQ !== 'undefined' && searchQ) ? String(searchQ) : '';
+    h += '<div class="lg-search-w"><div class="lg-pill lg-search" role="button" tabindex="0" data-lg="search" aria-label="' + (q ? 'Searching for ' + esc(q) + '. Search again' : 'Search Yaad Adz') + '">' + ICON.search +
+      (q ? '<span class="lg-q">' + esc(q) + '</span><button type="button" class="lg-clear" data-lg="clear" aria-label="Clear the search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'
+         : '<span>Search, or just ask…</span>') +
+      '<button type="button" class="lg-ask" data-lg="ask" aria-label="Ask Yaad Brain">' + ICON.spark + 'Ask</button></div></div>';
 
     h += '<div class="lg-rail" role="group" aria-label="Browse by category">';
     h += '<button type="button" class="lg-cat fresh' + (cur === 'all' ? ' on' : '') + '" data-cat="all" aria-pressed="' + (cur === 'all') + '"><span class="lg-cat-r"><span class="lg-cat-i">✨</span></span><span class="lg-cat-n">All</span></button>';
@@ -169,8 +171,8 @@
       h += '<button type="button" class="lg-pick lg-ed" data-ad="' + esc(pick.id) + '" aria-label="' + esc(pick.title) + ', ' + esc(shortPrice(pick.price)) + '">' +
         '<img src="' + esc(photo(pick)) + '" alt="" decoding="async"><span class="lg-pick-shade" aria-hidden="true"></span>' +
         '<span class="lg-pick-t"><span class="lg-kick">' + pickLabel() + '</span><span class="lg-pick-h">' + esc(headline(pick)) + '</span></span>' +
-        '<span class="lg-round lg-pick-bar"><span class="lg-pb-t"><span class="lg-pb-n">' + esc(pick.title) + '</span><span class="lg-pb-s">' + esc(pick.parish || '') + ' · ' + esc(when(pick)) + '</span></span>' +
-        '<span class="lg-pb-p">' + esc(shortPrice(pick.price)) + '</span><span class="lg-pb-v">View</span></span></button>';
+        '<span class="lg-pick-info"><span class="lg-pb-t"><span class="lg-pb-n">' + esc(pick.title) + '</span><span class="lg-pb-s">' + esc(pick.parish || '') + ' · ' + esc(when(pick)) + '</span></span>' +
+        '<span class="lg-pb-p">' + esc(shortPrice(pick.price)) + '</span></span></button>';
     }
 
     /* "New in …": the busiest category this week, newest first, without the pick */
@@ -181,8 +183,8 @@
       if (rail.length >= 2) {
         h += '<section class="lg-sec lg-ed"><div class="lg-sec-h"><h2>New in ' + esc(top.name) + '</h2><button type="button" class="lg-more" data-cat="' + esc(top.id) + '">See all</button></div><div class="lg-tiles">';
         rail.forEach(function (a) {
-          h += '<button type="button" class="lg-tile" data-ad="' + esc(a.id) + '"><span class="lg-tile-p"><img src="' + esc(photo(a)) + '" alt="" loading="lazy" decoding="async"><span class="lg-pill">' + esc(shortPrice(a.price)) + '</span></span>' +
-            '<span class="lg-tile-n">' + esc(a.title) + '</span><span class="lg-tile-s">' + esc(a.parish || '') + ' · ' + esc(when(a)) + '</span></button>';
+          h += '<button type="button" class="lg-tile" data-ad="' + esc(a.id) + '"><span class="lg-tile-p"><img src="' + esc(photo(a)) + '" alt="" loading="lazy" decoding="async"></span>' +
+            '<span class="lg-tile-n">' + esc(a.title) + '</span><span class="lg-tile-pr">' + esc(shortPrice(a.price)) + '</span><span class="lg-tile-s">' + esc(a.parish || '') + ' · ' + esc(when(a)) + '</span></button>';
         });
         h += '</div></section>';
       }
@@ -210,9 +212,20 @@
     h += '</section>';
 
     h += '<div class="lg-sec-h lg-feed-h"><h2>' + (filtered() ? 'Results' : 'Everything new') + '</h2></div>';
+    if (q) {
+      var saved = false;
+      safe(function () { saved = (typeof getSavedSearches === 'function') && getSavedSearches().some(function (x) { return x.query === q; }); });
+      h += '<div class="lg-count"><span id="lgCount"></span><button type="button" class="lg-pill lg-notify" data-lg="notify">' + ICON.bell.replace('width="20" height="20"', 'width="15" height="15"') + (saved ? 'Saved' : 'Notify me') + '</button></div>';
+    }
 
     host.innerHTML = h;
     host.classList.toggle('lg-filtered', filtered());
+    host.classList.toggle('lg-searching', !!q);
+    if (q) safe(function () {
+      var n = document.querySelectorAll('#homeGrid .ad-card').length, rc = $('resultsCount'), t = rc ? rc.textContent.match(/\d[\d,]*/) : null;
+      var total = t ? t[0] : String(n);
+      $('lgCount').innerHTML = '<b>' + esc(total) + '</b> result' + (total === '1' ? '' : 's');
+    });
     syncBell();
   }
 
@@ -247,6 +260,8 @@
     if (k === 'me') { var m = $('mnAccount'); if (m) m.click(); return; }
     if (k === 'more') { if (typeof goPage === 'function') goPage('browse'); return; }
     if (k === 'off') { off(); }
+    if (k === 'clear') { e.stopPropagation(); if (typeof goHome === 'function') goHome(); return; }
+    if (k === 'notify') { if (typeof saveSearchAlert === 'function' && typeof searchQ !== 'undefined' && searchQ) { saveSearchAlert(searchQ, window._aiFilters || {}); setTimeout(render, 50); } return; }
   }
   function onChange(e) {
     var s = e.target;
@@ -265,8 +280,8 @@
   function addTop() {
     if ($('lgTop')) return;
     var t = document.createElement('div');
-    t.id = 'lgTop'; t.className = 'lg-round';
-    t.innerHTML = '<b>Yaad Adz</b><span><button type="button" data-lg="search" aria-label="Search">' + ICON.search + '</button><button type="button" data-lg="bell" aria-label="Notifications">' + ICON.bell + '</button></span>';
+    t.id = 'lgTop';
+    t.innerHTML = '<b>Yaad Adz</b><span><button type="button" class="lg-circ" data-lg="search" aria-label="Search">' + ICON.search + '</button><button type="button" class="lg-circ" data-lg="bell" aria-label="Notifications">' + ICON.bell + '</button></span>';
     t.addEventListener('click', onClick);
     document.body.appendChild(t);
     var ticking = false;
@@ -406,142 +421,60 @@
   }
 
 
-  /* ── 6. lens for iPhone (WebKit cannot bend a backdrop) ──────────────────
-     Glass that sits over photos gets a "lens": copies of the photos under it,
-     magnified a little more in each of three bands toward the rim and clipped to
-     those bands. Content therefore bends at the edges like iOS glass, using only
-     transforms and masks that Safari runs fast. Chromium uses the real SVG
-     refraction instead (html.lg-refract), so this only runs where that is off. */
-  var useLens = false;   // decided in startLens(), after addFilters() has picked refraction or not
-  var BANDS = [{ depth: 0.5, cap: 26, shift: 3 }, { depth: 0.3, cap: 15, shift: 7 }, { depth: 0.15, cap: 7, shift: 13 }];  // inner → outer; only the rim bends
-  function lensFor(el) {
-    if (el._lg) return el._lg;
-    var cs = getComputedStyle(el);
-    if (cs.position === 'static') el.style.position = 'relative';
-    el.classList.add('lg-lensed');
-    var box = document.createElement('span'); box.className = 'lg-lens'; box.setAttribute('aria-hidden', 'true');
-    var rings = BANDS.map(function () {
-      var r = document.createElement('span'); r.className = 'lg-ring';
-      var st = document.createElement('span'); st.className = 'lg-stage';
-      r.appendChild(st); box.appendChild(r);
-      return { ring: r, stage: st, clones: new Map() };
-    });
-    el.insertBefore(box, el.firstChild);
-    /* match the glass it sits in: as frosted and as dark as the host's own backdrop */
-    var bf = cs.webkitBackdropFilter || cs.backdropFilter || '', bm = bf.match(/blur\(([\d.]+)px\)/), bl = bm ? parseFloat(bm[1]) : 3;
-    var dark = /brightness\(0?\.[0-9]/.test(bf) || bl > 6;
-    var flt = 'saturate(1.5) brightness(' + (dark ? .82 : 1.05) + ') blur(' + (bl * .5).toFixed(1) + 'px)';
-    rings.forEach(function (R) { R.stage.style.filter = flt; });
-    el._lg = { box: box, rings: rings };
-    return el._lg;
-  }
-  function lensUpdate(el, imgs) {
-    var L0 = lensFor(el), er = el.getBoundingClientRect();
-    if (!er.width || !er.height) return;
-    var half = Math.min(er.width, er.height) / 2, live = [];
-    imgs.forEach(function (im) {
-      if (!im || !im.complete || !im.naturalWidth || el.contains(im) || im.closest('.lg-lens')) return;
-      var r = im.getBoundingClientRect();
-      if (r.right < er.left - 12 || r.left > er.right + 12 || r.bottom < er.top - 12 || r.top > er.bottom + 12 || !r.width) return;
-      live.push({ im: im, r: r });
-    });
-    L0.rings.forEach(function (R, i) {
-      var b = BANDS[i], pad = Math.max(3, Math.round(Math.min(half * b.depth, b.cap)));
-      R.ring.style.padding = pad + 'px';
-      var sx = 1 + b.shift / (er.width / 2), sy = 1 + b.shift / (er.height / 2);
-      R.stage.style.transform = 'scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')';
-      var seen = new Set();
-      live.forEach(function (o) {
-        var c = R.clones.get(o.im);
-        if (!c) {
-          c = document.createElement('img'); c.alt = ''; c.decoding = 'async';
-          var ics = getComputedStyle(o.im);
-          c.style.objectFit = ics.objectFit; c.style.objectPosition = ics.objectPosition; c.style.borderRadius = ics.borderRadius;
-          R.stage.appendChild(c); R.clones.set(o.im, c);
-        }
-        var src = o.im.currentSrc || o.im.src;
-        if (c.getAttribute('src') !== src) c.setAttribute('src', src);
-        c.style.left = (o.r.left - er.left) + 'px'; c.style.top = (o.r.top - er.top) + 'px';
-        c.style.width = o.r.width + 'px'; c.style.height = o.r.height + 'px';
-        seen.add(o.im);
-      });
-      R.clones.forEach(function (c, im) { if (!seen.has(im)) { c.remove(); R.clones.delete(im); } });
+  /* ── 7. the rest of the app: small additions the glass screens need ──
+     Browse tiles get a photo from their category, chat rows get the ad's photo
+     (the person's initials sit on it), and the chat's listing card gets a thumb. */
+  function adById(id) { var a = null; safe(function () { a = typeof findAd === 'function' ? findAd(id) : null; }); if (!a) a = ads().filter(function (x) { return String(x.id) === String(id); })[0]; return a || null; }
+  function small(u) { return (typeof thumbUrl === 'function' && u) ? thumbUrl(u, 360) : u; }
+  function decorateBrowse() {
+    var list = ads(), byCat = {};
+    list.forEach(function (a) { if (live(a) && photo(a) && !byCat[a.category]) byCat[a.category] = photo(a); });
+    var any = (choosePick(list) || {});
+    Array.prototype.forEach.call(document.querySelectorAll('#page-browse .v3b-big[data-cat], #page-browse .v3b-tile[data-cat]'), function (b) {
+      var c = b.getAttribute('data-cat'), u = c === 'all' ? photo(any) : byCat[c];
+      if (b.classList.contains('v3b-tile') && !b.querySelector('.lg-tname')) {
+        var txt = Array.prototype.filter.call(b.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0];
+        if (txt) { var sp = document.createElement('span'); sp.className = 'lg-tname'; sp.textContent = txt.textContent.trim(); b.replaceChild(sp, txt); }
+      }
+      if (!u || b.querySelector('.lg-tbg') || c === 'all') return;
+      var im = document.createElement('img'); im.className = 'lg-tbg'; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.src = small(u);
+      b.insertBefore(im, b.firstChild);
     });
   }
-  /* which photos each kind of glass sits on */
-  function lensTargets() {
-    var out = [];
-    var add = function (sel, imgsOf) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (el) { out.push([el, imgsOf(el)]); }); };
-    add('#lgHome .lg-pick-bar', function (el) { var p = el.closest('.lg-pick'); return p ? [p.querySelector(':scope > img')] : []; });
-    add('#lgHome .lg-tile-p .lg-pill', function (el) { return [el.parentNode.querySelector('img')]; });
-    add('#homeGrid .ad-card .ad-card-body, #homeGrid .ad-card .fav-btn, #homeGrid .ad-card .fresh-badge, #homeGrid .ad-card .trending-badge, #homeGrid .ad-card .photo-count-badge', function (el) {
-      var c = el.closest('.ad-card'); return c ? Array.prototype.slice.call(c.querySelectorAll('.ad-card-img img')) : [];
-    });
-    add('#detailPage .v3d-panel, #detailPage .v3d-circ:not(.v3d-cta .v3d-circ), #detailPage .gallery-dots', function (el) {
-      var d = el.closest('.v3d'); return d ? Array.prototype.slice.call(d.querySelectorAll('.v3d-hero img')) : [];
-    });
-    return out;
-  }
-  var lensQueued = false, lensIO = null, inView = new Set();
-  function lensAll() {
-    lensQueued = false;
-    lensTargets().forEach(function (t) {
-      var el = t[0];
-      if (lensIO && !el._lgWatched) { el._lgWatched = true; lensIO.observe(el); }
-      if (!lensIO || inView.has(el)) safe(function () { lensUpdate(el, t[1]); });
-    });
-    lensDock();
-  }
-  function lensSoon() { if (!useLens || lensQueued) return; lensQueued = true; requestAnimationFrame(lensAll); }
-  /* the tab bar and header float over whatever is scrolling past */
-  function pagePhotos() {
-    var act = document.querySelector('.page.active');
-    if (!act) return [];
-    var vh = window.innerHeight;
-    return Array.prototype.filter.call(act.querySelectorAll('img'), function (im) {
-      if (im.closest('#lgDock,#lgTop,.lg-lens')) return false;
-      var r = im.getBoundingClientRect(); return r.bottom > 0 && r.top < vh && r.width > 40;
+  function decorateInbox() {
+    if (typeof _msgs === 'undefined') return;
+    Array.prototype.forEach.call(document.querySelectorAll('#inboxList .inbox-item[data-conv]'), function (row) {
+      if (row.querySelector('.lg-ithumb')) return;
+      var conv = _msgs[row.getAttribute('data-conv')], ad = conv && adById(conv.adId), av = row.querySelector('.inbox-avatar');
+      if (!ad || !photo(ad) || !av) return;
+      var w = document.createElement('span'); w.className = 'lg-ithumb';
+      var im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.src = small(photo(ad));
+      row.insertBefore(w, av); w.appendChild(im); w.appendChild(av);
+      var tag = row.querySelector('.inbox-ad');
+      if (tag && !tag.querySelector('b')) { tag.textContent = String(ad.title || conv.adTitle || '').slice(0, 40) + ' · '; var b = document.createElement('b'); b.textContent = shortPrice(ad.price); tag.appendChild(b); }
     });
   }
-  function lensDock() {
-    var imgs = null;
-    ['#lgDock .lgd-tabs', '#lgDock .lgd-mini', '#lgDock.tiles-on .lgd-tile', '#lgTop.show'].forEach(function (sel) {
-      Array.prototype.forEach.call(document.querySelectorAll(sel), function (el) {
-        imgs = imgs || pagePhotos();
-        safe(function () { lensUpdate(el, imgs); });
-      });
-    });
+  function decorateChat() {
+    if (typeof _msgs === 'undefined' || typeof currentConv === 'undefined') return;
+    var bar = document.querySelector('#ovChat .chat-adbar'); if (!bar || bar.querySelector('.lg-athumb')) return;
+    var conv = _msgs[currentConv], ad = conv && adById(conv.adId);
+    if (!ad || !photo(ad)) return;
+    var im = document.createElement('img'); im.className = 'lg-athumb'; im.alt = ''; im.decoding = 'async'; im.src = small(photo(ad));
+    bar.insertBefore(im, bar.firstChild);
   }
-  function startLens() {
-    useLens = !root.classList.contains('lg-refract') && !lite && !(window.matchMedia && matchMedia('(prefers-reduced-transparency: reduce)').matches);
-    if (!useLens) return;
-    root.classList.add('lg-lens-on');
-    if (window.IntersectionObserver) {
-      lensIO = new IntersectionObserver(function (es) {
-        es.forEach(function (e) { if (e.isIntersecting) inView.add(e.target); else inView.delete(e.target); });
-        lensSoon();
-      }, { rootMargin: '200px 0px' });
-    }
-    window.addEventListener('scroll', lensSoon, { passive: true });
-    window.addEventListener('resize', lensSoon);
-    document.addEventListener('scroll', function (e) { if (e.target && e.target.classList && e.target.classList.contains('ad-strip')) lensSoon(); }, true);
-    document.addEventListener('load', function (e) { if (e.target && e.target.tagName === 'IMG') lensSoon(); }, true);
-    if (window.MutationObserver) {
-      var dp = $('detailPage'); if (dp) new MutationObserver(lensSoon).observe(dp, { childList: true });
-      var hg = $('homeGrid'); if (hg) new MutationObserver(lensSoon).observe(hg, { childList: true });
-      var lh = $('lgHome'); if (lh) new MutationObserver(lensSoon).observe(lh, { childList: true });
-    }
-    /* the dock animates its own size while merging: follow it for a moment */
-    var dk = $('lgDock');
-    if (dk) dk.addEventListener('transitionend', lensSoon);
-    lensSoon();
+  function startScreens() {
+    if (!window.MutationObserver) return;
+    var watch = function (id, fn, sub) { var el = $(id); if (el) { new MutationObserver(function () { safe(fn); }).observe(el, { childList: true, subtree: !!sub }); safe(fn); } };
+    watch('v3bGrid', decorateBrowse); watch('v3bFeature', decorateBrowse);
+    watch('inboxList', decorateInbox);
+    watch('chatInner', decorateChat, true);
   }
 
   /* ── wiring: re-render whenever the app re-renders the feed ── */
   function hook(name) {
     var orig = window[name];
     if (typeof orig !== 'function' || orig._lg) return;
-    var w = function () { var r = orig.apply(this, arguments); safe(render); if (typeof lensSoon === 'function') lensSoon(); return r; };
+    var w = function () { var r = orig.apply(this, arguments); safe(render); return r; };
     w._lg = true; window[name] = w;
   }
 
@@ -550,7 +483,7 @@
     safe(addTop);
     safe(handleDetail);
     safe(buildDock);
-    safe(startLens);
+    safe(startScreens);
     hook('renderHome');
     safe(render);
     /* the "turn off" link sits at the very end of the feed */
@@ -571,7 +504,6 @@
       if (dot) new MutationObserver(syncBell).observe(dot, { attributes: true });
     }
     window.YaadLiquidGlass.render = render;
-    window.YaadLiquidGlass.lens = lensSoon;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

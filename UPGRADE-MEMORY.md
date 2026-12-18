@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 162 · release v4.4 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 163 · release v4.4 · package 4.4.0. The site never goes below these.
 
-24 active memories, 79 guards, 0 retired.
+25 active memories, 81 guards, 0 retired.
 
 ## Accessibility
 
@@ -56,6 +56,14 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** liquid-glass.css + js/liquid-glass.js only act when html.lg-ui is set. The inline switch in <head> sets it after yaadadz.com/?ui=glass (remembered in localStorage ya_ui); ?ui=classic turns it off. Refraction (SVG backdrop filters) is Chromium-only and skipped on perf-lite phones. The preview's tab bar is "Tiles on home" (#lgDock): it passes every tap to the real, hidden #mobNav buttons and folds into a small capsule while scrolling down. Approved and turned on for everyone in v4.4: the switch now defaults to Liquid Glass; ?ui=classic keeps the previous design (localStorage ya_ui='classic').
 - **Rule:** Every rule in liquid-glass.css stays scoped to html.lg-ui (tools/test-liquid-glass.js fails on a leak), so ?ui=classic keeps working. Big visual changes go behind a preview first and only become the default after Renardo approves them on his iPhone.
 - **Guards:** 6
+
+### Liquid Glass only on controls, never on content  `liquid-glass-controls-only`
+
+- **Since:** v4.4
+- **Problem:** Glass panels on every card, price label and the ad sheet (plus photo-copy 'lenses' on iPhone) looked milky and tacky on a real iPhone — Apple's guidance says not to use Liquid Glass in the content layer.
+- **Fix:** Glass is kept for the floating controls (tab bar, tiles, merged pill, search capsule, round buttons, contact bar, chat composer). Cards use a photo fade, the ad sheet is a plain surface, prices are text. Refraction on Chromium is gentle (no folded text); no lens copies on iPhone.
+- **Rule:** Don't put backdrop-filter glass on content (ad cards, prices, sheets, list rows). tools/test-liquid-glass.js checks the card body, ad sheet, rail prices and pick card.
+- **Guards:** 2
 
 ## Layout
 

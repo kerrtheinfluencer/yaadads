@@ -672,6 +672,28 @@
           "text": "html.lg-ui body .mob-nav { display: none !important; }"
         }
       ]
+    },
+    {
+      "id": "liquid-glass-controls-only",
+      "status": "active",
+      "since": "v4.4",
+      "area": "Design",
+      "title": "Liquid Glass only on controls, never on content",
+      "problem": "Glass panels on every card, price label and the ad sheet (plus photo-copy 'lenses' on iPhone) looked milky and tacky on a real iPhone — Apple's guidance says not to use Liquid Glass in the content layer.",
+      "fix": "Glass is kept for the floating controls (tab bar, tiles, merged pill, search capsule, round buttons, contact bar, chat composer). Cards use a photo fade, the ad sheet is a plain surface, prices are text. Refraction on Chromium is gentle (no folded text); no lens copies on iPhone.",
+      "rule": "Don't put backdrop-filter glass on content (ad cards, prices, sheets, list rows). tools/test-liquid-glass.js checks the card body, ad sheet, rail prices and pick card.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "liquid-glass.css",
+          "text": "Liquid Glass is ONLY for the layer of controls and navigation"
+        },
+        {
+          "type": "absent",
+          "file": "js/liquid-glass.js",
+          "text": "lensUpdate"
+        }
+      ]
     }
   ]
 }

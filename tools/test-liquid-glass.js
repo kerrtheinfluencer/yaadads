@@ -103,8 +103,17 @@ ok(/kb-open #lgDock/.test(css), 'steps aside while typing');
 console.log('\n§LIQUID-GLASS — the bend');
 ok(/feDisplacementMap[\s\S]*feBlend in="rg" in2="b" mode="screen"/.test(js), 'Chromium: three displaced channels recombined (edge dispersion)');
 ok(/saturate\(1[0-9]{2}%\)( brightness\([.0-9]+\))? url\(#lg(Pill|Round|Wide|Circle)\)/.test(css), 'the bend runs after the blur, so the blur never smears it');
-ok(/useLens = !root\.classList\.contains\('lg-refract'\) && !lite/.test(js), 'iPhone lens only where SVG refraction is off, never on lite phones');
-ok(/im\.closest\('\.lg-lens'\)/.test(js), 'a lens never copies another lens (no runaway copies)');
+ok(!/lg-lens|lensUpdate/.test(js + css), 'no photo-copy "lens" on iPhone (it made muddy blobs)');
+const scale = n => Number((js.match(new RegExp("f\\('" + n + "', '[a-z]+', ([0-9.]+)\\)")) || [])[1]);
+ok(scale('lgPill') <= 0.08 && scale('lgRound') <= 0.06 && scale('lgCircle') <= 0.2, 'refraction is gentle: bends at the rim without folding text back');
+
+console.log('\n§LIQUID-GLASS — Apple\'s rule: glass for controls, never for content');
+const ruleFor = sel => { const i = css.indexOf(sel); return i < 0 ? '' : css.slice(i, css.indexOf('}', i)); };
+ok(/backdrop-filter: none/.test(ruleFor('html.lg-ui body .ad-card .ad-card-body {')), 'feed card text sits on a photo fade, not glass');
+ok(/backdrop-filter: none !important/.test(ruleFor('html.lg-ui body .v3d-panel.detail-body {')) && /var\(--s-1\)/.test(ruleFor('html.lg-ui body .v3d-panel.detail-body {')), 'the ad sheet is a plain surface, not glass');
+ok(!/lg-pill/.test((js.match(/class="lg-tile-p"[^;]*/) || [''])[0]) && /lg-tile-pr/.test(js), 'prices in the rows are text, not glass labels');
+ok(!/lg-pick-bar/.test(js) && /lg-pick-info/.test(js), 'pick of the day: no glass bar over the photo');
+ok(/var\(--g-blur\)/.test(ruleFor('html.lg-ui .lg-pill, html.lg-ui .lg-circ {')), 'controls use the regular glass material');
 ['pill', 'round', 'circle', 'wide'].forEach(n => ok(fs.existsSync(path.join(root, 'img/lg/' + n + '.png')), 'map img/lg/' + n + '.png'));
 
 console.log('\n§LIQUID-GLASS — wiring');
