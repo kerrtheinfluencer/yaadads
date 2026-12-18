@@ -598,48 +598,73 @@
     el._bend = { c: c, src: mk(), tmp: mk(), ch: [mk(), mk(), mk()], w: 0, h: 0 };
     return el._bend;
   }
+  /* v4.4.2 — bends like the glass in iOS 26 Safari's own bar: the middle shows
+     what is behind as it is, and toward the rim the picture is squeezed and pulled
+     in from just OUTSIDE the edge, so the rim wraps the scene (a thick lens), with a
+     faint colour split. The photos are drawn with a margin M around the glass so
+     the rim has something to pull in. */
   function bendDraw(el, imgs, rich) {
     var B = bendHost(el), r = el.getBoundingClientRect();
     if (r.width < 8 || r.height < 8) return;
     var S = rich ? Math.min(2, window.devicePixelRatio || 1) : 1, W = Math.round(r.width * S), H = Math.round(r.height * S);   // half the work while scrolling
-    [B.c, B.src, B.tmp].concat(B.ch).forEach(function (cv) { if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } });
-    var sx = B.src.getContext('2d'); sx.clearRect(0, 0, W, H);
-    var drew = 0;
+    var m = Math.max(6, Math.min(26, Math.min(r.width, r.height) * 0.36)), M = Math.round(m * S), SW = W + 2 * M, SH = H + 2 * M;
+    [B.c].concat(B.ch).forEach(function (cv) { if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } });
+    if (B.src.width !== SW || B.src.height !== SH) { B.src.width = SW; B.src.height = SH; }
+    var sx = B.src.getContext('2d'); sx.clearRect(0, 0, SW, SH);
+    var L = r.left - m, T = r.top - m, R = r.right + m, Bt = r.bottom + m, drew = 0;
     imgs.forEach(function (im) {
       if (!im || !im.complete || !im.naturalWidth || el.contains(im)) return;
       var q = im.getBoundingClientRect();
-      if (q.right <= r.left || q.left >= r.right || q.bottom <= r.top || q.top >= r.bottom || q.width < 2) return;
+      if (q.right <= L || q.left >= R || q.bottom <= T || q.top >= Bt || q.width < 2) return;
       var fit = getComputedStyle(im).objectFit, nw = im.naturalWidth, nh = im.naturalHeight;
       var k = fit === 'contain' ? Math.min(q.width / nw, q.height / nh) : fit === 'fill' ? 0 : Math.max(q.width / nw, q.height / nh);
       var dw = k ? nw * k : q.width, dh = k ? nh * k : q.height;
       var ox = q.left + (q.width - dw) / 2, oy = q.top + (q.height - dh) / 2;
-      sx.save(); sx.beginPath(); sx.rect((q.left - r.left) * S, (q.top - r.top) * S, q.width * S, q.height * S); sx.clip();
-      try { sx.drawImage(im, (ox - r.left) * S, (oy - r.top) * S, dw * S, dh * S); drew++; } catch (e) {}
+      /* the photo's own rounded box clips it (cards have rounded corners) */
+      var cl = im.closest('.ad-card-img,.lg-pick,.lg-tile-p,.gallery-wrap,.recent-card,.v3s-sc') || im;
+      var cq = cl.getBoundingClientRect(), rad = parseFloat(getComputedStyle(cl).borderTopLeftRadius) || 0;
+      var bx = Math.max(q.left, cq.left), by = Math.max(q.top, cq.top), bw = Math.min(q.right, cq.right) - bx, bh = Math.min(q.bottom, cq.bottom) - by;
+      if (bw <= 0 || bh <= 0) return;
+      sx.save(); sx.beginPath();
+      if (sx.roundRect && rad) sx.roundRect((bx - L) * S, (by - T) * S, bw * S, bh * S, rad * S); else sx.rect((bx - L) * S, (by - T) * S, bw * S, bh * S);
+      sx.clip();
+      try { sx.drawImage(im, (ox - L) * S, (oy - T) * S, dw * S, dh * S); drew++; } catch (e) {}
       sx.restore();
     });
     var out = B.c.getContext('2d'); out.clearRect(0, 0, W, H);
     if (!drew) return;
-    var band = Math.min(W, H) * 0.42, amp = band * 0.42;          // slope stays under 1: bends, never folds
-    var shift = function (d, a) { return d >= band ? 0 : a * Math.pow(1 - d / band, 2); };
+    if (!B.mask) B.mask = document.createElement('canvas');
+    if (B.tmp.width !== SW || B.tmp.height !== H) { B.tmp.width = SW; B.tmp.height = H; }
+    if (B.mask.width !== W || B.mask.height !== H) { B.mask.width = W; B.mask.height = H; }
+    /* the squeeze reaches half-way in, and pulls from up to M outside the rim */
+    var band = Math.min(W, H) * 0.5;
+    var shift = function (d, a) { return d >= band ? 0 : a * Math.pow(1 - d / band, 2.2); };   // only ever adds to the slope: squeezes, never folds
     var pass = function (dst, a) {
-      var t = B.tmp.getContext('2d'); t.clearRect(0, 0, W, H);
+      /* rows: vertical squeeze, keeping the side margins for the next step */
+      /* only the rim band is bent; the middle is copied in one go (keeps it cheap enough for scrolling) */
+      var b0 = Math.ceil(band);
+      var t = B.tmp.getContext('2d'); t.clearRect(0, 0, SW, H);
       for (var y = 0; y < H; y++) {
-        var d = Math.min(y, H - 1 - y), s = shift(d, a), yy = y < H / 2 ? y + s : y - s;
-        if (s < 0.05) t.drawImage(B.src, 0, y, W, 1, 0, y, W, 1); else t.drawImage(B.src, 0, yy, W, 1, 0, y, W, 1);
+        if (y >= b0 && y < H - b0) { t.drawImage(B.src, 0, y + M, SW, H - 2 * b0, 0, y, SW, H - 2 * b0); y = H - b0 - 1; continue; }
+        var d = Math.min(y, H - 1 - y), sv = shift(d, a), yy = Math.max(0, Math.min(SH - 1, (y < H / 2 ? y - sv : y + sv) + M));
+        t.drawImage(B.src, 0, yy, SW, 1, 0, y, SW, 1);
       }
+      /* columns: horizontal squeeze */
       var o = dst.getContext('2d'); o.clearRect(0, 0, W, H);
       for (var x = 0; x < W; x++) {
-        var dx = Math.min(x, W - 1 - x), sh = shift(dx, a), xx = x < W / 2 ? x + sh : x - sh;
-        o.drawImage(B.tmp, sh < 0.05 ? x : xx, 0, 1, H, x, 0, 1, H);
+        if (x >= b0 && x < W - b0) { o.drawImage(B.tmp, x + M, 0, W - 2 * b0, H, x, 0, W - 2 * b0, H); x = W - b0 - 1; continue; }
+        var dx = Math.min(x, W - 1 - x), sh = shift(dx, a), xx = Math.max(0, Math.min(SW - 1, (x < W / 2 ? x - sh : x + sh) + M));
+        o.drawImage(B.tmp, xx, 0, 1, H, x, 0, 1, H);
       }
     };
-    if (!rich) { pass(B.c, amp); return; }
-    var cols = ['#f00', '#0f0', '#00f'], ks = [0.9, 1, 1.12];
+    if (!rich) { pass(B.c, M); return; }
+    var cols = ['#f00', '#0f0', '#00f'], ks = [0.95, 1, 1.06], mk = B.mask.getContext('2d');
     B.ch.forEach(function (cv, i) {
-      pass(cv, amp * ks[i]);
+      pass(cv, M * ks[i]);
       var g = cv.getContext('2d');
+      mk.clearRect(0, 0, W, H); mk.drawImage(cv, 0, 0);
       g.globalCompositeOperation = 'multiply'; g.fillStyle = cols[i]; g.fillRect(0, 0, W, H);
-      g.globalCompositeOperation = 'destination-in'; g.drawImage(B.tmp, 0, 0);
+      g.globalCompositeOperation = 'destination-in'; g.drawImage(B.mask, 0, 0);
       g.globalCompositeOperation = 'source-over';
     });
     out.globalCompositeOperation = 'lighter';
@@ -656,7 +681,8 @@
   }
   function bendTargets() {
     var out = [], add = function (sel, of) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (el) { out.push([el, of]); }); };
-    add('#lgDock .lgd-tabs, #lgDock .lgd-mini, #lgDock.tiles-on .lgd-tile, #lgTop.show .lg-circ', 'page');
+    /* only glass that can be seen: the folded capsule while folded, the bar and tiles while open */
+    add('#lgDock:not(.merged) .lgd-tabs, #lgDock.merged .lgd-mini, #lgDock.tiles-on:not(.merged) .lgd-tile, #lgTop.show .lg-circ', 'page');
     add('#homeGrid .ad-card .fav-btn, #homeGrid .ad-card .ad-contact-btn', function (el) { var c = el.closest('.ad-card'); return c ? Array.prototype.slice.call(c.querySelectorAll('.ad-card-img img')) : []; });
     add('.v3d-hero .v3d-circ, .v3d-hero .gallery-dots, #page-detail .v3d-top .v3d-circ', function (el) { var d = el.closest('.v3d'); return d ? Array.prototype.slice.call(d.querySelectorAll('.v3d-hero img')) : []; });
     add('.v3s-sc .v3s-heart', function (el) { var c = el.closest('.v3s-sc'); return c ? Array.prototype.slice.call(c.querySelectorAll('img')) : []; });

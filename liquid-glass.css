@@ -512,7 +512,14 @@ html.lg-ui {
   html.lg-ui .lgd-tile { background: var(--g-fill), rgba(6,18,22,.36) !important; }
   html.lg-ui.lg-refract .lgd-tabs, html.lg-ui.lg-refract .lgd-mini { -webkit-backdrop-filter: blur(3px) saturate(175%) brightness(.86) url(#lgPill); backdrop-filter: blur(3px) saturate(175%) brightness(.86) url(#lgPill); }
   html.lg-ui .lgd-tab, html.lg-ui .lgd-tile, html.lg-ui .lgd-mini { text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 0 10px rgba(0,0,0,.25); }
-  html.lg-ui.lg-bend-on .lgd-tabs > .lg-bend, html.lg-ui.lg-bend-on .lgd-mini > .lg-bend, html.lg-ui.lg-bend-on .lgd-tile > .lg-bend { filter: blur(.8px) saturate(1.25) brightness(.62); }
+  /* iPhone (§8 bend on): like Safari's own bar the glass is nearly clear — photos are
+     drawn sharp and bent inside it, only a light blur for the text behind it */
+  html.lg-ui.lg-bend-on .lgd-tabs > .lg-bend, html.lg-ui.lg-bend-on .lgd-mini > .lg-bend, html.lg-ui.lg-bend-on .lgd-tile > .lg-bend { filter: blur(.35px) saturate(1.2) brightness(.9); }
+  html.lg-ui.lg-bend-on .lgd-tabs, html.lg-ui.lg-bend-on .lgd-mini { background: var(--g-fill), rgba(6,18,22,.12) !important;
+    -webkit-backdrop-filter: blur(2px) saturate(170%); backdrop-filter: blur(2px) saturate(170%); }
+  html.lg-ui.lg-bend-on .lgd-tile { background: var(--g-fill), rgba(6,18,22,.14) !important; -webkit-backdrop-filter: blur(2px) saturate(170%); backdrop-filter: blur(2px) saturate(170%); }
+  html.lg-ui.lg-bend-on .lg-pill, html.lg-ui.lg-bend-on .lg-circ { -webkit-backdrop-filter: blur(2px) saturate(170%); backdrop-filter: blur(2px) saturate(170%); }
+  html.lg-ui.lg-bend-on .lgd-tab, html.lg-ui.lg-bend-on .lgd-tile, html.lg-ui.lg-bend-on .lgd-mini { text-shadow: 0 1px 2px rgba(0,0,0,.6), 0 0 12px rgba(0,0,0,.35); }
   /* the new touch response replaces the old press-to-shrink on glass */
   html.lg-ui .lg-pill:active, html.lg-ui .lg-circ:active, html.lg-ui body .v3d-circ:active, html.lg-ui body .ad-card .fav-btn:active { transform: none; }
   /* pick of the day: the photo drifts a little slower than the page (§10) */
@@ -571,6 +578,16 @@ html.lg-ui {
   html.lg-ui body #homeGrid .ad-card .fresh-badge, html.lg-ui body #homeGrid .ad-card .trending-badge { height: 28px; padding: 0 11px; display: inline-flex; align-items: center; font: 700 12.5px 'Outfit', sans-serif; color: #fff; }
   html.lg-ui body #homeGrid .ad-card .fav-btn { width: 40px; height: 40px; }
   html.lg-ui body #homeGrid .ad-card .ad-meta { gap: 6px; }
+
+  /* recently viewed: a row of photos like "New in", not glass boxes */
+  html.lg-ui body .recent-strip-row { gap: 12px; padding-left: 20px; padding-right: 20px; }
+  html.lg-ui body .recent-card { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    border-radius: 0 !important; overflow: visible !important; }
+  html.lg-ui body .recent-card::before, html.lg-ui body .recent-card::after { display: none !important; }
+  html.lg-ui body .recent-card img, html.lg-ui body .recent-card .recent-noimg { border-radius: 18px; box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+  html.lg-ui body .recent-card-body { padding: 8px 2px 0 !important; background: none !important; }
+  html.lg-ui body .recent-card-price { font: 900 15px 'Fraunces', Georgia, serif !important; color: #FFD27A !important; }
+  html.lg-ui body .recent-card-title { font: 600 13px/1.25 'Outfit', sans-serif !important; color: rgba(255,255,255,.85) !important; }
 
   /* the search already shows what you typed (with ✕), so no second "voxy ✕" chip */
   html.lg-ui body .v3-fchip[data-clear="query"] { display: none !important; }
@@ -905,10 +922,10 @@ html.lg-ui .lgk-word { display: none; }
 @media (max-width: 640px) {
   html.lg-ui.lg-bend-on .lg-bend-host { isolation: isolate; }
   html.lg-ui.lg-bend-on .lg-bend { display: block; position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; z-index: -1; pointer-events: none;
-    filter: blur(.5px) saturate(1.3) brightness(.9); }
+    filter: blur(.35px) saturate(1.2) brightness(.92); }
   /* like Apple's dim under clear glass: small buttons on photos stay readable on a bright sky */
   html.lg-ui.lg-bend-on .v3d-circ > .lg-bend, html.lg-ui.lg-bend-on .fav-btn > .lg-bend, html.lg-ui.lg-bend-on .v3s-heart > .lg-bend,
-  html.lg-ui.lg-bend-on .ad-contact-btn > .lg-bend, html.lg-ui.lg-bend-on .gallery-dots > .lg-bend { filter: blur(.6px) saturate(1.3) brightness(.72); }
+  html.lg-ui.lg-bend-on .ad-contact-btn > .lg-bend, html.lg-ui.lg-bend-on .gallery-dots > .lg-bend { filter: saturate(1.2) brightness(.8); }
 }
 
 /* accessibility settings win: solid surfaces, no motion */

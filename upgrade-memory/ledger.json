@@ -738,6 +738,23 @@
           "text": "DeviceOrientationEvent.requestPermission()"
         }
       ]
+    },
+    {
+      "id": "iphone-not-budget-tier",
+      "status": "active",
+      "since": "v4.4",
+      "area": "Performance",
+      "title": "iPhones must not land in the perf-lite tier",
+      "problem": "The §SMOOTH device tier in index.html marked any device reporting ≤4 cores or ≤4 GB as a budget phone. Safari rounds navigator.hardwareConcurrency down to 4 on every iPhone and has no navigator.deviceMemory, so all iPhones got perf-lite — which switched off the Liquid Glass bend, the moving rim light and the ambient scene. On a real iPhone the glass looked like plain frosted blur.",
+      "fix": "On Apple devices (iPhone/iPad/iPod/Macintosh UA without deviceMemory) only Low Data Mode (connection.saveData) or ?perf=lite make the tier lite. Android keeps the core/memory test. Bend v2 (§8): clear glass, rim squeezes in what is just outside the edge (like iOS 26 Safari's bar), only visible glass is drawn, middle copied in one call.",
+      "rule": "Never use navigator.hardwareConcurrency or deviceMemory to judge an Apple device. tools/test-liquid-glass.js runs the tier script with an iPhone navigator and expects perf-full.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "index.html",
+          "text": "!('deviceMemory' in navigator)"
+        }
+      ]
     }
   ]
 }

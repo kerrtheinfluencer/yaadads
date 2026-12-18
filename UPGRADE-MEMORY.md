@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 167 · release v4.4 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 168 · release v4.4 · package 4.4.0. The site never goes below these.
 
-27 active memories, 85 guards, 0 retired.
+28 active memories, 86 guards, 0 retired.
 
 ## Accessibility
 
@@ -212,6 +212,16 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** hybrid.css, motion.css, js/dock.js and js/build.js are precached.
 - **Rule:** Every new CSS/JS file must be added to the sw.js precache list and CACHE_VERSION bumped.
 - **Guards:** 5
+
+## Performance
+
+### iPhones must not land in the perf-lite tier  `iphone-not-budget-tier`
+
+- **Since:** v4.4
+- **Problem:** The §SMOOTH device tier in index.html marked any device reporting ≤4 cores or ≤4 GB as a budget phone. Safari rounds navigator.hardwareConcurrency down to 4 on every iPhone and has no navigator.deviceMemory, so all iPhones got perf-lite — which switched off the Liquid Glass bend, the moving rim light and the ambient scene. On a real iPhone the glass looked like plain frosted blur.
+- **Fix:** On Apple devices (iPhone/iPad/iPod/Macintosh UA without deviceMemory) only Low Data Mode (connection.saveData) or ?perf=lite make the tier lite. Android keeps the core/memory test. Bend v2 (§8): clear glass, rim squeezes in what is just outside the edge (like iOS 26 Safari's bar), only visible glass is drawn, middle copied in one call.
+- **Rule:** Never use navigator.hardwareConcurrency or deviceMemory to judge an Apple device. tools/test-liquid-glass.js runs the tier script with an iPhone navigator and expects perf-full.
+- **Guards:** 1
 
 ## Releases
 

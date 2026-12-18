@@ -112,7 +112,8 @@ ok(scale('lgPill') <= 0.08 && scale('lgRound') <= 0.06 && scale('lgCircle') <= 0
 
 ok(/function bendDraw/.test(js) && !/getImageData|toDataURL/.test(js), 'iPhone bend draws photo strips without reading pixels (photos from other sites still work)');
 ok(/bendOn = !root\.classList\.contains\('lg-refract'\) && !lite/.test(js), 'iPhone bend only where SVG refraction is off, never on lite phones');
-ok(/var band = Math\.min\(W, H\) \* 0\.42, amp = band \* 0\.42/.test(js), 'bend strength keeps the slope under 1 (no folded picture)');
+ok(/Math\.pow\(1 - d \/ band, 2\.2\)/.test(js) && /y < H \/ 2 \? y - sv : y \+ sv/.test(js), 'the rim squeezes in what is just outside the glass (outward sampling only adds to the slope, so the picture never folds)');
+ok(/Math\.max\(0, Math\.min\(SH - 1/.test(js) && /Math\.max\(0, Math\.min\(SW - 1/.test(js), 'the bend never reads outside its canvas (Safari draws nothing for that)');
 
 console.log('\n§LIQUID-GLASS — Apple\'s rule: glass for controls, never for content');
 const ruleFor = sel => { const i = css.indexOf(sel); return i < 0 ? '' : css.slice(i, css.indexOf('}', i)); };
@@ -152,6 +153,23 @@ ok(/\.ad-card-img:has\(\.trending-badge\) \.fresh-badge/.test(css) && /\.photo-c
 ok(/clamp\(330px, calc\(100svh - 470px\), 420px\)/.test(css), 'the pick ends above the gas/Ask tiles on a normal phone');
 
 ok(/#lgDock:not\(\.merged\) \.lgd-mini \{ pointer-events: none; \}/.test(css), 'the hidden folded capsule never catches taps meant for Saved / Chats / Me');
+
+console.log('\n§LIQUID-GLASS — iPhones get the full glass (v4.4.2)');
+const tierSrc = (html.match(/<script>\/\* §SMOOTH device tier[\s\S]*?<\/script>/) || [''])[0].replace(/^<script>|<\/script>$/g, '');
+const tier = (nav, search) => {
+  const cls = new Set(), store = {};
+  const doc = { documentElement: { classList: { add: c => cls.add(c) } } };
+  const ls = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+  new Function('document', 'navigator', 'location', 'localStorage', 'URLSearchParams', tierSrc)(doc, nav, { search: search || '' }, ls, URLSearchParams);
+  return cls.has('perf-lite') ? 'lite' : cls.has('perf-full') ? 'full' : '?';
+};
+const iphoneNav = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1', hardwareConcurrency: 4 };
+ok(tier(iphoneNav) === 'full', 'an iPhone (Safari says 4 cores, no memory figure) is NOT treated as a budget phone');
+ok(tier({ userAgent: 'Mozilla/5.0 (Linux; Android 12; SM-A125F) Chrome/120 Mobile', hardwareConcurrency: 4, deviceMemory: 2 }) === 'lite', 'a budget Android (4 cores, 2 GB) still gets the light version');
+ok(tier({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131 Mobile', hardwareConcurrency: 8, deviceMemory: 8 }) === 'full', 'a strong Android gets the full version');
+ok(tier(Object.assign({ connection: { saveData: true } }, iphoneNav)) === 'lite' && tier(iphoneNav, '?perf=lite') === 'lite', 'Low Data Mode or ?perf=lite still switch an iPhone to the light version');
+ok(/#lgDock:not\(\.merged\) \.lgd-tabs, #lgDock\.merged \.lgd-mini/.test(js), 'the bend only draws glass you can see (not the hidden bar or capsule)');
+ok(/if \(x >= b0 && x < W - b0\)/.test(js), 'only the rim band is bent strip by strip; the middle is one copy (cheap enough to run while scrolling)');
 
 console.log('\n§LIQUID-GLASS — wiring');
 const iL = html.indexOf('src="js/liquid-glass.js"'), iB = html.indexOf('src="js/boot.js"'), iD = html.indexOf('src="js/dock.js"');
