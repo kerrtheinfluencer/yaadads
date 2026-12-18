@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "build": 169,
+  "build": 170,
   "release": "v4.4",
   "package": "4.4.0",
   "ledgerIds": [
@@ -20,6 +20,7 @@
     "liquid-glass-computer-layout",
     "liquid-glass-controls-only",
     "liquid-glass-interactive",
+    "liquid-glass-material",
     "liquid-glass-preview-opt-in",
     "listing-scroll-shake",
     "no-floating-helpers-overlap",

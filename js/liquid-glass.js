@@ -12,8 +12,10 @@
      6. on iPhone, bends the photos under the floating glass (see §8)
      7. on computers, its own layout (see §9): glass header, pick + gas + Ask, photo grid,
         and an ad page with the contact panel beside the photos
-     8. the glass reacts: it swells and lights up under your finger, its rim glints as
-        you scroll, and a drop of glass slides between tabs (see §5b and §10)
+     8. the glass reacts: it swells and lights up under your finger, and a drop of glass
+        slides between tabs (see §5b and §10)
+     9. the material itself (§11): softly lifted body, a bright rim where the edge gathers
+        light, and a lit 3D bevel — no copies of the page inside the glass
      5. replaces the tab bar with "Tiles on home": gas + Ask tiles over the tabs on
         Home; scrolling down folds it all into one small capsule beside the +
    It only calls the app's existing functions (catFilter, openDetail, goPage,
@@ -660,19 +662,8 @@
         o.drawImage(B.tmp, xx, 0, 1, H, x, 0, 1, H);
       }
     };
-    /* the middle is left empty: there the glass shows the page behind it directly,
-       which the phone moves in step with your finger. Only the rim is drawn here. */
-    /* a soft-edged hole: the drawn rim fades into the live middle, no seam */
-    var hole = function (ctx) {
-      var w = W - 2 * b0, h = H - 2 * b0; if (w < 4 || h < 4) return;
-      var F = Math.min(10 * S, b0 * 0.7), n = 6;
-      ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 0.5; ctx.fillStyle = '#000';
-      for (var k = 0; k < n; k++) { var e = F * (1 - k / (n - 1)); ctx.fillRect(b0 - e, b0 - e, w + 2 * e, h + 2 * e); }
-      ctx.restore();
-      ctx.clearRect(b0 + 1, b0 + 1, w - 2, h - 2);
-    };
     var b0 = Math.ceil(band);
-    if (!rich) { pass(B.c, M); hole(out); return; }
+    if (!rich) { pass(B.c, M); return; }
     var cols = ['#f00', '#0f0', '#00f'], ks = [0.95, 1, 1.06], mk = B.mask.getContext('2d');
     B.ch.forEach(function (cv, i) {
       pass(cv, M * ks[i]);
@@ -685,7 +676,6 @@
     out.globalCompositeOperation = 'lighter';
     B.ch.forEach(function (cv) { out.drawImage(cv, 0, 0); });
     out.globalCompositeOperation = 'source-over';
-    hole(out);
   }
   function visiblePhotos() {
     var act = document.querySelector('.page.active'), vh = window.innerHeight;
@@ -697,34 +687,17 @@
   }
   function bendTargets() {
     var out = [], add = function (sel, of) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (el) { out.push([el, of]); }); };
-    /* only glass that can be seen: the folded capsule while folded, the bar and tiles while open */
-    add('#lgDock:not(.merged) .lgd-tabs, #lgDock.merged .lgd-mini, #lgDock.tiles-on:not(.merged) .lgd-tile, #lgTop.show .lg-circ', 'page');
+    /* v4.4.4: only glass that sits ON a photo and moves with it. The floating bars no
+       longer draw a copy of the page (it read as a video playing inside the pill) —
+       they get the layered material in §11 instead. */
     add('#homeGrid .ad-card .fav-btn, #homeGrid .ad-card .ad-contact-btn', function (el) { var c = el.closest('.ad-card'); return c ? Array.prototype.slice.call(c.querySelectorAll('.ad-card-img img')) : []; });
     add('.v3d-hero .v3d-circ, .v3d-hero .gallery-dots, #page-detail .v3d-top .v3d-circ', function (el) { var d = el.closest('.v3d'); return d ? Array.prototype.slice.call(d.querySelectorAll('.v3d-hero img')) : []; });
     add('.v3s-sc .v3s-heart', function (el) { var c = el.closest('.v3s-sc'); return c ? Array.prototype.slice.call(c.querySelectorAll('img')) : []; });
     return out;
   }
-  /* how fast the page is moving: a drawn rim is a frame behind a fast scroll, so it
-     fades out with speed (the clear middle keeps up on its own) and is back as it slows */
-  var bendV = 0, bendY = 0, bendT = 0, bendFade = 1;
-  function bendSpeed() {
-    var now = performance.now(), y = window.scrollY || 0, dt = now - bendT;
-    if (dt > 0 && dt < 120) bendV = bendV * 0.5 + Math.abs(y - bendY) / dt * 1000 * 0.5; else bendV = 0;
-    bendY = y; bendT = now;
-    var f = Math.max(0, Math.min(1, 1 - (bendV - 250) / 900));
-    if (Math.abs(f - bendFade) > 0.04 || f === 0 || f === 1) {
-      bendFade = f;
-      Array.prototype.forEach.call(document.querySelectorAll('.lg-bend'), function (c) { c.style.opacity = f.toFixed(2); });
-    }
-  }
   function bendAll() {
     bendQ = false;
     if (!phone()) return;
-    /* full quality only once the page has stopped moving (a photo coming into view mid-scroll waits) */
-    var still = performance.now() - bendT > 100;
-    if (bendRich && !still) { bendRich = false; clearTimeout(bendIdle); bendIdle = setTimeout(function () { bendSoon(true); }, 120); }
-    if (bendRich) { bendV = 0; if (bendFade < 1) { bendFade = 1; Array.prototype.forEach.call(document.querySelectorAll('.lg-bend'), function (c) { c.style.opacity = '1'; }); } }
-    if (!bendRich && bendFade === 0) return;           // nothing to see: skip the work, keep the scroll smooth
     var photos = null, rich = bendRich;
     bendTargets().forEach(function (t) {
       var el = t[0];
@@ -749,10 +722,19 @@
     if (window.IntersectionObserver) bendIO = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) bendSeen.add(e.target); else bendSeen.delete(e.target); }); bendSoon(true);
     });
-    var soon = function () { bendSoon(false); };
-    window.addEventListener('scroll', function () { bendSpeed(); soon(); }, { passive: true });
-    window.addEventListener('resize', soon);
-    document.addEventListener('scroll', function (e) { if (e.target && e.target.classList && (e.target.classList.contains('ad-strip') || e.target.classList.contains('gallery-track'))) soon(); }, true);
+    window.addEventListener('resize', function () { bendSoon(true); });
+    /* swiping a card's photos: its round buttons go plain while the photos slide (a drawn
+       copy would trail the finger) and bend again when the photo settles */
+    var swipeT = 0;
+    document.addEventListener('scroll', function (e) {
+      var t = e.target; if (!t || !t.classList || !(t.classList.contains('ad-strip') || t.classList.contains('gallery-track'))) return;
+      var box = t.closest('.ad-card, .v3d') || t.parentNode;
+      Array.prototype.forEach.call(box.querySelectorAll('.lg-bend'), function (c) { c.style.opacity = '0'; });
+      clearTimeout(swipeT); swipeT = setTimeout(function () {
+        bendSoon(true);
+        setTimeout(function () { Array.prototype.forEach.call(box.querySelectorAll('.lg-bend'), function (c) { c.style.opacity = ''; }); }, 40);
+      }, 160);
+    }, true);
     document.addEventListener('load', function (e) { if (e.target && e.target.tagName === 'IMG') bendSoon(true); }, true);
     if (window.MutationObserver) ['homeGrid', 'detailPage', 'lgHome', 'v3SavedBody'].forEach(function (id) { var el = $(id); if (el) new MutationObserver(function () { bendSoon(true); }).observe(el, { childList: true }); });
     var dk = $('lgDock'); if (dk) dk.addEventListener('transitionend', function () { bendSoon(true); });
@@ -1020,13 +1002,10 @@
     var sh = document.querySelector('.lgp-shuffle'); if (sh) sh.hidden = v !== 'foryou';
   }
 
-  /* ── 10. the material, alive ──
-     a) Touch: a glass control swells a little under your finger (more for small
-        buttons, barely for bars) and a soft light blooms where you touch it,
-        then springs back when you let go — Apple's "interactive" glass.
-     b) Light: the bright rim is lit from one side; the light swings slowly as you
-        scroll (and with the phone's tilt on Android, which needs no permission),
-        so the edges glint the way real glass does when it moves. */
+  /* ── 10. touch ──
+     A glass control swells a little under your finger (more for small buttons, barely
+     for bars) and a soft light blooms where you touch it, then springs back when you
+     let go — Apple's "interactive" glass. */
   var GLASS = '.lg-pill, .lg-circ, .lg-me, .lgd-tile, .lgd-mini > button, .lgd-mini > a, .lg-ask, .lgp-chip, .hs-switch, .view-opt, ' +
     '.v3d-circ, .fav-btn, .ad-contact-btn, .v3s-heart, .v3s-chip, .v3b-chip, .v3-fchip, .chat-chip, .v3s-edit, .gallery-nav';
   var canScale = 'scale' in document.documentElement.style;
@@ -1078,35 +1057,59 @@
     window.addEventListener('scroll', function () { if (pressed) up(); }, { passive: true });
   }
 
-  var lightA = -1, tilt = 0, lightTick = false;
-  function lightHosts() { return [dock, $('lgTop'), $('lgHome'), $('detailPage'), $('resultsHeader'), $('page-saved'), $('page-msgs'), $('page-browse'), $('ovChat')]; }
-  function light() {
-    lightTick = false;
-    if (!phone()) return;
-    var a = Math.round((135 + Math.sin((window.scrollY || 0) / 480) * 26 + tilt) / 2) * 2;
-    if (a === lightA) return;
-    lightA = a;
-    lightHosts().forEach(function (h) { if (h) h.style.setProperty('--lg-a', a + 'deg'); });
+  /* ── 11. the material (v4.4.4) ──────────────────────────────────────────
+     What makes glass read as glass, built without copying the page:
+       · body   — what is behind, softly blurred and lifted (Apple's "clear" look;
+                  html.lg-tinted gives the frostier "tinted" look, like iOS 26.1's setting)
+       · rim    — a thin ring where what is behind is sharper and brighter: the edge
+                  of a thick lens gathering light
+       · bevel  — the rounded edge lit from the top-left with a softer light from the
+                  bottom-right, rendered once like a 3D program would (tools/gen-glass-bevel.py)
+                  and stretched to any size (9-slice)
+     All of it is plain CSS on the phone's compositor, so it moves exactly with the page.
+     Our own floating pieces get all three layers (they sit on a separate layer each so
+     every one sees the page behind it); the app's buttons get the bevel on top of their
+     own glass. */
+  var OWN = '#lgDock .lgd-tabs, #lgDock .lgd-mini, #lgDock .lgd-tile, #lgHome .lg-hd-b .lg-circ, #lgHome .lg-search, #lgHome .lg-parish';
+  var BEVEL = '#lgDock .lgd-lens, #lgTop .lg-circ, .v3d-circ, .ad-card .fav-btn, .ad-card .ad-contact-btn, .v3d-hero .gallery-dots, .v3d-cta, .lgp-chip, #resultsHeader .hs-switch, #resultsHeader .view-toggle, ' +
+    '.v3s-heart, .v3s-search, .v3b-search, .v3s-seg, .v3-fchip, .chat-chip, .lg-notify';
+  function glassify(el, own) {
+    if (el._lgx || !el.isConnected) return;
+    el._lgx = 1;
+    var cs = getComputedStyle(el);
+    if (cs.position === 'static') el.style.position = 'relative';
+    var r = el.getBoundingClientRect(), rad = parseFloat(cs.borderTopLeftRadius) || 0, half = Math.min(r.width, r.height) / 2;
+    var pill = !r.width || rad >= half - 1 || /%/.test(cs.borderTopLeftRadius);
+    var rr = pill ? (half || 22) : rad;
+    var add = function (cls) { var i = document.createElement('i'); i.className = cls; i.setAttribute('aria-hidden', 'true'); el.insertBefore(i, el.firstChild); return i; };
+    var e = add('lgx-e ' + (pill ? 'lgx-pill' : 'lgx-rect'));
+    e.style.setProperty('--lgx-r', Math.max(6, Math.round(rr)) + 'px');
+    if (own) { add('lgx-r'); add('lgx-b'); el.classList.add('lgx-own'); }
+    el.classList.add('lgx');
   }
-  function startLight() {
-    if (lite || reduceMotion.matches) return;
-    window.addEventListener('scroll', function () { if (!lightTick) { lightTick = true; requestAnimationFrame(light); } }, { passive: true });
-    /* tilt: only where the browser gives it without asking (not iPhone) */
-    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
-      window.addEventListener('deviceorientation', function (e) {
-        if (e.gamma == null) return;
-        tilt = Math.max(-24, Math.min(24, e.gamma)) * 0.9;
-        if (!lightTick) { lightTick = true; requestAnimationFrame(light); }
-      }, { passive: true });
+  function glassAll() {
+    if (!phone()) return;
+    Array.prototype.forEach.call(document.querySelectorAll(OWN), function (el) { glassify(el, true); });
+    Array.prototype.forEach.call(document.querySelectorAll(BEVEL), function (el) { glassify(el, false); });
+  }
+  var glassQ = false;
+  function glassSoon() { if (glassQ) return; glassQ = true; requestAnimationFrame(function () { glassQ = false; safe(glassAll); }); }
+  function startGlass() {
+    root.classList.add('lg-mat');
+    if (window.MutationObserver) {
+      ['homeGrid', 'detailPage', 'lgHome', 'v3SavedBody', 'resultsHeader', 'page-saved', 'page-msgs', 'page-browse', 'ovChat'].forEach(function (id) {
+        var el = $(id); if (el) new MutationObserver(glassSoon).observe(el, { childList: true, subtree: true });
+      });
     }
-    light();
+    window.addEventListener('resize', glassSoon);
+    glassSoon();
   }
 
   /* ── wiring: re-render whenever the app re-renders the feed ── */
   function hook(name) {
     var orig = window[name];
     if (typeof orig !== 'function' || orig._lg) return;
-    var w = function () { var r = orig.apply(this, arguments); safe(render); safe(syncControls); bendSoon(true); return r; };
+    var w = function () { var r = orig.apply(this, arguments); safe(render); safe(syncControls); glassSoon(); bendSoon(true); return r; };
     w._lg = true; window[name] = w;
   }
 
@@ -1119,7 +1122,7 @@
     safe(startBend);
     safe(startDesk);
     safe(startTouch);
-    safe(startLight);
+    safe(startGlass);
     hook('renderHome');
     safe(render);
     /* the "turn off" link sits at the very end of the feed */
@@ -1140,7 +1143,7 @@
       if (dot) new MutationObserver(syncBell).observe(dot, { attributes: true });
     }
     window.YaadLiquidGlass.render = render;
-    window.YaadLiquidGlass.state = function () { return { bend: bendOn, speed: Math.round(bendV), rim: bendFade }; };   // for tests
+    window.YaadLiquidGlass.state = function () { return { bend: bendOn, glass: document.querySelectorAll('.lgx').length }; };   // for tests
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

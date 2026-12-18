@@ -432,8 +432,8 @@ var c=navigator.connection||{},ua=navigator.userAgent||'',apple=/iPhone|iPad|iPo
 /* Safari reports 4 cores on every iPhone (it rounds down so sites can't fingerprint the phone) and hides memory, so on Apple devices those numbers say nothing — only Low Data Mode / ?perf=lite count there */
 var lite=f==='lite'||(f!=='full'&&(c.saveData||(!apple&&((navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4))));
 r.classList.add(lite?'perf-lite':'perf-full');}catch(e){}})();</script>
-<script>/* §LIQUID-GLASS switch — Liquid Glass is the default design (v4.4). ?ui=classic keeps the previous design for this browser; ?ui=glass brings Liquid Glass back. */
-(function(){var r=document.documentElement;try{var q=new URLSearchParams(location.search).get('ui');if(q==='classic')localStorage.setItem('ya_ui','classic');else if(q==='glass')localStorage.removeItem('ya_ui');if(localStorage.getItem('ya_ui')!=='classic')r.classList.add('lg-ui');}catch(e){r.classList.add('lg-ui');}})();</script>
+<script>/* §LIQUID-GLASS switch — Liquid Glass is the default design (v4.4). ?ui=classic keeps the previous design for this browser; ?ui=glass brings Liquid Glass back. ?glass=tinted|clear picks Apple's two looks (clear is the default), remembered. */
+(function(){var r=document.documentElement;try{var q=new URLSearchParams(location.search).get('ui');if(q==='classic')localStorage.setItem('ya_ui','classic');else if(q==='glass')localStorage.removeItem('ya_ui');if(localStorage.getItem('ya_ui')!=='classic')r.classList.add('lg-ui');var g=new URLSearchParams(location.search).get('glass');if(g==='tinted'||g==='clear')localStorage.setItem('ya_glass',g);if(localStorage.getItem('ya_glass')==='tinted')r.classList.add('lg-tinted');}catch(e){r.classList.add('lg-ui');}})();</script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="ad-feedback.css">
 <link rel="stylesheet" href="ad-report.css">

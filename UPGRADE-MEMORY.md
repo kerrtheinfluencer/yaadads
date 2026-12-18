@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 169 · release v4.4 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 170 · release v4.4 · package 4.4.0. The site never goes below these.
 
-29 active memories, 89 guards, 0 retired.
+30 active memories, 91 guards, 0 retired.
 
 ## Accessibility
 
@@ -80,6 +80,14 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** js/liquid-glass.js §5b: one .lgd-lens drop slides between tabs with a stretch, lifts and follows the finger when you drag along the bar (pointer capture only after 8px, so taps stay normal clicks). §10: glass controls swell with the separate scale property via the Web Animations API (never transform, so translate-positioned buttons stay put) plus a .lg-glint light at the touch point; the rim gradient angle (--lg-a) swings with scroll and Android tilt (no permission prompt on iPhone); the pick photo drifts slower than the page. §7b: feed order/Hide sold/Shuffle are one chip row.
 - **Rule:** Keep press effects on the scale property (or WAAPI), not transform. Keep --lg-a updates on a few containers, not :root, and skip them on perf-lite and Reduce Motion. Don't request DeviceOrientation permission.
 - **Guards:** 2
+
+### Liquid Glass is a material, not a copy of the page  `liquid-glass-material`
+
+- **Since:** v4.4
+- **Problem:** Drawing the photos behind the floating bars into a canvas inside them (to fake the bend on iPhone) lagged the scroll, and even when in step it looked like a video playing inside the pill rather than glass.
+- **Fix:** js/liquid-glass.js §11 + the THE MATERIAL block in liquid-glass.css: our floating pieces (tab bar, folded capsule, tiles, search, header buttons) are frames holding three layers — .lgx-b body (backdrop blur 2–5px, saturate, lift), .lgx-r rim (sharper, brighter backdrop masked to the edge) and .lgx-e lit 3D bevel baked by tools/gen-glass-bevel.py into img/lg/bevel-pill.png / bevel-rect.png and 9-sliced with border-image. App buttons get the bevel over their own glass. Canvas bend is kept only for buttons that sit on a photo and move with it (fav, Contact, ad-page circles, gallery dots) and hides while a card's photos are swiped. Apple's Clear/Tinted choice via ?glass= (html.lg-tinted).
+- **Rule:** Never draw page content inside floating glass. Don't give the frame of a layered piece its own backdrop-filter, opacity<1 at rest, filter, mask or will-change (any of these cuts its layers off from the page). Rebuild the bevels with tools/gen-glass-bevel.py.
+- **Guards:** 3
 
 ## Layout
 
@@ -227,9 +235,9 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 
 - **Since:** v4.4
 - **Problem:** On a real iPhone the glass felt delayed: the page scrolls on the phone's compositor, but the canvas-drawn bend, the JavaScript pick parallax and the animated blur in the tab-bar fold were all redrawn by the page a frame or more later, so they trailed the finger.
-- **Fix:** §8: only the rim band is drawn (feathered hole in the middle), the middle of the glass is the live page via backdrop-filter; the drawn rim fades with scroll speed and is skipped when invisible; full quality only after 100–120 ms of stillness; no tint layer under the rim so rim and middle match. Pick drift is a CSS scroll-driven animation (animation-timeline: view()). The tab bar folds with transform/opacity only (no filter: blur transition), faster springs, 4 px threshold. Tab drop moves on pointerup; press swell 110 ms.
+- **Fix:** Superseded in v4.4.4: the floating bars no longer draw any copy of the page (see liquid-glass-material). Still true: pick drift is a CSS scroll-driven animation (animation-timeline: view()); the tab bar folds with transform/opacity only (no filter: blur transition), 4 px threshold; the tab drop moves on pointerup; press swell 110 ms.
 - **Rule:** Never move or redraw anything per scroll frame from JavaScript on iPhone if CSS or the compositor can do it. Don't animate filter: blur. Keep the bend's middle as live backdrop, not canvas.
-- **Guards:** 3
+- **Guards:** 2
 
 ## Releases
 

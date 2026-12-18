@@ -33,7 +33,7 @@ const rules = [];
     i = j;
   }
 })(body);
-const ownIds = /^(#lgHome|#lgTop|#lgDock|#lgOff|#lgFilters|\.lg[dkp]?-[a-z-]+)/;
+const ownIds = /^(#lgHome|#lgTop|#lgDock|#lgOff|#lgFilters|\.lg[dkpx]?-[a-z-]+)/;
 const leaks = [];
 rules.forEach(sel => sel.split(',').map(x => x.trim()).forEach(x => {
   if (x === 'html.lg-ui') return;
@@ -146,9 +146,6 @@ ok(/touch-action: none/.test(css), 'the tab bar keeps the drag (the page does no
 ok(/function press\(el, ev\)/.test(js) && /\.lg-glint \{/.test(css) && /mix-blend-mode: plus-lighter/.test(css), 'glass swells and lights up under the finger');
 ok(/canScale && el\.animate/.test(js) && !/el\.style\.transform\s*=/.test((js.match(/function press[\s\S]*?\n  \}/) || [''])[0]), 'the swell uses the separate scale property, so buttons that are moved with transform stay put');
 ok(/reduceMotion\.matches\) return;/.test(js), 'no swelling or sliding with Reduce Motion on');
-ok(/linear-gradient\(var\(--lg-a, 135deg\)/.test(css) && /function startLight/.test(js), 'the rim is lit from one side and the light swings as you scroll');
-ok(/requestPermission !== 'function'/.test(js), 'tilt only where the browser allows it without a permission prompt (never asks on iPhone)');
-ok(/if \(lite \|\| reduceMotion\.matches\) return;/.test(js), 'the moving light is off on lite phones and with Reduce Motion');
 ok(/function phoneControls/.test(js) && /#fyBar, html\.lg-ui body #resultsHeader \.rb-select/.test(css), 'feed controls are one row of chips (no select + second For You bar)');
 ok(/\.ad-card-img:has\(\.trending-badge\) \.fresh-badge/.test(css) && /\.photo-count-badge, html\.lg-ui body #homeGrid \.ad-card \.ad-price \.neg-pill/.test(css), 'feed cards show one badge at most');
 ok(/clamp\(330px, calc\(100svh - 470px\), 420px\)/.test(css), 'the pick ends above the gas/Ask tiles on a normal phone');
@@ -169,15 +166,27 @@ ok(tier(iphoneNav) === 'full', 'an iPhone (Safari says 4 cores, no memory figure
 ok(tier({ userAgent: 'Mozilla/5.0 (Linux; Android 12; SM-A125F) Chrome/120 Mobile', hardwareConcurrency: 4, deviceMemory: 2 }) === 'lite', 'a budget Android (4 cores, 2 GB) still gets the light version');
 ok(tier({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131 Mobile', hardwareConcurrency: 8, deviceMemory: 8 }) === 'full', 'a strong Android gets the full version');
 ok(tier(Object.assign({ connection: { saveData: true } }, iphoneNav)) === 'lite' && tier(iphoneNav, '?perf=lite') === 'lite', 'Low Data Mode or ?perf=lite still switch an iPhone to the light version');
-ok(/#lgDock:not\(\.merged\) \.lgd-tabs, #lgDock\.merged \.lgd-mini/.test(js), 'the bend only draws glass you can see (not the hidden bar or capsule)');
 ok(/if \(x >= b0 && x < W - b0\)/.test(js), 'only the rim band is bent strip by strip; the middle is one copy (cheap enough to run while scrolling)');
 
 console.log('\n§LIQUID-GLASS — keeps up with the finger (v4.4.3)');
-ok(/hole\(out\)/.test(js) && /ctx\.clearRect\(b0 \+ 1, b0 \+ 1/.test(js) && /destination-out/.test(js), 'only the rim is drawn; the middle of the glass is the live page, so it never lags the scroll');
-ok(/function bendSpeed/.test(js) && /1 - \(bendV - 250\) \/ 900/.test(js) && /bendFade === 0\) return;/.test(js), 'the drawn rim fades while the page moves fast and is skipped entirely (no wasted work)');
 ok(/animation-timeline: view\(\)/.test(css) && !/--lg-par/.test(js), 'pick drift runs as a scroll-driven animation, not from JavaScript');
 ok(!/#lgDock\.merged[^{]*\{[^}]*filter: blur/.test(css) && !/filter \.4s ease/.test(css), 'tab bar folds with transform and opacity only (no animated blur, which repaints every frame)');
 ok(/Math\.abs\(d\) < 4\) return;/.test(js), 'the tab bar answers smaller scroll moves');
+
+console.log('\n§LIQUID-GLASS — the material, no copies of the page (v4.4.4)');
+const tgt = (js.match(/function bendTargets\(\) \{[\s\S]*?\n  \}/) || [''])[0];
+ok(tgt && !/'page'\)/.test(tgt) && !/#lgDock/.test(tgt) && !/#lgTop/.test(tgt), 'floating bars never draw a copy of the page inside the glass (it read as a video in the pill)');
+ok(/\.ad-card \.fav-btn/.test(tgt), 'buttons that sit on a photo and move with it still bend that photo (true refraction, no lag)');
+ok(!/window\.addEventListener\('scroll', function \(\) \{ bendSpeed/.test(js) && !/function bendSpeed/.test(js), 'nothing is redrawn while the page scrolls');
+ok(/ad-strip[\s\S]{0,200}gallery-track[\s\S]{0,400}style\.opacity = '0'/.test(js), 'swiping a card\'s photos: its buttons go plain until the photo settles, then bend again');
+['bevel-pill', 'bevel-rect'].forEach(n => ok(fs.existsSync(path.join(root, 'img/lg/' + n + '.png')), 'lit bevel image img/lg/' + n + '.png'));
+ok(/border-image: url\(\/img\/lg\/bevel-pill\.png\) 93 fill \/ var\(--lgx-r, 22px\) stretch/.test(css) && /border-image-slice: 72 fill/.test(css), 'the bevel is 9-sliced: corners keep their shape at any pill or tile size');
+ok(/\.lgx-r \{[^}]*mask-composite: add/.test(css) && /\.lgx-b \{[^}]*var\(--lgx-body\)/.test(css), 'body and bright rim are separate layers over the page');
+ok(/\.lgx-own \{[^}]*backdrop-filter: none !important; will-change: auto !important/.test(css), 'the frame of our own pieces has no glass of its own (so its layers can see the page behind)');
+ok(!/\.lgd-tiles \{[^}]*will-change/.test(css) && !/\.lgd-tabs \{[^}]*will-change/.test(css), 'no will-change on glass containers (it would cut the layers off from the page)');
+ok(/html\.lg-ui\.lg-tinted \{/.test(css) && /\?glass=tinted\|clear/.test(html) && /ya_glass/.test(html), 'Apple\'s two looks: Clear (default) and Tinted, chosen with ?glass= and remembered');
+ok(/\.lg-bend \{[^}]*z-index: -2/.test(css) && /\.lgx-e \{[^}]*z-index: -1/.test(css), 'the bevel sits above a bent photo, below the label');
+ok(fs.existsSync(path.join(root, 'tools/gen-glass-bevel.py')), 'the bevel images can be rebuilt (tools/gen-glass-bevel.py)');
 
 console.log('\n§LIQUID-GLASS — wiring');
 const iL = html.indexOf('src="js/liquid-glass.js"'), iB = html.indexOf('src="js/boot.js"'), iD = html.indexOf('src="js/dock.js"');
