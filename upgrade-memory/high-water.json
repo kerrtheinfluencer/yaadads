@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "build": 170,
+  "build": 171,
   "release": "v4.4",
   "package": "4.4.0",
   "ledgerIds": [
@@ -27,6 +27,7 @@
     "no-transition-all-small-controls",
     "notification-popup-to-bell",
     "one-footer-on-phone",
+    "recent-strip-and-dock-overlap",
     "reduced-motion-respected",
     "saved-search-push-alerts",
     "scam-radar-in-chat",

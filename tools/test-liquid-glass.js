@@ -188,6 +188,13 @@ ok(/html\.lg-ui\.lg-tinted \{/.test(css) && /\?glass=tinted\|clear/.test(html) &
 ok(/\.lg-bend \{[^}]*z-index: -2/.test(css) && /\.lgx-e \{[^}]*z-index: -1/.test(css), 'the bevel sits above a bent photo, below the label');
 ok(fs.existsSync(path.join(root, 'tools/gen-glass-bevel.py')), 'the bevel images can be rebuilt (tools/gen-glass-bevel.py)');
 
+console.log('\n§LIQUID-GLASS — nothing overlaps (v4.4.5)');
+ok(/flex: 0 0 150px !important; width: 150px; min-width: 0 !important/.test(css), 'recently viewed cards keep their width (a long title no longer stretches a card and its photo)');
+ok(/host\.insertBefore\(rs, fh\)/.test(js), 'recently viewed sits with the home shelf, above "Everything new" — not between the order chips and the feed');
+ok(/function setDeep/.test(js) && /#lgDock\.deep \.lgd-tiles \{[^}]*opacity: 0/.test(css), 'down in the feed only the tab bar comes back (the gas/Ask tiles stay at the top of home)');
+ok(/--lgx-body: blur\(2px\) saturate\(140%\)/.test(css), 'glass lifts colour gently (no neon smears over bright photos)');
+ok(/\.recent-card-title/.test((js.match(/function tidyTitles[\s\S]*?\n  \}/) || [''])[0]), 'WhatsApp ** marks are taken out of recently viewed titles too');
+
 console.log('\n§LIQUID-GLASS — wiring');
 const iL = html.indexOf('src="js/liquid-glass.js"'), iB = html.indexOf('src="js/boot.js"'), iD = html.indexOf('src="js/dock.js"');
 ok(iL > iD && iL < iB, 'loads after dock.js and before boot.js (so the renderHome hook is in place)');

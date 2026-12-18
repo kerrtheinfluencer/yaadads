@@ -804,6 +804,28 @@
           "text": "add('#lgDock:not(.merged)"
         }
       ]
+    },
+    {
+      "id": "recent-strip-and-dock-overlap",
+      "status": "active",
+      "since": "v4.4",
+      "area": "Design",
+      "title": "Recently viewed cards keep their width; tiles only at the top of home",
+      "problem": "On a real iPhone: making .recent-card overflow:visible (to drop its glass box) let a long title set the card's minimum width, so cards grew wide and their 4:3 photos huge; the strip also sat between the order chips and the feed. The gas/Ask tiles came back on every scroll-up deep in the feed and, with Safari's own floating bar, covered a big part of the screen. Glass saturate(170%) turned bright photos into neon smears.",
+      "fix": "Phone CSS: .recent-card flex 0 0 150px, min-width 0, photo 150×112, title ellipsis, scroll-padding on the row; render() moves #recentStrip into #lgHome before the feed heading (kept by reference across re-renders). §5 setDeep(): past the feed heading the dock drops its tiles (#lgDock.deep). Glass saturate 140%, rim 135%. Stronger #lgTop scroll-edge fade.",
+      "rule": "A flex card with overflow:visible needs min-width:0 or its content sets its width. Keep the tiles to the top of home.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "liquid-glass.css",
+          "text": "min-width: 0 !important; max-width: 150px"
+        },
+        {
+          "type": "contains",
+          "file": "js/liquid-glass.js",
+          "text": "function setDeep"
+        }
+      ]
     }
   ]
 }

@@ -22,6 +22,7 @@ Yaad Adz has a new design. The home screen opens with a pick of the day, the new
 - New glass on phones: a lit, rounded 3D edge and a bright rim where the edge catches the light, built into the page so it moves exactly with your finger — no more picture-in-a-pill
 - Two looks, like iOS 26.1: Clear (default) or Tinted — open yaadadz.com/?glass=tinted to try the frostier one (?glass=clear to go back)
 - Smoother: the tab bar folds faster, and the tab drop moves the moment you tap
+- Tidier: the gas and Ask tiles stay at the top of home, Recently viewed sits above the feed with even-sized photos, and the top bar fades the page more under the title
 - Fixed: iPhones were getting the simple frosted version — they now get the full glass, clear in the middle and bending what is behind it at the edges like Safari\u2019s own bar
 - Prefer the old look? Open yaadadz.com/?ui=classic (or use the link at the end of the feed)
 

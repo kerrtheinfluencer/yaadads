@@ -151,6 +151,7 @@
     return h;
   }
 
+  var recentEl = null;
   function render() {
     var host = $('lgHome');
     var page = $('page-home');
@@ -236,6 +237,8 @@
 
     }
     host.innerHTML = h;
+    var rs = recentEl || $('recentStrip');
+    if (rs) { recentEl = rs; var fh = host.querySelector('.lg-feed-h'); if (fh) host.insertBefore(rs, fh); }
     host.classList.toggle('lg-desk', !phone());
     host.classList.toggle('lg-filtered', filtered());
     host.classList.toggle('lg-searching', !!q);
@@ -486,7 +489,17 @@
     if (!dock) return;
     var act = document.querySelector('.page.active');
     dock.classList.toggle('tiles-on', !!act && act.id === 'page-home');
+    deep = false; dock.classList.remove('deep'); setDeep(window.scrollY || 0);
     setMerged(false); lastY = window.scrollY || 0;
+  }
+  /* the gas / Ask tiles belong to the top of home: once you are down in the feed,
+     scrolling back up brings only the tab bar back, so less of the screen is covered */
+  var deep = false;
+  function setDeep(y) {
+    if (!dock) return;
+    var fh = document.querySelector('#lgHome .lg-feed-h'), lim = fh ? fh.getBoundingClientRect().top + y - 260 : 520;
+    var on = y > Math.max(200, lim);
+    if (on !== deep) { deep = on; dock.classList.toggle('deep', on); }
   }
   function setMerged(on) {
     if (!dock || on === merged) return;
@@ -501,6 +514,7 @@
       if (Math.abs(d) < 4) return;
       lastY = y;
       setMerged(y < 60 ? false : d > 0);
+      setDeep(y);
     });
   }
   /* the tile's little line: 87 octane over the last weeks (same file the gas banner reads) */
@@ -564,7 +578,7 @@
   }
   /* sellers sometimes paste titles with **bold** markers from WhatsApp: show them clean */
   function tidyTitles() {
-    Array.prototype.forEach.call(document.querySelectorAll('.detail-title, .detail-desc, .v3d-desc, #homeGrid .ad-title, .v3s-title, .chat-adbar-t, .inbox-ad'), function (el) {
+    Array.prototype.forEach.call(document.querySelectorAll('.detail-title, .detail-desc, .v3d-desc, #homeGrid .ad-title, .v3s-title, .chat-adbar-t, .inbox-ad, .recent-card-title, .sim-card div'), function (el) {
       if (el.textContent.indexOf('**') < 0 && el.textContent.indexOf('__') < 0) return;
       var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
       while ((n = w.nextNode())) if (/\*\*|__/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/\*\*|__/g, '');
@@ -574,7 +588,7 @@
     if (!window.MutationObserver) return;
     var watch = function (id, fn, sub) { var el = $(id); if (el) { new MutationObserver(function () { safe(fn); }).observe(el, { childList: true, subtree: !!sub }); safe(fn); } };
     watch('v3bGrid', decorateBrowse); watch('v3bFeature', decorateBrowse);
-    watch('inboxList', decorateInbox); watch('inboxList', tidyTitles);
+    watch('inboxList', decorateInbox); watch('inboxList', tidyTitles); watch('recentStripRow', tidyTitles);
     watch('resultsHeader', phoneControls);
     watch('chatInner', decorateChat, true);
     watch('detailPage', tidyTitles); watch('homeGrid', tidyTitles); watch('v3SavedBody', tidyTitles);

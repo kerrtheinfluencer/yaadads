@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 170 · release v4.4 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 171 · release v4.4 · package 4.4.0. The site never goes below these.
 
-30 active memories, 91 guards, 0 retired.
+31 active memories, 93 guards, 0 retired.
 
 ## Accessibility
 
@@ -88,6 +88,14 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** js/liquid-glass.js §11 + the THE MATERIAL block in liquid-glass.css: our floating pieces (tab bar, folded capsule, tiles, search, header buttons) are frames holding three layers — .lgx-b body (backdrop blur 2–5px, saturate, lift), .lgx-r rim (sharper, brighter backdrop masked to the edge) and .lgx-e lit 3D bevel baked by tools/gen-glass-bevel.py into img/lg/bevel-pill.png / bevel-rect.png and 9-sliced with border-image. App buttons get the bevel over their own glass. Canvas bend is kept only for buttons that sit on a photo and move with it (fav, Contact, ad-page circles, gallery dots) and hides while a card's photos are swiped. Apple's Clear/Tinted choice via ?glass= (html.lg-tinted).
 - **Rule:** Never draw page content inside floating glass. Don't give the frame of a layered piece its own backdrop-filter, opacity<1 at rest, filter, mask or will-change (any of these cuts its layers off from the page). Rebuild the bevels with tools/gen-glass-bevel.py.
 - **Guards:** 3
+
+### Recently viewed cards keep their width; tiles only at the top of home  `recent-strip-and-dock-overlap`
+
+- **Since:** v4.4
+- **Problem:** On a real iPhone: making .recent-card overflow:visible (to drop its glass box) let a long title set the card's minimum width, so cards grew wide and their 4:3 photos huge; the strip also sat between the order chips and the feed. The gas/Ask tiles came back on every scroll-up deep in the feed and, with Safari's own floating bar, covered a big part of the screen. Glass saturate(170%) turned bright photos into neon smears.
+- **Fix:** Phone CSS: .recent-card flex 0 0 150px, min-width 0, photo 150×112, title ellipsis, scroll-padding on the row; render() moves #recentStrip into #lgHome before the feed heading (kept by reference across re-renders). §5 setDeep(): past the feed heading the dock drops its tiles (#lgDock.deep). Glass saturate 140%, rim 135%. Stronger #lgTop scroll-edge fade.
+- **Rule:** A flex card with overflow:visible needs min-width:0 or its content sets its width. Keep the tiles to the top of home.
+- **Guards:** 2
 
 ## Layout
 
