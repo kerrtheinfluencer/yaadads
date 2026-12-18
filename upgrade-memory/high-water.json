@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "build": 168,
+  "build": 169,
   "release": "v4.4",
   "package": "4.4.0",
   "ledgerIds": [
@@ -13,6 +13,7 @@
     "chat-xss-escaped",
     "dock-active-pill-fits",
     "dock-columns-animate",
+    "glass-keeps-up-with-scroll",
     "home-tab-scrolls-top",
     "iphone-not-budget-tier",
     "keyboard-hides-nav",

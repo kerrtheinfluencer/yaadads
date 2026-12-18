@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 168 · release v4.4 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 169 · release v4.4 · package 4.4.0. The site never goes below these.
 
-28 active memories, 86 guards, 0 retired.
+29 active memories, 89 guards, 0 retired.
 
 ## Accessibility
 
@@ -222,6 +222,14 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** On Apple devices (iPhone/iPad/iPod/Macintosh UA without deviceMemory) only Low Data Mode (connection.saveData) or ?perf=lite make the tier lite. Android keeps the core/memory test. Bend v2 (§8): clear glass, rim squeezes in what is just outside the edge (like iOS 26 Safari's bar), only visible glass is drawn, middle copied in one call.
 - **Rule:** Never use navigator.hardwareConcurrency or deviceMemory to judge an Apple device. tools/test-liquid-glass.js runs the tier script with an iPhone navigator and expects perf-full.
 - **Guards:** 1
+
+### Glass must not lag the scroll on iPhone  `glass-keeps-up-with-scroll`
+
+- **Since:** v4.4
+- **Problem:** On a real iPhone the glass felt delayed: the page scrolls on the phone's compositor, but the canvas-drawn bend, the JavaScript pick parallax and the animated blur in the tab-bar fold were all redrawn by the page a frame or more later, so they trailed the finger.
+- **Fix:** §8: only the rim band is drawn (feathered hole in the middle), the middle of the glass is the live page via backdrop-filter; the drawn rim fades with scroll speed and is skipped when invisible; full quality only after 100–120 ms of stillness; no tint layer under the rim so rim and middle match. Pick drift is a CSS scroll-driven animation (animation-timeline: view()). The tab bar folds with transform/opacity only (no filter: blur transition), faster springs, 4 px threshold. Tab drop moves on pointerup; press swell 110 ms.
+- **Rule:** Never move or redraw anything per scroll frame from JavaScript on iPhone if CSS or the compositor can do it. Don't animate filter: blur. Keep the bend's middle as live backdrop, not canvas.
+- **Guards:** 3
 
 ## Releases
 

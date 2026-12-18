@@ -755,6 +755,33 @@
           "text": "!('deviceMemory' in navigator)"
         }
       ]
+    },
+    {
+      "id": "glass-keeps-up-with-scroll",
+      "status": "active",
+      "since": "v4.4",
+      "area": "Performance",
+      "title": "Glass must not lag the scroll on iPhone",
+      "problem": "On a real iPhone the glass felt delayed: the page scrolls on the phone's compositor, but the canvas-drawn bend, the JavaScript pick parallax and the animated blur in the tab-bar fold were all redrawn by the page a frame or more later, so they trailed the finger.",
+      "fix": "§8: only the rim band is drawn (feathered hole in the middle), the middle of the glass is the live page via backdrop-filter; the drawn rim fades with scroll speed and is skipped when invisible; full quality only after 100–120 ms of stillness; no tint layer under the rim so rim and middle match. Pick drift is a CSS scroll-driven animation (animation-timeline: view()). The tab bar folds with transform/opacity only (no filter: blur transition), faster springs, 4 px threshold. Tab drop moves on pointerup; press swell 110 ms.",
+      "rule": "Never move or redraw anything per scroll frame from JavaScript on iPhone if CSS or the compositor can do it. Don't animate filter: blur. Keep the bend's middle as live backdrop, not canvas.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/liquid-glass.js",
+          "text": "function bendSpeed"
+        },
+        {
+          "type": "contains",
+          "file": "liquid-glass.css",
+          "text": "animation-timeline: view()"
+        },
+        {
+          "type": "absent",
+          "file": "js/liquid-glass.js",
+          "text": "--lg-par"
+        }
+      ]
     }
   ]
 }

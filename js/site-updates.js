@@ -537,6 +537,7 @@ var SITE_UPDATES = {
         'New on phones: the glass reacts — buttons swell and light up under your finger, and the edges catch the light as you scroll',
         'New on phones: a drop of glass slides to the tab you pick; press and drag along the tab bar to move it',
         'Cleaner feed: order, Hide sold and Shuffle in one row, and one badge per listing',
+        'Smoother: the glass keeps up with your finger while you scroll, the tab bar folds faster, and the tab drop moves the moment you tap',
         'Fixed: iPhones were getting the simple frosted version — they now get the full glass, clear in the middle and bending what is behind it at the edges like Safari\u2019s own bar',
         'Prefer the old look? Open yaadadz.com/?ui=classic (or use the link at the end of the feed)',
       ],

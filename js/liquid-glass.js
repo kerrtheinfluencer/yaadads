@@ -412,7 +412,7 @@
         { transform: 'translateX(' + mid + 'px) scale(' + stretch.toFixed(3) + ', .9)', offset: 0.42 },
         { transform: to + ' scale(.95, 1.05)', offset: 0.74 },
         { transform: to }
-      ], { duration: 560, easing: 'cubic-bezier(.3,.7,.3,1)' });
+      ], { duration: 420, easing: 'cubic-bezier(.25,.8,.3,1)' });
     }
     e.lens.style.transform = to; lensX = x; lensI = i;
   }
@@ -448,7 +448,10 @@
       if (!lensDrag || ev.pointerId !== lensDrag.id) return;
       var moved = lensDrag.moved; lensDrag = null;
       var el = lensEls(); el.lens.classList.remove('lift');
-      if (!moved) return;                                    // a plain tap: the button's own click handles it
+      if (!moved) {                                          // a plain tap: the button's own click opens the page;
+        if (!cancel) { var ti = lensIndexAt(ev.clientX); if (ti >= 0) moveLens(ti, true); }   // the drop sets off right away
+        return;
+      }
       var i = cancel ? lensI : lensIndexAt(ev.clientX);
       if (!cancel && i >= 0 && TABS[i] && $(TABS[i].id)) { $(TABS[i].id).click(); setTimeout(syncDock, 30); }
       moveLens(i >= 0 ? i : lensI, true);
@@ -493,7 +496,7 @@
     requestAnimationFrame(function () {
       dockTick = false;
       var y = window.scrollY || 0, d = y - lastY;
-      if (Math.abs(d) < 6) return;
+      if (Math.abs(d) < 4) return;
       lastY = y;
       setMerged(y < 60 ? false : d > 0);
     });
@@ -637,7 +640,7 @@
     if (B.tmp.width !== SW || B.tmp.height !== H) { B.tmp.width = SW; B.tmp.height = H; }
     if (B.mask.width !== W || B.mask.height !== H) { B.mask.width = W; B.mask.height = H; }
     /* the squeeze reaches half-way in, and pulls from up to M outside the rim */
-    var band = Math.min(W, H) * 0.5;
+    var band = Math.min(W, H) * 0.32;
     var shift = function (d, a) { return d >= band ? 0 : a * Math.pow(1 - d / band, 2.2); };   // only ever adds to the slope: squeezes, never folds
     var pass = function (dst, a) {
       /* rows: vertical squeeze, keeping the side margins for the next step */
@@ -657,7 +660,19 @@
         o.drawImage(B.tmp, xx, 0, 1, H, x, 0, 1, H);
       }
     };
-    if (!rich) { pass(B.c, M); return; }
+    /* the middle is left empty: there the glass shows the page behind it directly,
+       which the phone moves in step with your finger. Only the rim is drawn here. */
+    /* a soft-edged hole: the drawn rim fades into the live middle, no seam */
+    var hole = function (ctx) {
+      var w = W - 2 * b0, h = H - 2 * b0; if (w < 4 || h < 4) return;
+      var F = Math.min(10 * S, b0 * 0.7), n = 6;
+      ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 0.5; ctx.fillStyle = '#000';
+      for (var k = 0; k < n; k++) { var e = F * (1 - k / (n - 1)); ctx.fillRect(b0 - e, b0 - e, w + 2 * e, h + 2 * e); }
+      ctx.restore();
+      ctx.clearRect(b0 + 1, b0 + 1, w - 2, h - 2);
+    };
+    var b0 = Math.ceil(band);
+    if (!rich) { pass(B.c, M); hole(out); return; }
     var cols = ['#f00', '#0f0', '#00f'], ks = [0.95, 1, 1.06], mk = B.mask.getContext('2d');
     B.ch.forEach(function (cv, i) {
       pass(cv, M * ks[i]);
@@ -670,6 +685,7 @@
     out.globalCompositeOperation = 'lighter';
     B.ch.forEach(function (cv) { out.drawImage(cv, 0, 0); });
     out.globalCompositeOperation = 'source-over';
+    hole(out);
   }
   function visiblePhotos() {
     var act = document.querySelector('.page.active'), vh = window.innerHeight;
@@ -688,9 +704,27 @@
     add('.v3s-sc .v3s-heart', function (el) { var c = el.closest('.v3s-sc'); return c ? Array.prototype.slice.call(c.querySelectorAll('img')) : []; });
     return out;
   }
+  /* how fast the page is moving: a drawn rim is a frame behind a fast scroll, so it
+     fades out with speed (the clear middle keeps up on its own) and is back as it slows */
+  var bendV = 0, bendY = 0, bendT = 0, bendFade = 1;
+  function bendSpeed() {
+    var now = performance.now(), y = window.scrollY || 0, dt = now - bendT;
+    if (dt > 0 && dt < 120) bendV = bendV * 0.5 + Math.abs(y - bendY) / dt * 1000 * 0.5; else bendV = 0;
+    bendY = y; bendT = now;
+    var f = Math.max(0, Math.min(1, 1 - (bendV - 250) / 900));
+    if (Math.abs(f - bendFade) > 0.04 || f === 0 || f === 1) {
+      bendFade = f;
+      Array.prototype.forEach.call(document.querySelectorAll('.lg-bend'), function (c) { c.style.opacity = f.toFixed(2); });
+    }
+  }
   function bendAll() {
     bendQ = false;
     if (!phone()) return;
+    /* full quality only once the page has stopped moving (a photo coming into view mid-scroll waits) */
+    var still = performance.now() - bendT > 100;
+    if (bendRich && !still) { bendRich = false; clearTimeout(bendIdle); bendIdle = setTimeout(function () { bendSoon(true); }, 120); }
+    if (bendRich) { bendV = 0; if (bendFade < 1) { bendFade = 1; Array.prototype.forEach.call(document.querySelectorAll('.lg-bend'), function (c) { c.style.opacity = '1'; }); } }
+    if (!bendRich && bendFade === 0) return;           // nothing to see: skip the work, keep the scroll smooth
     var photos = null, rich = bendRich;
     bendTargets().forEach(function (t) {
       var el = t[0];
@@ -705,7 +739,7 @@
   function bendSoon(rich) {
     if (!bendOn) return;
     bendRich = !!rich;
-    if (!rich) { clearTimeout(bendIdle); bendIdle = setTimeout(function () { bendSoon(true); }, 180); }
+    if (!rich) { clearTimeout(bendIdle); bendIdle = setTimeout(function () { bendSoon(true); }, 120); }
     if (bendQ) return; bendQ = true; requestAnimationFrame(bendAll);
   }
   function startBend() {
@@ -716,7 +750,7 @@
       es.forEach(function (e) { if (e.isIntersecting) bendSeen.add(e.target); else bendSeen.delete(e.target); }); bendSoon(true);
     });
     var soon = function () { bendSoon(false); };
-    window.addEventListener('scroll', soon, { passive: true });
+    window.addEventListener('scroll', function () { bendSpeed(); soon(); }, { passive: true });
     window.addEventListener('resize', soon);
     document.addEventListener('scroll', function (e) { if (e.target && e.target.classList && (e.target.classList.contains('ad-strip') || e.target.classList.contains('gallery-track'))) soon(); }, true);
     document.addEventListener('load', function (e) { if (e.target && e.target.tagName === 'IMG') bendSoon(true); }, true);
@@ -1002,7 +1036,7 @@
     var big = Math.max(r.width, r.height), s = 1 + Math.max(0.015, Math.min(0.09, 7 / big));
     if (canScale && el.animate) {
       if (el._lgAnim) el._lgAnim.cancel();
-      el._lgAnim = el.animate([{ scale: '1' }, { scale: String(s) }], { duration: 180, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+      el._lgAnim = el.animate([{ scale: '1' }, { scale: String(s) }], { duration: 110, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
       el._lgS = s;
     }
     if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
@@ -1020,7 +1054,7 @@
     if (el._lgAnim) {
       var s = el._lgS || 1.04; el._lgAnim.cancel(); el._lgAnim = null;
       if (canScale && !reduceMotion.matches) el.animate([{ scale: String(s) }, { scale: String(1 - (s - 1) * 0.45), offset: 0.42 }, { scale: String(1 + (s - 1) * 0.18), offset: 0.72 }, { scale: '1' }],
-        { duration: 520, easing: 'cubic-bezier(.3,.7,.3,1)' });
+        { duration: 420, easing: 'cubic-bezier(.3,.7,.3,1)' });
     }
     var g = el.querySelector(':scope > .lg-glint');
     if (g) { g.classList.remove('on'); setTimeout(function () { if (g.parentNode && !g.classList.contains('on')) g.parentNode.removeChild(g); }, 420); }
@@ -1049,9 +1083,6 @@
   function light() {
     lightTick = false;
     if (!phone()) return;
-    /* the pick's photo drifts slower than the page while it is on screen */
-    var pk = document.querySelector('#lgHome .lg-pick');
-    if (pk) { var r = pk.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) pk.style.setProperty('--lg-par', Math.round(Math.max(-18, Math.min(18, -r.top * 0.08 + 6))) + 'px'); }
     var a = Math.round((135 + Math.sin((window.scrollY || 0) / 480) * 26 + tilt) / 2) * 2;
     if (a === lightA) return;
     lightA = a;
@@ -1109,6 +1140,7 @@
       if (dot) new MutationObserver(syncBell).observe(dot, { attributes: true });
     }
     window.YaadLiquidGlass.render = render;
+    window.YaadLiquidGlass.state = function () { return { bend: bendOn, speed: Math.round(bendV), rim: bendFade }; };   // for tests
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
