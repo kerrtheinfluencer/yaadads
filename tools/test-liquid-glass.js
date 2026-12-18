@@ -32,7 +32,7 @@ const rules = [];
     i = j;
   }
 })(body);
-const ownIds = /^(#lgHome|#lgTop|#lgDock|#lgOff|#lgFilters|\.lg[dk]?-[a-z-]+)/;
+const ownIds = /^(#lgHome|#lgTop|#lgDock|#lgOff|#lgFilters|\.lg[dkp]?-[a-z-]+)/;
 const leaks = [];
 rules.forEach(sel => sel.split(',').map(x => x.trim()).forEach(x => {
   if (x === 'html.lg-ui') return;
@@ -136,6 +136,22 @@ ok(!/\.lgk-card \{[^}]*backdrop-filter/.test(deskCss) && !/\.lgk-pick \{[^}]*bac
 ok(/repeat\(4, minmax\(0, 1fr\)\)/.test(deskCss) && /repeat\(3, minmax\(0, 1fr\)\)/.test(css) && /repeat\(2, minmax\(0, 1fr\)\)/.test(css), 'feed is 4 across, then 3, then 2 as the window narrows');
 ok(/ensureAsk/.test(js) && /observe\(nav, \{ childList: true, subtree: true \}\)/.test(js), 'Ask comes back after the app redraws the header (sign in / out)');
 ok(/c\.id !== 'all'/.test(js), 'every category gets a ring on computers');
+
+console.log('\n§LIQUID-GLASS — the glass reacts (v4.4.1, phones)');
+ok(/class="lgd-lens"/.test(js) && /function moveLens/.test(js) && /\.lgd-lens\.lift/.test(css), 'a glass drop marks the open tab, slides between tabs and lifts while you drag');
+ok(/setPointerCapture/.test(js) && /if \(!moved\) return;/.test(js), 'dragging along the bar picks a tab; a plain tap is left to the button');
+ok(/touch-action: none/.test(css), 'the tab bar keeps the drag (the page does not scroll from it)');
+ok(/function press\(el, ev\)/.test(js) && /\.lg-glint \{/.test(css) && /mix-blend-mode: plus-lighter/.test(css), 'glass swells and lights up under the finger');
+ok(/canScale && el\.animate/.test(js) && !/el\.style\.transform\s*=/.test((js.match(/function press[\s\S]*?\n  \}/) || [''])[0]), 'the swell uses the separate scale property, so buttons that are moved with transform stay put');
+ok(/reduceMotion\.matches\) return;/.test(js), 'no swelling or sliding with Reduce Motion on');
+ok(/linear-gradient\(var\(--lg-a, 135deg\)/.test(css) && /function startLight/.test(js), 'the rim is lit from one side and the light swings as you scroll');
+ok(/requestPermission !== 'function'/.test(js), 'tilt only where the browser allows it without a permission prompt (never asks on iPhone)');
+ok(/if \(lite \|\| reduceMotion\.matches\) return;/.test(js), 'the moving light is off on lite phones and with Reduce Motion');
+ok(/function phoneControls/.test(js) && /#fyBar, html\.lg-ui body #resultsHeader \.rb-select/.test(css), 'feed controls are one row of chips (no select + second For You bar)');
+ok(/\.ad-card-img:has\(\.trending-badge\) \.fresh-badge/.test(css) && /\.photo-count-badge, html\.lg-ui body #homeGrid \.ad-card \.ad-price \.neg-pill/.test(css), 'feed cards show one badge at most');
+ok(/clamp\(330px, calc\(100svh - 470px\), 420px\)/.test(css), 'the pick ends above the gas/Ask tiles on a normal phone');
+
+ok(/#lgDock:not\(\.merged\) \.lgd-mini \{ pointer-events: none; \}/.test(css), 'the hidden folded capsule never catches taps meant for Saved / Chats / Me');
 
 console.log('\n§LIQUID-GLASS — wiring');
 const iL = html.indexOf('src="js/liquid-glass.js"'), iB = html.indexOf('src="js/boot.js"'), iD = html.indexOf('src="js/dock.js"');

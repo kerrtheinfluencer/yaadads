@@ -12,6 +12,8 @@
      6. on iPhone, bends the photos under the floating glass (see §8)
      7. on computers, its own layout (see §9): glass header, pick + gas + Ask, photo grid,
         and an ad page with the contact panel beside the photos
+     8. the glass reacts: it swells and lights up under your finger, its rim glints as
+        you scroll, and a drop of glass slides between tabs (see §5b and §10)
      5. replaces the tab bar with "Tiles on home": gas + Ask tiles over the tabs on
         Home; scrolling down folds it all into one small capsule beside the +
    It only calls the app's existing functions (catFilter, openDetail, goPage,
@@ -356,7 +358,7 @@
         '<button type="button" class="lg-round lgd-tile" data-lg="ask" aria-label="Ask Yaad Brain"><span class="lgd-k gold">' + SPARKD + 'Ask Yaad Brain</span>' +
           '<span class="lgd-q">' + ASKS[new Date().getDate() % ASKS.length] + '</span></button>' +
       '</div>' +
-      '<div class="lg-pill lgd-tabs" role="navigation" aria-label="Main">' + tabs + '</div>' +
+      '<div class="lg-pill lgd-tabs" role="navigation" aria-label="Main"><span class="lgd-lens" aria-hidden="true"></span>' + tabs + '</div>' +
       '<div class="lg-pill lgd-mini">' +
         '<button type="button" class="lgd-cur" data-lg="expand" aria-label="Show all tabs" id="lgdCur">' + svg(TABS[0].d, 19) + '</button>' +
         '<a class="lgd-mgas" href="/gas-prices.html#prices" aria-label="Gas prices today">' + svg(GASD, 15, 2.2) + '<b id="lgdGasMini">' + esc(gasText()) + '</b></a>' +
@@ -383,8 +385,79 @@
       Array.prototype.forEach.call(document.querySelectorAll('.page'), function (pg) { new MutationObserver(onPage).observe(pg, { attributes: true, attributeFilter: ['class'] }); });
     }
     window.addEventListener('scroll', onDockScroll, { passive: true });
+    safe(startLens);
     syncDock(); syncGas(); onPage(); loadTrend();
   }
+
+  /* ── 5b. the selection lens: one drop of glass that slides between tabs ──
+     Like iOS 26: tapping another tab makes the drop stretch on its way there and
+     settle with a little wobble; pressing and dragging along the bar lifts the drop
+     (it grows past the bar and brightens) and it follows your finger — let go over
+     a tab to open it. */
+  var lensX = null, lensI = -1, lensDrag = null;
+  var reduceMotion = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  function lensEls() { var bar = dock && dock.querySelector('.lgd-tabs'); return bar ? { bar: bar, lens: bar.querySelector('.lgd-lens'), tabs: bar.querySelectorAll('.lgd-tab') } : null; }
+  function moveLens(i, anim) {
+    var e = lensEls(); if (!e || !e.lens) return;
+    if (i < 0 || !e.tabs[i]) { e.lens.style.opacity = '0'; lensI = -1; return; }
+    var t = e.tabs[i], x = t.offsetLeft, w = t.offsetWidth;
+    if (!w) { lensI = -1; return; }   // not laid out yet (hidden page): try again on the next sync
+    e.lens.style.opacity = '1';
+    e.lens.style.width = w + 'px';
+    var to = 'translateX(' + x + 'px)';
+    if (anim && lensX !== null && Math.abs(lensX - x) > 2 && e.lens.animate && !reduceMotion.matches) {
+      var mid = (lensX + x) / 2, stretch = 1 + Math.min(0.5, Math.abs(x - lensX) / 320);
+      e.lens.animate([
+        { transform: 'translateX(' + lensX + 'px)' },
+        { transform: 'translateX(' + mid + 'px) scale(' + stretch.toFixed(3) + ', .9)', offset: 0.42 },
+        { transform: to + ' scale(.95, 1.05)', offset: 0.74 },
+        { transform: to }
+      ], { duration: 560, easing: 'cubic-bezier(.3,.7,.3,1)' });
+    }
+    e.lens.style.transform = to; lensX = x; lensI = i;
+  }
+  function lensIndexAt(clientX) {
+    var e = lensEls(); if (!e) return -1;
+    for (var i = 0; i < e.tabs.length; i++) { var r = e.tabs[i].getBoundingClientRect(); if (clientX >= r.left && clientX <= r.right) return i; }
+    var r0 = e.tabs[0].getBoundingClientRect();
+    return clientX < r0.left ? 0 : e.tabs.length - 1;
+  }
+  function startLens() {
+    var e = lensEls(); if (!e || !e.lens) return;
+    var bar = e.bar;
+    function follow(clientX) {
+      var el = lensEls(), r = bar.getBoundingClientRect(), w = el.lens.offsetWidth || 60;
+      var x = Math.max(2, Math.min(r.width - w - 2, clientX - r.left - w / 2));
+      el.lens.style.transform = 'translateX(' + x + 'px)'; lensX = x;
+    }
+    bar.addEventListener('pointerdown', function (ev) {
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      lensDrag = { x0: ev.clientX, id: ev.pointerId, moved: false };
+    });
+    bar.addEventListener('pointermove', function (ev) {
+      if (!lensDrag || ev.pointerId !== lensDrag.id) return;
+      if (!lensDrag.moved && Math.abs(ev.clientX - lensDrag.x0) > 8) {
+        lensDrag.moved = true;
+        try { bar.setPointerCapture(ev.pointerId); } catch (x) {}
+        lensEls().lens.classList.add('lift');
+        lensEls().lens.style.opacity = '1';
+      }
+      if (lensDrag.moved) follow(ev.clientX);
+    });
+    function end(ev, cancel) {
+      if (!lensDrag || ev.pointerId !== lensDrag.id) return;
+      var moved = lensDrag.moved; lensDrag = null;
+      var el = lensEls(); el.lens.classList.remove('lift');
+      if (!moved) return;                                    // a plain tap: the button's own click handles it
+      var i = cancel ? lensI : lensIndexAt(ev.clientX);
+      if (!cancel && i >= 0 && TABS[i] && $(TABS[i].id)) { $(TABS[i].id).click(); setTimeout(syncDock, 30); }
+      moveLens(i >= 0 ? i : lensI, true);
+    }
+    bar.addEventListener('pointerup', function (ev) { end(ev, false); });
+    bar.addEventListener('pointercancel', function (ev) { end(ev, true); });
+    window.addEventListener('resize', function () { lensX = null; moveLens(lensI, false); });
+  }
+
   function syncDock() {
     if (!dock) return;
     var cur = TABS[0];
@@ -395,6 +468,8 @@
       if (on) cur = t;
     });
     var c = $('lgdCur'); if (c) { c.innerHTML = svg(cur.d, 19); c.setAttribute('aria-label', cur.name + ' — show all tabs'); }
+    var any = TABS.some(function (t) { return $(t.id) && $(t.id).classList.contains('active'); });
+    moveLens(any ? TABS.indexOf(cur) : -1, true);
     var src = $('mobMsgBadge'), dst = $('lgdBadge');
     if (src && dst) { var n = src.textContent.trim(); dst.textContent = n && n !== '0' ? n : ''; }
   }
@@ -471,7 +546,7 @@
       var im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.src = small(photo(ad));
       row.insertBefore(w, av); w.appendChild(im); w.appendChild(av);
       var tag = row.querySelector('.inbox-ad');
-      if (tag && !tag.querySelector('b')) { tag.textContent = String(ad.title || conv.adTitle || '').slice(0, 40) + ' · '; var b = document.createElement('b'); b.textContent = shortPrice(ad.price); tag.appendChild(b); }
+      if (tag && !tag.querySelector('b')) { tag.textContent = cleanTitle(ad.title || conv.adTitle || '').slice(0, 40) + ' · '; var b = document.createElement('b'); b.textContent = shortPrice(ad.price); tag.appendChild(b); }
     });
   }
   function decorateChat() {
@@ -494,7 +569,8 @@
     if (!window.MutationObserver) return;
     var watch = function (id, fn, sub) { var el = $(id); if (el) { new MutationObserver(function () { safe(fn); }).observe(el, { childList: true, subtree: !!sub }); safe(fn); } };
     watch('v3bGrid', decorateBrowse); watch('v3bFeature', decorateBrowse);
-    watch('inboxList', decorateInbox);
+    watch('inboxList', decorateInbox); watch('inboxList', tidyTitles);
+    watch('resultsHeader', phoneControls);
     watch('chatInner', decorateChat, true);
     watch('detailPage', tidyTitles); watch('homeGrid', tidyTitles); watch('v3SavedBody', tidyTitles);
   }
@@ -851,11 +927,129 @@
     if (phoneMQ.addEventListener) phoneMQ.addEventListener('change', onMQ); else if (phoneMQ.addListener) phoneMQ.addListener(onMQ);
   }
 
+
+  /* ── 7b. phone: one tidy row of feed controls ──
+     The order (For you · Newest · Lowest price), Hide sold and Shuffle share one
+     scrolling glass row next to the single/grid switch, instead of a select, a
+     switch, a second "For You" bar and two more buttons stacked on top of each other. */
+  function phoneControls() {
+    var rh = $('resultsHeader'), ctl = rh && rh.querySelector('.rb-controls');
+    if (!ctl) return;
+    var row = ctl.querySelector('.lgp-row');
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'lgp-row'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Order and filters');
+      row.innerHTML = SORTS.map(function (m) { return '<button type="button" class="lgp-chip" data-sort="' + m[0] + '">' + m[1] + '</button>'; }).join('') +
+        '<button type="button" class="lgp-chip lgp-shuffle" data-lg="shuffle" aria-label="Shuffle the For you picks">' +
+        svg('M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5', 15, 2.2) + 'Shuffle</button>';
+      ctl.insertBefore(row, ctl.firstChild);
+      var hs = $('hideSoldBtn'); if (hs) row.appendChild(hs);
+      row.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-sort],[data-lg="shuffle"]'); if (!b) return;
+        if (b.hasAttribute('data-sort')) { setSort(b.getAttribute('data-sort')); setTimeout(syncControls, 60); }
+        else if (typeof window.fyShuffle === 'function') window.fyShuffle();
+      });
+    }
+    syncControls();
+  }
+  function syncControls() {
+    var sel = sortSel(), v = sel ? sel.value : 'foryou';
+    Array.prototype.forEach.call(document.querySelectorAll('.lgp-chip[data-sort]'), function (b) {
+      var on = b.getAttribute('data-sort') === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var sh = document.querySelector('.lgp-shuffle'); if (sh) sh.hidden = v !== 'foryou';
+  }
+
+  /* ── 10. the material, alive ──
+     a) Touch: a glass control swells a little under your finger (more for small
+        buttons, barely for bars) and a soft light blooms where you touch it,
+        then springs back when you let go — Apple's "interactive" glass.
+     b) Light: the bright rim is lit from one side; the light swings slowly as you
+        scroll (and with the phone's tilt on Android, which needs no permission),
+        so the edges glint the way real glass does when it moves. */
+  var GLASS = '.lg-pill, .lg-circ, .lg-me, .lgd-tile, .lgd-mini > button, .lgd-mini > a, .lg-ask, .lgp-chip, .hs-switch, .view-opt, ' +
+    '.v3d-circ, .fav-btn, .ad-contact-btn, .v3s-heart, .v3s-chip, .v3b-chip, .v3-fchip, .chat-chip, .v3s-edit, .gallery-nav';
+  var canScale = 'scale' in document.documentElement.style;
+  function press(el, ev) {
+    if (reduceMotion.matches) return;
+    var r = el.getBoundingClientRect(); if (!r.width) return;
+    var big = Math.max(r.width, r.height), s = 1 + Math.max(0.015, Math.min(0.09, 7 / big));
+    if (canScale && el.animate) {
+      if (el._lgAnim) el._lgAnim.cancel();
+      el._lgAnim = el.animate([{ scale: '1' }, { scale: String(s) }], { duration: 180, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+      el._lgS = s;
+    }
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    var g = el.querySelector(':scope > .lg-glint');
+    if (!g) { g = document.createElement('span'); g.className = 'lg-glint'; g.setAttribute('aria-hidden', 'true'); el.appendChild(g); }
+    glintAt(el, g, ev);
+    requestAnimationFrame(function () { g.classList.add('on'); });
+  }
+  function glintAt(el, g, ev) {
+    var r = el.getBoundingClientRect();
+    g.style.setProperty('--gx', ((ev.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+    g.style.setProperty('--gy', ((ev.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+  }
+  function release(el) {
+    if (el._lgAnim) {
+      var s = el._lgS || 1.04; el._lgAnim.cancel(); el._lgAnim = null;
+      if (canScale && !reduceMotion.matches) el.animate([{ scale: String(s) }, { scale: String(1 - (s - 1) * 0.45), offset: 0.42 }, { scale: String(1 + (s - 1) * 0.18), offset: 0.72 }, { scale: '1' }],
+        { duration: 520, easing: 'cubic-bezier(.3,.7,.3,1)' });
+    }
+    var g = el.querySelector(':scope > .lg-glint');
+    if (g) { g.classList.remove('on'); setTimeout(function () { if (g.parentNode && !g.classList.contains('on')) g.parentNode.removeChild(g); }, 420); }
+  }
+  var pressed = null;
+  function startTouch() {
+    document.addEventListener('pointerdown', function (ev) {
+      if (!phone() || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+      var el = ev.target.closest && ev.target.closest(GLASS);
+      if (!el || el.disabled) return;
+      if (pressed && pressed !== el) release(pressed);
+      pressed = el; press(el, ev);
+    }, { passive: true, capture: true });
+    document.addEventListener('pointermove', function (ev) {
+      if (!pressed) return;
+      var g = pressed.querySelector(':scope > .lg-glint'); if (g) glintAt(pressed, g, ev);
+    }, { passive: true, capture: true });
+    var up = function () { if (pressed) { release(pressed); pressed = null; } };
+    document.addEventListener('pointerup', up, { passive: true, capture: true });
+    document.addEventListener('pointercancel', up, { passive: true, capture: true });
+    window.addEventListener('scroll', function () { if (pressed) up(); }, { passive: true });
+  }
+
+  var lightA = -1, tilt = 0, lightTick = false;
+  function lightHosts() { return [dock, $('lgTop'), $('lgHome'), $('detailPage'), $('resultsHeader'), $('page-saved'), $('page-msgs'), $('page-browse'), $('ovChat')]; }
+  function light() {
+    lightTick = false;
+    if (!phone()) return;
+    /* the pick's photo drifts slower than the page while it is on screen */
+    var pk = document.querySelector('#lgHome .lg-pick');
+    if (pk) { var r = pk.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) pk.style.setProperty('--lg-par', Math.round(Math.max(-18, Math.min(18, -r.top * 0.08 + 6))) + 'px'); }
+    var a = Math.round((135 + Math.sin((window.scrollY || 0) / 480) * 26 + tilt) / 2) * 2;
+    if (a === lightA) return;
+    lightA = a;
+    lightHosts().forEach(function (h) { if (h) h.style.setProperty('--lg-a', a + 'deg'); });
+  }
+  function startLight() {
+    if (lite || reduceMotion.matches) return;
+    window.addEventListener('scroll', function () { if (!lightTick) { lightTick = true; requestAnimationFrame(light); } }, { passive: true });
+    /* tilt: only where the browser gives it without asking (not iPhone) */
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+      window.addEventListener('deviceorientation', function (e) {
+        if (e.gamma == null) return;
+        tilt = Math.max(-24, Math.min(24, e.gamma)) * 0.9;
+        if (!lightTick) { lightTick = true; requestAnimationFrame(light); }
+      }, { passive: true });
+    }
+    light();
+  }
+
   /* ── wiring: re-render whenever the app re-renders the feed ── */
   function hook(name) {
     var orig = window[name];
     if (typeof orig !== 'function' || orig._lg) return;
-    var w = function () { var r = orig.apply(this, arguments); safe(render); bendSoon(true); return r; };
+    var w = function () { var r = orig.apply(this, arguments); safe(render); safe(syncControls); bendSoon(true); return r; };
     w._lg = true; window[name] = w;
   }
 
@@ -867,6 +1061,8 @@
     safe(startScreens);
     safe(startBend);
     safe(startDesk);
+    safe(startTouch);
+    safe(startLight);
     hook('renderHome');
     safe(render);
     /* the "turn off" link sits at the very end of the feed */

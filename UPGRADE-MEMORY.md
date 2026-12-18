@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 166 · release v4.4 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 167 · release v4.4 · package 4.4.0. The site never goes below these.
 
-26 active memories, 83 guards, 0 retired.
+27 active memories, 85 guards, 0 retired.
 
 ## Accessibility
 
@@ -71,6 +71,14 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Problem:** On computers the glass design fell back to the classic layout (the phone shelf was hidden), which looked unfinished: a tall empty hero, boxed cards with too many badges, and an ad page that was a stretched phone screen with a floating contact bar.
 - **Fix:** js/liquid-glass.js §9 + the COMPUTERS AND TABLETS block in liquid-glass.css (>640px). The real <nav> becomes the glass header (page links, Ask inside search) so sign-in, posting and search keep their own code; the home shelf has a computer version (pick + gas + Ask, all category rings, order switch, parish); cards are photo + title + price + parish only; the ad page is rearranged into photos/details left and a sticky price/contact panel right, and put back in order if the window narrows to phone width.
 - **Rule:** Keep the computer rules inside @media (min-width: 641px) and the phone rules inside (max-width: 640px). Don't hide body > nav on computers or build a second header — extend the real one. Content stays plain (no backdrop-filter on cards, the pick, the side cards or the contact panel).
+- **Guards:** 2
+
+### Phone glass reacts to touch, light and tab changes  `liquid-glass-interactive`
+
+- **Since:** v4.4
+- **Problem:** The glass looked right standing still but felt like a picture: buttons only shrank on press, the selected tab was a flat grey box that jumped, and the rim highlight never moved — real iOS 26 Liquid Glass swells and lights up under the finger and its selection slides like a drop of water.
+- **Fix:** js/liquid-glass.js §5b: one .lgd-lens drop slides between tabs with a stretch, lifts and follows the finger when you drag along the bar (pointer capture only after 8px, so taps stay normal clicks). §10: glass controls swell with the separate scale property via the Web Animations API (never transform, so translate-positioned buttons stay put) plus a .lg-glint light at the touch point; the rim gradient angle (--lg-a) swings with scroll and Android tilt (no permission prompt on iPhone); the pick photo drifts slower than the page. §7b: feed order/Hide sold/Shuffle are one chip row.
+- **Rule:** Keep press effects on the scale property (or WAAPI), not transform. Keep --lg-a updates on a few containers, not :root, and skip them on perf-lite and Reduce Motion. Don't request DeviceOrientation permission.
 - **Guards:** 2
 
 ## Layout

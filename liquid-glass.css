@@ -32,7 +32,12 @@ html.lg-ui {
   --g-clear: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.03)), rgba(0,0,0,.10);
   --g-blur-clear: blur(2px) saturate(165%);
   /* the edge: a crisp bright line on top, inner glow, thin rim, soft lift */
-  --g-edge: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(255,255,255,.14), inset 0 0 0 .5px rgba(255,255,255,.22), inset 0 0 16px rgba(255,255,255,.07);
+  /* v4.4.1: plus thickness — a soft inner light along the top and a faint inner
+     shade along the bottom, so a capsule reads as a lens with depth, not a film */
+  --g-edge: inset 0 1px 0 rgba(255,255,255,.62), inset 0 -1px 0 rgba(255,255,255,.16), inset 0 0 0 .5px rgba(255,255,255,.22),
+    inset 0 12px 16px -14px rgba(255,255,255,.5), inset 0 -10px 16px -14px rgba(0,0,0,.4), inset 0 0 16px rgba(255,255,255,.06);
+  /* where the light comes from (js/liquid-glass.js §10 swings it while scrolling) */
+  --lg-a: 135deg;
   --g-shadow: 0 10px 30px rgba(0,0,0,.30);
   /* content surfaces (standard material, no glass) */
   --s-1: #0D2328;
@@ -70,7 +75,8 @@ html.lg-ui {
   html.lg-ui .lg-pill::before, html.lg-ui .lg-circ::before, html.lg-ui .lgd-tabs::before, html.lg-ui .lgd-mini::before, html.lg-ui .lgd-tile::before {
     content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
     padding: 1.5px;
-    background: linear-gradient(135deg, rgba(255,255,255,.95), rgba(255,255,255,.25) 18%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 62%, rgba(255,255,255,.22) 82%, rgba(255,255,255,.7));
+    /* a hint of prism at the rim: cool where the light enters, warm where it leaves */
+    background: linear-gradient(var(--lg-a, 135deg), rgba(255,255,255,.95), rgba(214,240,255,.34) 16%, rgba(255,255,255,0) 38%, rgba(255,255,255,0) 60%, rgba(255,222,238,.3) 80%, rgba(255,255,255,.72));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
   }
   html.lg-ui .lg-pill, html.lg-ui .lg-circ, html.lg-ui .lgd-tabs, html.lg-ui .lgd-mini, html.lg-ui .lgd-tile { text-shadow: 0 1px 3px rgba(0,0,0,.45); }
@@ -295,6 +301,9 @@ html.lg-ui {
   .lgd-mini .lgd-sep { width: 1px; height: 24px; flex: none; border-radius: 0; background: rgba(255,255,255,.2); margin: 0 2px; }
   .lgd-mini .lgd-slot { width: 44px; flex: none; }
 
+  /* the folded capsule sits over the middle of the tab bar: while it is hidden it
+     must not catch taps (#lgDock > * turns pointer events back on for every child) */
+  #lgDock:not(.merged) .lgd-mini { pointer-events: none; }
   /* merged (scrolling down) */
   #lgDock.merged .lgd-tiles { transform: translateY(74px) scale(.55); opacity: 0; filter: blur(8px); pointer-events: none; }
   #lgDock.merged .lgd-tabs { transform: scaleX(.45) scaleY(.85); opacity: 0; filter: blur(6px); pointer-events: none; }
@@ -490,6 +499,93 @@ html.lg-ui {
   html.lg-ui body .v3me-menu .v3s-row:nth-child(5) .v3s-ric { background: #34A35E; }
   html.lg-ui body .v3me-menu .v3s-chev { color: rgba(255,255,255,.4); }
   html.lg-ui body #v3MyAds .section-title { font: 800 22px 'Outfit', sans-serif; color: #fff; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v4.4.1 — PHONE FINE TUNING (js/liquid-glass.js §5b, §7b, §10)
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 640px) {
+  /* bars are "regular" glass: a touch darker than the clear buttons on photos, and
+     they dim bright photos under them, so labels stay readable over a white car or sky */
+  html.lg-ui .lgd-tabs, html.lg-ui .lgd-mini { background: var(--g-fill), rgba(6,18,22,.32) !important;
+    -webkit-backdrop-filter: blur(4px) saturate(175%) brightness(.86); backdrop-filter: blur(4px) saturate(175%) brightness(.86); }
+  html.lg-ui .lgd-tile { background: var(--g-fill), rgba(6,18,22,.36) !important; }
+  html.lg-ui.lg-refract .lgd-tabs, html.lg-ui.lg-refract .lgd-mini { -webkit-backdrop-filter: blur(3px) saturate(175%) brightness(.86) url(#lgPill); backdrop-filter: blur(3px) saturate(175%) brightness(.86) url(#lgPill); }
+  html.lg-ui .lgd-tab, html.lg-ui .lgd-tile, html.lg-ui .lgd-mini { text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 0 10px rgba(0,0,0,.25); }
+  html.lg-ui.lg-bend-on .lgd-tabs > .lg-bend, html.lg-ui.lg-bend-on .lgd-mini > .lg-bend, html.lg-ui.lg-bend-on .lgd-tile > .lg-bend { filter: blur(.8px) saturate(1.25) brightness(.62); }
+  /* the new touch response replaces the old press-to-shrink on glass */
+  html.lg-ui .lg-pill:active, html.lg-ui .lg-circ:active, html.lg-ui body .v3d-circ:active, html.lg-ui body .ad-card .fav-btn:active { transform: none; }
+  /* pick of the day: the photo drifts a little slower than the page (§10) */
+  html.lg-ui .lg-pick > img { will-change: transform; transform: translate3d(0, var(--lg-par, 0px), 0) scale(1.1); }
+
+  /* the selection lens (§5b) */
+  html.lg-ui .lgd-tabs { touch-action: none; -webkit-user-select: none; user-select: none; }
+  html.lg-ui .lgd-tab.on { background: none; }
+  html.lg-ui .lgd-tab { z-index: 3; transition: color .25s ease; }
+  .lgd-lens { position: absolute; left: 0; top: 5px; bottom: 5px; width: 0; border-radius: 26px; z-index: 1; pointer-events: none; opacity: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,.17), rgba(255,255,255,.06)), rgba(6,18,22,.18);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 0 0 .5px rgba(255,255,255,.22), inset 0 -6px 10px -8px rgba(0,0,0,.35);
+    transform-origin: 50% 50%; transition: top .35s cubic-bezier(.34,1.56,.64,1), bottom .35s cubic-bezier(.34,1.56,.64,1), background .25s, box-shadow .25s, opacity .2s; }
+  /* lifted while you drag: it swells past the bar like a drop of water */
+  .lgd-lens.lift { top: -7px; bottom: -7px; margin: 0 -6px; padding: 0 6px; box-sizing: content-box;
+    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.04));
+    -webkit-backdrop-filter: blur(1px) saturate(190%) brightness(1.12); backdrop-filter: blur(1px) saturate(190%) brightness(1.12);
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(255,255,255,.3), inset 0 0 0 1px rgba(255,255,255,.28), inset 0 0 18px rgba(255,255,255,.14), 0 10px 26px rgba(0,0,0,.35); }
+
+  /* touch light (§10) */
+  .lg-glint { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .38s ease;
+    background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.46), rgba(255,255,255,.14) 34%, rgba(255,255,255,0) 68%);
+    mix-blend-mode: screen; mix-blend-mode: plus-lighter; }
+  .lg-glint.on { opacity: 1; transition-duration: .12s; }
+  .lgd-plus > .lg-glint, html.lg-ui .btn-gold > .lg-glint { opacity: 0 !important; }
+
+  /* ── home ── */
+  /* the pick ends above the gas/Ask tiles, so its name and price are never hidden on first look */
+  html.lg-ui .lg-pick { height: clamp(330px, calc(100svh - 470px), 420px); }
+  html.lg-ui .lg-pick-h { font-size: 30px; }
+
+  /* one row of feed controls (§7b) */
+  html.lg-ui body #fyBar, html.lg-ui body #resultsHeader .rb-select, html.lg-ui body #resultsHeader #resultsCount { display: none !important; }
+  html.lg-ui body #resultsHeader { display: flex !important; padding: 2px 0 4px !important; margin: 0 0 14px !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+  html.lg-ui body #resultsHeader .rb-controls { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0 0 0 16px; margin: 0; }
+  .lgp-row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 6px 2px 6px 0;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .lgp-row::-webkit-scrollbar { display: none; }
+  html.lg-ui body .lgp-chip, html.lg-ui body #resultsHeader .hs-switch { flex: none; position: relative; height: 38px; padding: 0 15px; border: 0 !important; border-radius: 19px !important; display: inline-flex; align-items: center; gap: 7px;
+    font: 600 14px 'Outfit', sans-serif !important; color: #fff; white-space: nowrap; cursor: pointer; margin: 0 !important;
+    background: var(--g-fill), var(--g-tint) !important; -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); box-shadow: var(--g-edge), 0 4px 14px rgba(0,0,0,.18) !important; }
+  html.lg-ui body .lgp-chip.on { background: #FFD27A !important; color: var(--lg-ink); box-shadow: inset 0 1px 1px rgba(255,255,255,.7), 0 6px 16px rgba(226,164,60,.25) !important; }
+  .lgp-chip[hidden] { display: none !important; }
+  .lgp-shuffle { color: #FFD27A !important; }
+  html.lg-ui body #resultsHeader .hs-switch .toggle-switch { transform: scale(.8); margin: 0 -4px 0 0; }
+  html.lg-ui body #resultsHeader .hs-switch[aria-checked="true"] { background: rgba(255,210,122,.2) !important; color: #FFD27A; }
+  html.lg-ui body #resultsHeader .view-toggle { flex: none; margin: 0 16px 0 0 !important; height: 42px; padding: 3px !important; border-radius: 21px !important; display: flex; gap: 2px; }
+  html.lg-ui body #resultsHeader .view-opt { width: 36px; height: 36px; border-radius: 18px !important; border: 0 !important; padding: 0 !important; background: none !important; color: rgba(255,255,255,.8); display: flex; align-items: center; justify-content: center; box-shadow: none !important; }
+  html.lg-ui body #resultsHeader .view-opt svg { width: 18px; height: 18px; }
+  html.lg-ui body #resultsHeader .view-opt[aria-pressed="true"] { background: #FFD27A !important; color: var(--lg-ink); }
+
+  /* feed cards: one badge at most, no photo counter, no "Neg." stamp (the ad says it) */
+  html.lg-ui body #homeGrid .ad-card .photo-count-badge, html.lg-ui body #homeGrid .ad-card .ad-price .neg-pill,
+  html.lg-ui body #homeGrid .ad-card .ad-card-img:has(.trending-badge) .fresh-badge { display: none !important; }
+  html.lg-ui body #homeGrid .ad-card .ad-card-img:has(.fresh-badge) .trending-badge { top: 12px; }
+  html.lg-ui body #homeGrid .ad-card .fresh-badge, html.lg-ui body #homeGrid .ad-card .trending-badge { height: 28px; padding: 0 11px; display: inline-flex; align-items: center; font: 700 12.5px 'Outfit', sans-serif; color: #fff; }
+  html.lg-ui body #homeGrid .ad-card .fav-btn { width: 40px; height: 40px; }
+  html.lg-ui body #homeGrid .ad-card .ad-meta { gap: 6px; }
+
+  /* the search already shows what you typed (with ✕), so no second "voxy ✕" chip */
+  html.lg-ui body .v3-fchip[data-clear="query"] { display: none !important; }
+
+  /* ── ad page ── */
+  html.lg-ui body .v3d-cta .detail-msg-slot .btn, html.lg-ui body .v3d-cta .detail-msg-btn { display: flex !important; align-items: center; justify-content: center; text-align: center; padding: 0 16px; }
+
+  /* ── chat: the safety line as a quiet note, not a yellow warning strip ── */
+  html.lg-ui body .chat-safety { margin: 6px 12px; padding: 9px 10px 9px 14px; border: 0; border-radius: 16px; gap: 10px;
+    background: rgba(255,255,255,.06); color: rgba(255,255,255,.78); font: 500 12px/1.4 'Outfit', sans-serif; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+  html.lg-ui body .chat-safety-x { color: rgba(255,255,255,.6); }
+  html.lg-ui body .chat-safety-x:hover { background: rgba(255,255,255,.1); }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  .lgd-lens { transition: none; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

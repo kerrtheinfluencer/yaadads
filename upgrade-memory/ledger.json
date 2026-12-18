@@ -716,6 +716,28 @@
           "text": "COMPUTERS AND TABLETS (wider than 640px)"
         }
       ]
+    },
+    {
+      "id": "liquid-glass-interactive",
+      "status": "active",
+      "since": "v4.4",
+      "area": "Design",
+      "title": "Phone glass reacts to touch, light and tab changes",
+      "problem": "The glass looked right standing still but felt like a picture: buttons only shrank on press, the selected tab was a flat grey box that jumped, and the rim highlight never moved — real iOS 26 Liquid Glass swells and lights up under the finger and its selection slides like a drop of water.",
+      "fix": "js/liquid-glass.js §5b: one .lgd-lens drop slides between tabs with a stretch, lifts and follows the finger when you drag along the bar (pointer capture only after 8px, so taps stay normal clicks). §10: glass controls swell with the separate scale property via the Web Animations API (never transform, so translate-positioned buttons stay put) plus a .lg-glint light at the touch point; the rim gradient angle (--lg-a) swings with scroll and Android tilt (no permission prompt on iPhone); the pick photo drifts slower than the page. §7b: feed order/Hide sold/Shuffle are one chip row.",
+      "rule": "Keep press effects on the scale property (or WAAPI), not transform. Keep --lg-a updates on a few containers, not :root, and skip them on perf-lite and Reduce Motion. Don't request DeviceOrientation permission.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/liquid-glass.js",
+          "text": "function moveLens"
+        },
+        {
+          "type": "absent",
+          "file": "js/liquid-glass.js",
+          "text": "DeviceOrientationEvent.requestPermission()"
+        }
+      ]
     }
   ]
 }

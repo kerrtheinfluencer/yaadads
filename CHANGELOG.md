@@ -16,6 +16,9 @@ Yaad Adz has a new design. The home screen opens with a pick of the day, the new
 - New: ads open as a full-screen photo with a glass sheet for the details
 - New on computers: a glass header with your pages and search, a big pick of the day beside today\u2019s gas price and Ask Yaad Brain, every category in one row, and the feed as clean photo cards four across
 - New on computers: ads show the photos on the left with thumbnails, and the price, Message, WhatsApp and Call on the right, staying in view while you read
+- New on phones: the glass reacts — buttons swell and light up under your finger, and the edges catch the light as you scroll
+- New on phones: a drop of glass slides to the tab you pick; press and drag along the tab bar to move it
+- Cleaner feed: order, Hide sold and Shuffle in one row, and one badge per listing
 - Prefer the old look? Open yaadadz.com/?ui=classic (or use the link at the end of the feed)
 
 ## 🛡️ v4.3 — Safer deals and prices in US dollars (Dec 16, 2026)
