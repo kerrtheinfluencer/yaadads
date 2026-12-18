@@ -195,6 +195,9 @@ ok(/function setDeep/.test(js) && /#lgDock\.deep \.lgd-tiles \{[^}]*opacity: 0/.
 ok(/--lgx-body: blur\(2px\) saturate\(140%\)/.test(css), 'glass lifts colour gently (no neon smears over bright photos)');
 ok(/\.recent-card-title/.test((js.match(/function tidyTitles[\s\S]*?\n  \}/) || [''])[0]), 'WhatsApp ** marks are taken out of recently viewed titles too');
 
+ok(/html\.lg-ui \.lgx > i\.lgx-e \{[^}]*border-width: var\(--lgx-r, 22px\) !important/.test(css) && /height: auto !important/.test(css), 'glass layers keep their size and bevel even inside pieces that style all their children (the folded capsule)');
+ok(/#lgDock\.merged \.lgd-plus \{ box-shadow/.test(css) && /\.lgd-mini \.lgd-mgas, html\.lg-ui \.lgd-mini \.lgd-mask \{ background: none/.test(css), 'folded capsule: no gold glow bleeding in, no grey bubbles inside');
+
 console.log('\n§LIQUID-GLASS — wiring');
 const iL = html.indexOf('src="js/liquid-glass.js"'), iB = html.indexOf('src="js/boot.js"'), iD = html.indexOf('src="js/dock.js"');
 ok(iL > iD && iL < iB, 'loads after dock.js and before boot.js (so the renderHome hook is in place)');

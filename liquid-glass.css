@@ -643,6 +643,24 @@ html.lg-ui {
   .lgx-e { z-index: -1; box-sizing: border-box; border: var(--lgx-r, 22px) solid transparent;
     border-image: url(/img/lg/bevel-pill.png) 93 fill / var(--lgx-r, 22px) stretch; }
   .lgx-e.lgx-rect { border-image-source: url(/img/lg/bevel-rect.png); border-image-slice: 72 fill; }
+  /* the layers keep their shape whatever the piece does to its children
+     (e.g. ".lgd-mini > *" gave them height 40 and no border, which hid the bevel) */
+  html.lg-ui .lgx > i.lgx-b, html.lg-ui .lgx > i.lgx-r, html.lg-ui .lgx > i.lgx-e {
+    position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; min-width: 0 !important;
+    margin: 0 !important; padding: 0 !important; display: block !important; flex: none !important; border-radius: inherit !important;
+    background-color: transparent; box-shadow: none !important; transform: none !important; opacity: 1; }
+  html.lg-ui .lgx > i.lgx-b { background: var(--lgx-fill) !important; }
+  html.lg-ui .lgx > i.lgx-e { border-style: solid !important; border-color: transparent !important; border-width: var(--lgx-r, 22px) !important; }
+
+  /* the folded capsule: one quiet piece of glass, like iOS's minimised tab bar —
+     a touch more frost and a light dim so its icons read over a bright photo,
+     no grey bubbles inside it, and no gold glow from the + bleeding into it */
+  html.lg-ui .lgd-mini { --lgx-body: blur(8px) saturate(135%) brightness(.92); --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02)), rgba(6,18,22,.3); }
+  html.lg-ui.lg-tinted .lgd-mini { --lgx-body: blur(12px) saturate(150%) brightness(.95); }
+  html.lg-ui .lgd-mini .lgd-mgas, html.lg-ui .lgd-mini .lgd-mask { background: none !important; }
+  html.lg-ui .lgd-mini .lgd-cur { background: rgba(255,255,255,.14) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 .5px rgba(255,255,255,.16); }
+  html.lg-ui .lgd-mini .lgd-mgas b { color: #FFD27A; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+  #lgDock.merged .lgd-plus { box-shadow: 0 0 0 1px rgba(255,255,255,.3), 0 6px 14px rgba(0,0,0,.35), inset 0 1px 1px rgba(255,255,255,.8); }
   /* Android Chrome can also bend what is behind (SVG refraction) — on the body layer */
   html.lg-ui.lg-refract .lgd-tabs > .lgx-b, html.lg-ui.lg-refract .lgd-mini > .lgx-b, html.lg-ui.lg-refract .lg-search > .lgx-b, html.lg-ui.lg-refract .lg-parish > .lgx-b {
     -webkit-backdrop-filter: var(--lgx-body) url(#lgPill); backdrop-filter: var(--lgx-body) url(#lgPill); }

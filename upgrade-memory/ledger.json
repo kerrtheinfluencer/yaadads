@@ -826,6 +826,23 @@
           "text": "function setDeep"
         }
       ]
+    },
+    {
+      "id": "glass-layers-immune-to-child-rules",
+      "status": "active",
+      "since": "v4.4",
+      "area": "Design",
+      "title": "Glass layers must not pick up a piece's child rules",
+      "problem": "The folded tab-bar capsule styles every direct child (.lgd-mini > * { height: 40px; border: 0; border-radius: 20px }), which also hit the injected .lgx-b/.lgx-r/.lgx-e layers: the glass shrank to 40px inside a 56px pill (icons poked out below) and border: 0 removed the bevel. The gold + button's glow also bled into the capsule as a yellow band.",
+      "fix": "High-specificity !important geometry for .lgx > i.lgx-* (absolute, inset 0, auto size, inherit radius, bevel border width kept). Folded capsule: slightly frostier/dimmer body, no grey bubbles around gas/Ask, + loses its gold glow while folded.",
+      "rule": "Any '> *' rule on a glass piece must not be allowed to resize or un-border the .lgx layers — keep the !important block in liquid-glass.css.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "liquid-glass.css",
+          "text": "html.lg-ui .lgx > i.lgx-b, html.lg-ui .lgx > i.lgx-r, html.lg-ui .lgx > i.lgx-e"
+        }
+      ]
     }
   ]
 }

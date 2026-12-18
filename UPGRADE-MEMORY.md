@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 171 · release v4.4 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 172 · release v4.4 · package 4.4.0. The site never goes below these.
 
-31 active memories, 93 guards, 0 retired.
+32 active memories, 94 guards, 0 retired.
 
 ## Accessibility
 
@@ -96,6 +96,14 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** Phone CSS: .recent-card flex 0 0 150px, min-width 0, photo 150×112, title ellipsis, scroll-padding on the row; render() moves #recentStrip into #lgHome before the feed heading (kept by reference across re-renders). §5 setDeep(): past the feed heading the dock drops its tiles (#lgDock.deep). Glass saturate 140%, rim 135%. Stronger #lgTop scroll-edge fade.
 - **Rule:** A flex card with overflow:visible needs min-width:0 or its content sets its width. Keep the tiles to the top of home.
 - **Guards:** 2
+
+### Glass layers must not pick up a piece's child rules  `glass-layers-immune-to-child-rules`
+
+- **Since:** v4.4
+- **Problem:** The folded tab-bar capsule styles every direct child (.lgd-mini > * { height: 40px; border: 0; border-radius: 20px }), which also hit the injected .lgx-b/.lgx-r/.lgx-e layers: the glass shrank to 40px inside a 56px pill (icons poked out below) and border: 0 removed the bevel. The gold + button's glow also bled into the capsule as a yellow band.
+- **Fix:** High-specificity !important geometry for .lgx > i.lgx-* (absolute, inset 0, auto size, inherit radius, bevel border width kept). Folded capsule: slightly frostier/dimmer body, no grey bubbles around gas/Ask, + loses its gold glow while folded.
+- **Rule:** Any '> *' rule on a glass piece must not be allowed to resize or un-border the .lgx layers — keep the !important block in liquid-glass.css.
+- **Guards:** 1
 
 ## Layout
 
