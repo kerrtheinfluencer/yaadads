@@ -514,9 +514,29 @@ function ppUploadTick(i, total) {
 }
 function ppPublishDone() { ppPublishBar('show', 'Publishing your ad…'); }
 
+/* ── §PP-SNAP — post from Instagram screenshots (js/snap-post.js) ──
+   Only for the site owner's own account ("Kerr The Influencer"). Matched by
+   account id, not by name: a name can be copied. The second id is the one his
+   ads carried before accounts moved to the current sign-in. Everyone else never
+   downloads the script. */
+var PP_SNAP_OWNERS = ['da84e67c-9f8b-442f-afa9-6539c3f6a479', 'u1772759875453'];
+function ppSnapAllowed() { return !!(typeof CU !== 'undefined' && CU && PP_SNAP_OWNERS.indexOf(String(CU.id)) !== -1); }
+function ppSnapMount() {
+  if (!ppSnapAllowed()) { if (window.YaadSnap) window.YaadSnap.unmount(); return; }
+  if (window.YaadSnap) { window.YaadSnap.mount(); return; }
+  if (ppSnapMount._loading) return;
+  ppSnapMount._loading = true;
+  var s = document.createElement('script');
+  s.src = '/js/snap-post.js';
+  s.onload = function () { ppSnapMount._loading = false; if (window.YaadSnap && ppSnapAllowed()) window.YaadSnap.mount(); };
+  s.onerror = function () { ppSnapMount._loading = false; };
+  document.head.appendChild(s);
+}
+
 function ppOnOpen() {
   ppRenderChrome();
   ppSmartFillMount();
+  ppSnapMount();
   ppWireBoards();
   ppWireFields();
   ppPriceHint();
@@ -608,6 +628,7 @@ function ppPostSuccess(ad) {
     var tip = ppQ('ppTip');
     if (tip) tip.textContent = '';
     ppPublishBar('hide');
+    if (window.YaadSnap && ppSnapAllowed()) { try { window.YaadSnap.posted(ad); } catch (e) {} }
     ppAward(PP_XP.publish, 'Ad published');
     if (typeof launchConfetti === 'function') { try { launchConfetti(); } catch (e) {} }
     return true;

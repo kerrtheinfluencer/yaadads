@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "build": 172,
+  "build": 173,
   "release": "v4.4",
   "package": "4.4.0",
   "ledgerIds": [
@@ -34,6 +34,7 @@
     "scam-radar-in-chat",
     "sheets-never-overshoot",
     "smoke-test-installs-deps",
+    "snap-post-owner-only",
     "sw-precache-new-files",
     "upgrade-memory-in-page-guard"
   ],
@@ -65,5 +66,5 @@
     "v4-3-trust",
     "v4-4-liquid-glass"
   ],
-  "updated": "2026-12-18"
+  "updated": "2026-12-22"
 }

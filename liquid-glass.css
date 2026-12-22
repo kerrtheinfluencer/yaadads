@@ -749,6 +749,11 @@ html.lg-ui .lgk-word { display: none; }
   html.lg-ui body > nav .btn-outline { background: none !important; color: rgba(255,255,255,.9) !important; padding: 0 14px !important; }
   html.lg-ui body > nav .btn:hover { filter: brightness(1.06); }
 
+  /* a pop-up (post, chat, sign in) goes over the header, or its title and ✕ sit under it */
+  html.lg-ui body:has(.overlay.open) > nav { z-index: 1 !important; }
+  /* messages are as wide as their text, not the whole window */
+  html.lg-ui body #toast { left: 50% !important; right: auto !important; width: max-content !important; max-width: min(560px, calc(100vw - 48px)) !important; margin-left: 0 !important; translate: -50% 0; }
+
   /* the old home pieces the new shelf replaces, and floaters the header now covers */
   html.lg-ui #page-home > .hero, html.lg-ui #page-home .browse-deck, html.lg-ui body #resultsHeader, html.lg-ui body #fyBar,
   html.lg-ui body #aiFab, html.lg-ui body #v3AiOrb, html.lg-ui body #gasBanner, html.lg-ui body .back-to-top { display: none !important; }

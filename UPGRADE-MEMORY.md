@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 172 · release v4.4 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 173 · release v4.4 · package 4.4.0. The site never goes below these.
 
-32 active memories, 94 guards, 0 retired.
+33 active memories, 97 guards, 0 retired.
 
 ## Accessibility
 
@@ -254,6 +254,16 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** Superseded in v4.4.4: the floating bars no longer draw any copy of the page (see liquid-glass-material). Still true: pick drift is a CSS scroll-driven animation (animation-timeline: view()); the tab bar folds with transform/opacity only (no filter: blur transition), 4 px threshold; the tab drop moves on pointerup; press swell 110 ms.
 - **Rule:** Never move or redraw anything per scroll frame from JavaScript on iPhone if CSS or the compositor can do it. Don't animate filter: blur. Keep the bend's middle as live backdrop, not canvas.
 - **Guards:** 2
+
+## Posting
+
+### Post from Instagram screenshots, owner account only  `snap-post-owner-only`
+
+- **Since:** v4.4
+- **Problem:** Posting a dealer's cars from Instagram meant retyping every caption and cropping every screenshot. The caption reader would have titled them 'britmart876 Year: 2020'.
+- **Fix:** js/snap-post.js, loaded by js/post-pro.js §PP-SNAP only when CU.id is in PP_SNAP_OWNERS. Reads the caption on the phone with vendor/ocr (nothing uploaded to be read), cuts out the photo, groups screenshots of one car, queues many cars. Also fixed for everyone: the preview step showed no photo (#adPreviewCard img stayed at the feed's opacity 0) and the success screen ran off both sides of a phone.
+- **Rule:** Keep it out of index.html and the service worker list so other visitors never download it. Gate by account id, never by name.
+- **Guards:** 3
 
 ## Releases
 

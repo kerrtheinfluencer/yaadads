@@ -843,6 +843,33 @@
           "text": "html.lg-ui .lgx > i.lgx-b, html.lg-ui .lgx > i.lgx-r, html.lg-ui .lgx > i.lgx-e"
         }
       ]
+    },
+    {
+      "id": "snap-post-owner-only",
+      "status": "active",
+      "since": "v4.4",
+      "area": "Posting",
+      "title": "Post from Instagram screenshots, owner account only",
+      "problem": "Posting a dealer's cars from Instagram meant retyping every caption and cropping every screenshot. The caption reader would have titled them 'britmart876 Year: 2020'.",
+      "fix": "js/snap-post.js, loaded by js/post-pro.js §PP-SNAP only when CU.id is in PP_SNAP_OWNERS. Reads the caption on the phone with vendor/ocr (nothing uploaded to be read), cuts out the photo, groups screenshots of one car, queues many cars. Also fixed for everyone: the preview step showed no photo (#adPreviewCard img stayed at the feed's opacity 0) and the success screen ran off both sides of a phone.",
+      "rule": "Keep it out of index.html and the service worker list so other visitors never download it. Gate by account id, never by name.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/post-pro.js",
+          "text": "PP_SNAP_OWNERS.indexOf(String(CU.id))"
+        },
+        {
+          "type": "absent",
+          "file": "index.html",
+          "text": "snap-post"
+        },
+        {
+          "type": "contains",
+          "file": "style.css",
+          "text": "#adPreviewCard .ad-card-img img { opacity: 1 !important"
+        }
+      ]
     }
   ]
 }

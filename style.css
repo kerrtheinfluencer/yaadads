@@ -5573,7 +5573,15 @@ html { scrollbar-color: rgba(255, 255, 255, .22) transparent; }
 }
 .pp-tour-skip:hover, .pp-tour-back:hover { color: var(--ink-on-glass); background: var(--glass-highlight); }
 /* ─ 🎉 Success screen — replaces the wizard body once the ad is live ── */
-.pp-success { display: none; }
+.pp-success { display: none; width: 100%; max-width: 560px; min-width: 0; box-sizing: border-box; padding: 0 18px; }
+/* the form behind it steps aside, or the two share the width of the screen */
+.modal.pp-success-mode { display: none !important; }
+.pp-success .pp-win, .pp-success .pp-win-link { max-width: 100%; box-sizing: border-box; }
+.pp-success .pp-win-cta .btn { justify-content: center; text-align: center; }
+.pp-success .pp-win-cta .btn-ghost { color: #fff !important; background: rgba(255,255,255,.12) !important; border-color: transparent !important; min-width: 0; white-space: nowrap; }
+.pp-success .pp-win-link-url { min-width: 0; }
+/* the preview photo is a local picture: it never gets the feed's "loaded" class, so the feed's fade-in left it invisible */
+#adPreviewCard .ad-card-img img { opacity: 1 !important; animation: none !important; }
 .pp-success.active { display: block; animation: ppFadeUp var(--dur-3) var(--ease-premium) both; }
 .modal.pp-success-mode { overflow: hidden; }
 .modal.pp-success-mode > h2,
