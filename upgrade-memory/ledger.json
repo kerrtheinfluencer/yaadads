@@ -990,6 +990,28 @@
       ]
     },
     {
+      "id": "password-only-in-sign-in-system",
+      "status": "active",
+      "since": "v4.5",
+      "area": "Accounts",
+      "title": "A password is set through the sign-in system, never saved in a table",
+      "problem": "Edit profile sent the new password to the profiles table, which has no such column: \"Could not find the 'password' column of 'profiles' in the schema cache\". Nobody could set or change a password there, and people who joined with Google could never add one. The same save built a request to put a new name on the person's ads but never sent it.",
+      "fix": "js/auth-account.js saveProfile: details go to profiles, the password goes to _db.auth.updateUser({ password }), the ads update is awaited.",
+      "rule": "Never add a password column anywhere and never put a password in a table row; the only place is _db.auth. A Supabase request does nothing until it is awaited or .then()ed.",
+      "guards": [
+        {
+          "type": "absent",
+          "file": "js/auth-account.js",
+          "text": "updates.password"
+        },
+        {
+          "type": "contains",
+          "file": "js/auth-account.js",
+          "text": "_db.auth.updateUser({ password })"
+        }
+      ]
+    },
+    {
       "id": "lens-never-blocks-scroll",
       "status": "active",
       "since": "v4.5",

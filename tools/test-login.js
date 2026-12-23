@@ -34,6 +34,9 @@ ok(/sign-in link/.test(friendly(true)({ message: 'Invalid login credentials' }))
 const gb = html.indexOf('onclick="signInWithGoogle()"', html.indexOf('id="ovAuth"'));
 ok(gb > 0 && gb < html.indexOf('id="fLogin"') && html.indexOf('id="authOr"') < html.indexOf('id="fLogin"'), 'Google comes first: most members joined with it and have no password');
 ok(/classList\.add\('try-google'\)/.test(fn(acct, 'doLogin')) && /#ovAuth\.try-google/.test(read('v3-glass.css')) && /classList\.remove\('new-pass', 'try-google'\)/.test(fn(acct, 'openAuth')), 'a wrong password points at the Google button, until the window is opened again');
+const sp = fn(acct, 'saveProfile');
+ok(/_db\.auth\.updateUser\(\{ password \}\)/.test(sp) && /sbUpdateUser\(CU\.id, \{ name, phone, parish \}\)/.test(sp) && !/updates\.password/.test(sp), 'Edit profile sets a password through the sign-in system, never in the profile');
+ok(/await _db\.from\('ads'\)\.update\(\{ seller_name/.test(sp), 'a new name really reaches your ads (the request used to be built but never sent)');
 ok(/id="fNewPass"/.test(html) && /updateUser\(\{ password: v \}\)/.test(acct) && /#ovAuth\.new-pass #fNewPass \{ display: block; \}/.test(css), '"Forgot password?" ends with a place to set the new one');
 ok(/if \(!_db\) return authErr\(/.test(fn(core, 'signInWithGoogle')), 'the Google button says so if sign-in could not load');
 

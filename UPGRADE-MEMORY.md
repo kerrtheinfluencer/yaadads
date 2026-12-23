@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 178 · release v4.5 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 179 · release v4.5 · package 4.4.0. The site never goes below these.
 
-39 active memories, 118 guards, 0 retired.
+40 active memories, 120 guards, 0 retired.
 
 ## Accessibility
 
@@ -43,6 +43,14 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Problem:** "The login doesn't work": most accounts are made with Google and have no password, but the sheet led with the email form and a big gold Log In button, with Google small and pale under it. A password typed there could never work.
 - **Fix:** index.html #ovAuth: the Google button comes first, white, with "or use an email and password" under it; the form's own button is the quiet one. A wrong password says there may be no password and rings the Google button (.try-google).
 - **Rule:** One main button per screen, and it must be the one that works for most people. Before calling a sign-in report a bug, look at the auth log and at how the account was made.
+- **Guards:** 2
+
+### A password is set through the sign-in system, never saved in a table  `password-only-in-sign-in-system`
+
+- **Since:** v4.5
+- **Problem:** Edit profile sent the new password to the profiles table, which has no such column: "Could not find the 'password' column of 'profiles' in the schema cache". Nobody could set or change a password there, and people who joined with Google could never add one. The same save built a request to put a new name on the person's ads but never sent it.
+- **Fix:** js/auth-account.js saveProfile: details go to profiles, the password goes to _db.auth.updateUser({ password }), the ads update is awaited.
+- **Rule:** Never add a password column anywhere and never put a password in a table row; the only place is _db.auth. A Supabase request does nothing until it is awaited or .then()ed.
 - **Guards:** 2
 
 ## Alerts

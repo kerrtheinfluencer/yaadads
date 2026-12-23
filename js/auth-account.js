@@ -841,20 +841,22 @@ async function saveProfile() {
   const password = document.getElementById('epPassword').value;
   const alertEl = document.getElementById('editProfileAlert');
 
-  if (!name) { alertEl.textContent='Name is required.'; alertEl.className='alert-box alert-err show'; return; }
+  const fail = function (m) { alertEl.textContent = m; alertEl.className = 'alert-box alert-err show'; alertEl.scrollIntoView({ block: 'center' }); };
+  if (!name) return fail('Name is required.');
+  if (password && password.length < 6) return fail('Password must be at least 6 characters.');
 
   const btn = document.getElementById('saveProfileBtn');
   btn.textContent = 'Saving…'; btn.disabled = true;
 
   try {
-    const updates = { name, phone, parish };
-    if (password && password.length >= 6) updates.password = password;
-    else if (password && password.length > 0) {
-      alertEl.textContent='Password must be at least 6 characters.'; alertEl.className='alert-box alert-err show';
-      btn.textContent='Save Changes'; btn.disabled=false; return;
+    await sbUpdateUser(CU.id, { name, phone, parish });
+    /* A password belongs to the sign-in system, never to the profile. This used to send it to the profile, which has
+       no place for one, so nobody could ever set or change a password here. Works for people who joined with Google too. */
+    if (password) {
+      const res = await _db.auth.updateUser({ password });
+      if (res.error) throw new Error('Your details were saved, but not the password. ' + friendlyAuthError(res.error));
+      document.getElementById('epPassword').value = '';
     }
-
-    await sbUpdateUser(CU.id, updates);
 
     // Update local session
     CU.name = name;
@@ -869,16 +871,16 @@ async function saveProfile() {
       ad.seller = name;
       ad.sellerInit = newInit;
     }
-    if (myAds.length) {
-      _db.from('ads').update({ seller_name: name, seller_init: newInit }).eq('seller_id', CU.id);
+    if (myAds.length) {      // awaited: a Supabase request is only sent once something waits for it
+      const r = await _db.from('ads').update({ seller_name: name, seller_init: newInit }).eq('seller_id', CU.id);
+      if (r.error) console.warn('[saveProfile] name on ads:', r.error.message);
     }
 
     renderNav(); renderProfileCard(); renderMyAds();
     closeOverlay('ovEditProfile');
-    showToast('Profile updated! ✅', '✅');
+    showToast(password ? 'Password saved. You can sign in with your email now' : 'Profile updated', '✅');
   } catch(e) {
-    alertEl.textContent = 'Update failed: ' + (e.message||'try again');
-    alertEl.className = 'alert-box alert-err show';
+    fail(e.message || 'That didn\'t save. Please try again.');
   } finally {
     btn.textContent = 'Save Changes'; btn.disabled = false;
   }

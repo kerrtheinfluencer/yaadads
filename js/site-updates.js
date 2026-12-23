@@ -564,6 +564,8 @@ var SITE_UPDATES = {
         'Easier sign-in: "Continue with Google" comes first, because that is how most members joined',
         'Fixed: the bending edge switched itself off on iPhones in Low Power Mode',
         'Fixed: seller pages now show when the seller joined',
+        'Fixed: Edit profile can now set or change your password, also if you joined with Google',
+        'Fixed: when you change your name, your ads show the new one',
       ],
       url: '/',
     },

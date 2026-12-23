@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "build": 178,
+  "build": 179,
   "release": "v4.5",
   "package": "4.4.0",
   "ledgerIds": [
@@ -33,6 +33,7 @@
     "no-transition-all-small-controls",
     "notification-popup-to-bell",
     "one-footer-on-phone",
+    "password-only-in-sign-in-system",
     "recent-strip-and-dock-overlap",
     "reduced-motion-respected",
     "saved-search-push-alerts",

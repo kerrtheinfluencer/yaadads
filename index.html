@@ -1388,8 +1388,8 @@ function v3HeroSearch(e){
       <select class="form-inp" id="epParish"></select>
     </div>
     <div class="form-grp">
-      <label class="form-lbl">New Password <span>(leave blank to keep current)</span></label>
-      <input class="form-inp" id="epPassword" type="password" placeholder="Enter new password">
+      <label class="form-lbl" for="epPassword">New password <span>(leave blank to keep things as they are)</span></label>
+      <input class="form-inp" id="epPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters">
     </div>
     <button class="btn btn-green btn-block btn-lg" onclick="saveProfile()" id="saveProfileBtn">Save Changes</button>
   </div>
