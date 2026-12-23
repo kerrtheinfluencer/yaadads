@@ -24,6 +24,7 @@
   var deskMQ = matchMedia('(min-width:1000px)'), calm = matchMedia('(prefers-reduced-motion: reduce)'), darkMQ = matchMedia('(prefers-color-scheme: dark)');
   function desk() { return deskMQ.matches; }
   function ga(n, p) { safe(function () { if (typeof gaEvent === 'function') gaEvent(n, p); }); }
+  function did(a, what) { if (window.YaadTrack) YaadTrack.did(a, what); }
 
   /* ── 1. day and night ── */
   function mode() { return root.getAttribute('data-mode') === 'night' ? 'night' : 'day'; }
@@ -568,10 +569,11 @@
   function find(q) {
     q = String(q || '').trim(); var i = $('navSearchInput'); if (i) i.value = q; closeSug(true); if (!q) { clearAll(); return; }
     safe(function () { if (typeof saveRecentSearch === 'function') saveRecentSearch(q); else { var s = L.searches.filter(function (x) { return x !== q; }); s.unshift(q); L.searches = s; } });
-    safe(function () { searchQ = q; lastQ = q; }); setQuery(q); ga('search', { search_term: q });
+    safe(function () { searchQ = q; lastQ = q; }); setQuery(q);
     var home = document.querySelector('#page-home.active'); if (!home && typeof goPage === 'function') goPage('home');
-    draw({ first: true }); setTimeout(function () { scrollTo({ top: 0, behavior: 'auto' }); }, home ? 0 : 60);
+    draw({ first: true }); asked(q); setTimeout(function () { scrollTo({ top: 0, behavior: 'auto' }); }, home ? 0 : 60);
   }
+  function asked(q) { if (window.YaadTrack && ads().length) YaadTrack.search(q, list.length); }                  // what people look for, and whether it was here
   function clearAll() { S.q = ''; S.words = []; clearFilters(); if (S.sort === 'best') S.sort = 'newest'; var i = $('navSearchInput'); if (i) i.value = ''; safe(function () { searchQ = ''; lastQ = ''; window._aiFilters = null; lastAF = null; }); draw({ first: true }); }
   function saveSearch() {
     if (!S.q || typeof saveSearchAlert !== 'function') return;
@@ -619,7 +621,7 @@
     if (typeof findAd === 'function' && findAd(a.id) && typeof openDetail === 'function') openDetail(a.id); else { var u = urlOf(a); if (u) location.href = u.replace(/^https?:\/\/[^/]+/, ''); }
   }
   function fav(id) {
-    if (typeof togFav === 'function') togFav(id); var on = faved(id);
+    if (typeof togFav === 'function') togFav(id); var on = faved(id); if (on) did(adById(id), 'save');
     Array.prototype.forEach.call(document.querySelectorAll('[data-ad="' + id + '"] [data-fav],[data-ad="' + id + '"] [data-act="fav"]'), function (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); if (on && b.animate && !calm.matches) b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.28)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1.2)' }); });
   }
   function act(k, id) {
@@ -627,8 +629,8 @@
     if (k === 'open') open(id);
     else if (k === 'fav') fav(id);
     else if (k === 'cmp') toggleCmp(id);
-    else if (k === 'msg') { ga('contact', { how: 'message' }); if (typeof CU !== 'undefined' && !CU) { openAuth('login'); return; } if (typeof openChat === 'function') openChat(a.id, a.sellerId, a.seller || 'Seller', a.sellerInit || initials(a.seller || '?')); }
-    else if (k === 'wa') ga('contact', { how: 'whatsapp' });
+    else if (k === 'msg') { did(a, 'msg'); if (window.V5App) V5App.talk(a); }
+    else if (k === 'wa') did(a, 'wa');
     else if (k === 'edit') { if (typeof openEditAd === 'function') openEditAd(a.id); }
     else if (k === 'sold') { if (typeof toggleSold === 'function') Promise.resolve(toggleSold(a.id)).then(function () { draw({ keep: true }); }); }
   }
@@ -711,7 +713,7 @@
       var u = new URLSearchParams(location.search), q = u.get('q'), c = u.get('cat'), p = u.get('parish');
       if (!q && !c && !p) return o && o.apply(this, arguments);
       if (typeof CAT_MAP !== 'undefined' && c && CAT_MAP[c]) activeF = c; if (p) window._aiFilters = { parish: p };
-      if (q) { searchQ = q.slice(0, 120); var i = $('navSearchInput'); if (i) i.value = searchQ; } draw({ first: true });
+      if (q) { searchQ = q.slice(0, 120); var i = $('navSearchInput'); if (i) i.value = searchQ; } draw({ first: true }); if (q) asked(searchQ);
     };
   });
   safe(function () { var o = window.openDetail; if (typeof o === 'function') window.openDetail = function (id) { safe(function () { if (id) remember(String(id)); }); var a = adById(id); if (a) tintBy(a); return o.apply(this, arguments); }; });

@@ -2,7 +2,7 @@
    §V5-KIT — what every v5 screen shares: icons, prices, tidy titles, facts read
    from an ad, which shelf an ad belongs on, and the page colour.
    ───────────────────────────────────────────────────────────────────────────
-   Pure functions, no DOM except tint(). Works in the browser (window.V5) and in
+   Pure functions, no DOM except tint() and photos that fail. Works in the browser (window.V5) and in
    Node (require), because generate-pages.js builds the static ad pages with the
    same code the app uses.
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -23,7 +23,7 @@
     house: 'M5 20V9.500L12 4l7 5.500V20zM9.500 20v-5.500h5V20',
     tools: 'M14.500 6.500a4 4 0 0 0-5.300 4.900L4 16.600 7.400 20l5.200-5.200a4 4 0 0 0 4.900-5.300l-2.600 2.600-2.500-.6-.6-2.500z',
     box: 'M4.500 8L12 4l7.500 4v8L12 20l-7.500-4zM4.500 8l7.500 4 7.500-4M12 12v8',
-    all: 'M4.500 4.500h6v6h-6zM13.500 4.500h6v6h-6zM4.500 13.500h6v6h-6zM13.500 13.500h6v6h-6z',
+    chart: 'M5.500 19.500v-6M12 19.500V5M18.500 19.500v-10', all: 'M4.500 4.500h6v6h-6zM13.500 4.500h6v6h-6zM4.500 13.500h6v6h-6zM13.500 13.500h6v6h-6z',
     fuel: 'M5 20V6a1.500 1.500 0 0 1 1.500-1.500h6A1.500 1.500 0 0 1 14 6v14M4 20h11M7.500 8h4v3h-4zM14 12h1.500a1.500 1.500 0 0 1 1.500 1.500V17a1.500 1.500 0 0 0 3 0V9l-3-3',
     ship: 'M4 15l1.500 4.500h13L20 15l-8-2.500zM6.500 14V9.500h11V14M9.500 9.500V6h5v3.500',
     plus: 'M12 5v14M5 12h14', x: 'M6.500 6.500l11 11M17.500 6.500l-11 11',
@@ -226,6 +226,18 @@
     return 'https://wa.me/' + n + '?text=' + encodeURIComponent('Hi! I saw your ad on Yaad Adz: ' + clean(ad.title) + (url ? ' - ' + url : ''));
   }
 
+  /* a phone number that is probably a slip: too short, made up, or one or two digits away from the one on the
+     seller's other ads. Buyers would ring a stranger. → null, { short }, { fake } or { usual: '876-228-1607' } */
+  function tenOf(p) { var d = String(p || '').replace(/\D/g, ''); return d.length === 11 && d.charAt(0) === '1' ? d.slice(1) : d.length === 7 ? '876' + d : d; }
+  function phoneSlip(p, others) {
+    var d = tenOf(p), n = {}, best = '', off = 0, i; if (!d) return null;
+    if (d.length !== 10) return d.length < 10 ? { short: true } : null;                    // longer ones are from abroad
+    if (/^\d{3}(1234567|(\d)\2{6})$/.test(d)) return { fake: true };
+    (others || []).forEach(function (o) { var t = tenOf(o); if (t.length === 10) { n[t] = (n[t] || 0) + 1; if (!best || n[t] > n[best]) best = t; } });
+    if (!best || n[best] < 2 || (n[d] || 0) * 3 >= n[best]) return null; for (i = 0; i < 10; i++) if (d.charAt(i) !== best.charAt(i)) off++;
+    return off < 3 ? { usual: best.slice(0, 3) + '-' + best.slice(3, 6) + '-' + best.slice(6) } : null;
+  }
+
   /* ── the page takes the photo's colour ──
      Counts the photo's pixels by hue, ignores greys, and turns the winner into three
      quiet shades: one for the bright page, two for the dark one. Grey photos give a
@@ -285,5 +297,36 @@
     return m ? m[0].trim() : d.length > 150 ? d.slice(0, 150).replace(/\s+\S*$/, '') + '…' : d;
   }
 
-  return { icon: icon, D: D, esc: esc, saying: saying, n0: n0, price: price, short: short, shortMoney: shortMoney, realPrice: realPrice, rent: rent, clean: clean, make: make, model: model, niceModel: nice, MODELS: MODELS, features: features, prose: prose, facts: facts, kind: kind, line: line, shelf: shelf, SHELVES: SHELVES, when: when, pic: pic, wa: wa, best: best, tint: tint, shadesOf: shadesOf, shades: shades, PLAIN: PLAIN };
+  /* ── a row of upright bars: days, weeks or hours. Point at one, or slide a finger along, and it says what it stands for ──
+     list: [{n, t: 'Monday 22 December', v: '14 people', soft: true while that day is still running}]
+     o: {label: the whole thing in words, x: [[0, '10 Dec'], [13, 'Today']], grid: true for the two lines and their figures} */
+  function roof(n) { var p = Math.pow(10, Math.floor(Math.log(Math.max(n, 1)) / Math.LN10)), m = [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10], i = 0; while (m[i] * p < n || m[i] * p % 2) i++; return m[i] * p; }
+  function bars(list, o) {
+    var most = Math.max.apply(null, [0].concat(list.map(function (b) { return b.n; }))), top = o.grid ? roof(most) : Math.max(most, 1), k = list.length, peak = o.grid || !most ? -1 : list.map(function (b) { return b.n; }).lastIndexOf(most);   // no lines: the tallest bar says its figure
+    return '<div class="v5-bars" data-bars role="img" aria-label="' + esc(o.label) + '"><div class="b">' + (o.grid ? '<span class="g" style="bottom:100%">' + n0(top) + '</span><span class="g" style="bottom:50%">' + n0(top / 2) + '</span>' : '') +
+      list.map(function (b, i) { return '<i' + (b.soft ? ' class="soft"' : '') + ' data-t="' + esc(b.t) + '" data-v="' + esc(b.v) + '">' + (i === peak ? '<u style="bottom:100%">' + n0(b.n) + '</u>' : '') + '<s style="height:' + (b.n ? Math.max(2.5, b.n / top * 100).toFixed(1) : 0) + '%"></s></i>'; }).join('') + '</div><div class="x">' +
+      (o.x || []).map(function (x) { var p = (x[0] + 0.5) / k * 100; return '<span style="' + (k > 10 && x[0] === 0 ? 'left:0' : k > 10 && x[0] === k - 1 ? 'right:0' : 'left:' + p.toFixed(2) + '%;transform:translateX(-50%)') + '">' + esc(x[1]) + '</span>'; }).join('') + '</div><div class="tip" hidden><b></b><span></span></div></div>';
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) (function () {
+    var on = null;
+    function off() { if (!on) return; var x = on; on = null; x.classList.remove('at'); x.querySelector('.tip').hidden = true; Array.prototype.forEach.call(x.querySelectorAll('i.on'), function (i) { i.classList.remove('on'); }); }
+    function at(e) {
+      var w = e.target.closest && e.target.closest('[data-bars]'); if (w !== on) off(); if (!w) return;
+      var b = w.querySelector('.b'), c = b.querySelectorAll('i'), r = b.getBoundingClientRect(), i = Math.max(0, Math.min(c.length - 1, Math.floor((e.clientX - r.left) / r.width * c.length))), t = w.querySelector('.tip'), z = c[i]; if (!z) return;
+      on = w; w.classList.add('at'); Array.prototype.forEach.call(c, function (x) { x.classList.toggle('on', x === z); });
+      t.firstChild.textContent = z.getAttribute('data-v'); t.lastChild.textContent = z.getAttribute('data-t'); t.hidden = false;
+      var half = t.offsetWidth / 2, mid = (i + 0.5) / c.length * r.width; t.style.left = Math.max(half, Math.min(r.width - half, mid)) + 'px';
+    }
+    document.addEventListener('pointermove', at, { passive: true }); document.addEventListener('pointerdown', at, { passive: true }); document.addEventListener('scroll', function () { if (on && matchMedia('(hover:hover)').matches) off(); }, { passive: true, capture: true });
+  })();
+
+  /* a photo that cannot be loaded (no signal, or deleted) leaves its quiet box, not the browser's broken picture */
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    var gone = function (i) { if (i && i.tagName === 'IMG' && i.getAttribute('src')) i.classList.add('v5-gone'); };
+    document.addEventListener('error', function (e) { gone(e.target); }, true);
+    document.addEventListener('load', function (e) { if (e.target && e.target.tagName === 'IMG') e.target.classList.remove('v5-gone'); }, true);
+    for (var im0 = document.images || [], k0 = 0; k0 < im0.length; k0++) if (im0[k0].complete && !im0[k0].naturalWidth) gone(im0[k0]);
+  }
+
+  return { bars: bars, icon: icon, D: D, esc: esc, saying: saying, phoneSlip: phoneSlip, n0: n0, price: price, short: short, shortMoney: shortMoney, realPrice: realPrice, rent: rent, clean: clean, make: make, model: model, niceModel: nice, MODELS: MODELS, features: features, prose: prose, facts: facts, kind: kind, line: line, shelf: shelf, SHELVES: SHELVES, when: when, pic: pic, wa: wa, best: best, tint: tint, shadesOf: shadesOf, shades: shades, PLAIN: PLAIN };
 });

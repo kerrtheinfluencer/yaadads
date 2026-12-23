@@ -1,4 +1,5 @@
 -- Yaad Adz — daily visit counter (home + gas pages). Run once in Supabase → SQL Editor.
+-- REPLACED by sql/numbers.sql (build 184): the function below now only answers "how many people came today". Kept for its history table.
 -- Safe to re-run. Leaves the older increment_site_visit() function alone; the site tries this one first.
 
 create table if not exists public.site_visit_days (

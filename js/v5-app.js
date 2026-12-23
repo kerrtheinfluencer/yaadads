@@ -102,9 +102,6 @@
     openChat(a.id, a.sellerId, a.seller || 'Seller', a.sellerInit || initials(a.seller || '?'));
     if (words) setTimeout(function () { var i = $('chatInput') || document.querySelector('#ovChat textarea, #ovChat input[type=text]'); if (i) { i.value = words; i.dispatchEvent(new Event('input', { bubbles: true })); if (H.desk()) i.focus(); } }, 60);
   }
-  function seen(a) {                                              // the same view count openDetail() sends
-    a.views = (a.views || 0) + 1; safe(function () { fetch(CFG.supabase.url + '/rest/v1/ads?id=eq.' + a.id, { method: 'PATCH', keepalive: true, headers: { apikey: CFG.supabase.key, Authorization: 'Bearer ' + CFG.supabase.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ views: a.views }) }).catch(function () {}); });
-  }
   function sellerOf(a) {
     var l = H.ads().filter(function (b) { return b.sellerId && b.sellerId === a.sellerId && b.status !== 'sold'; }), c = l.filter(function (b) { return K.facts(b).shelf === 'cars'; }).length;
     return { n: l.length, noun: l.length && c === l.length ? 'cars' : 'ads', href: '#', hue: hue(a.seller) };
@@ -119,10 +116,10 @@
     var list = H.around(a.id), at = list.map(function (x) { return x.id; }).indexOf(a.id), slug = slugify(a), url = adPageUrl(slug), all = H.ads(), base = location.origin && location.origin !== 'null' ? location.origin : 'https://yaadadz.com';
     var ctx = {
       url: url, home: '/', back: { href: '/', text: WAY[came.p] || H.backWords(list.length, K.facts(a).shelf) }, pos: { i: at, n: list.length }, same: A.sameModel(a, all), like: A.alike(a, all, 5),
-      href: function (b) { return '/ad/' + slugify(b) + '.html'; }, seller: sellerOf(a), faved: H.faved(a.id), mine: me() && a.sellerId === me().id, scan: H.desk() ? (/localhost/.test(base) ? 'https://yaadadz.com' : base) + '/?ad=' + a.id : '',
+      href: function (b) { return '/ad/' + slugify(b) + '.html'; }, seller: sellerOf(a), faved: H.faved(a.id), mine: me() && a.sellerId === me().id, scan: H.desk() ? (/localhost/.test(base) ? 'https://yaadadz.com' : base) + '/?ad=' + a.id + '&s=qr' : '',
       say: toast,
       onphoto: function (u) { K.tint(u, H.wear); }, save: function () { H.fav(a.id); return H.faved(a.id); }, open: function (id) { openDetail(id); }, ask: function (w) { talk(a, w); },
-      step: function (d) { var b = list[at + d]; if (!b) return; seen(b); showAd(b); H.tintBy(b); address(adPath(b), Object.assign({}, history.state, { yaDetail: b.id })); },
+      step: function (d) { var b = list[at + d]; if (!b) return; if (window.YaadTrack) YaadTrack.look(b); showAd(b); H.tintBy(b); address(adPath(b), Object.assign({}, history.state, { yaDetail: b.id })); },
       onback: function () { goBackFromDetail(); }, onmsg: function () { talk(a); }, onbrain: function () { if (typeof askAboutAd === 'function') askAboutAd(a.id); }, onseller: function () { openProfile(a.sellerId); }, onedit: function () { openEditAd(a.id); },
       onsold: function () { Promise.resolve(toggleSold(a.id)).then(function () { showAd(adById(a.id) || a); }); }, onwa: function () { return true; }, oncall: function () { return true; }
     };
@@ -130,6 +127,7 @@
     A.wire(host, a, ctx); H.tintBy(a);
     var rep = host.querySelector('[data-ad-report]'); if (rep && a.status !== 'sold' && !ctx.mine && typeof renderReportLink === 'function') { var r = renderReportLink(a); r.innerHTML = ic('flag', 17, 2) + 'Report this ad'; r.removeAttribute('aria-label'); rep.appendChild(r); }
     var rv = host.querySelector('[data-ad-reviews]'); if (rv && window.AdFeedback) { rv.dataset.adId = a.id; rv.dataset.sellerId = a.sellerId || ''; AdFeedback.mount(rv, _db); }
+    if (ctx.mine) { paintHow(host, a); numbers(function () { if (showing === a.id) paintHow(host, a); }); }
     since(host, a); goPage('detail'); scrollTo(0, 0);
     safe(function () { document.title = K.clean(a.title) + ' — ' + K.price(a) + ' | Yaad Adz Jamaica'; if (window.SEO && SEO.setCanonical) SEO.setCanonical('/ad/' + slug + '.html'); });
   }
@@ -206,16 +204,50 @@
     }).join('') + '</div>';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cmp-saved]'); if (!b) return; var ids = Array.prototype.map.call(document.querySelectorAll('#v3SavedBody .v3s-sc'), function (x) { return x.getAttribute('data-id'); }).filter(function (id) { var a = adById(id); return a && K.facts(a).shelf === 'cars' && a.status !== 'sold'; }); H.compare(ids.slice(0, 3)); });
+  /* how your ads are doing: who looked and who got in touch. The database gives each seller their own and nobody else's (my_numbers, sql/numbers.sql) */
+  var nums = null, numsAt = 0, numsFor = '';
+  function numbers(then) {
+    var u = me(); if (!u || typeof _db === 'undefined' || !_db) return; if (numsFor !== u.id) { nums = null; numsAt = 0; numsFor = u.id; }
+    if (Date.now() - numsAt < 60000) return; numsAt = Date.now();
+    safe(function () { Promise.resolve(_db.rpc('my_numbers')).then(function (r) { if (r && !r.error && r.data && !Array.isArray(r.data) && (me() || {}).id === numsFor) { nums = r.data; then(); } }).catch(function () { numsAt = 0; }); });
+  }
+  function numsOf(a) { return nums && nums[a.id] || null; }
+  function add(l) { return l.reduce(function (x, y) { return x + y; }, 0); }
+  function seenText(a) {
+    var n = numsOf(a), v = n ? n.seen : a.views || 0, w = n ? add(n.days.slice(-7)) : 0;
+    return !v ? 'Not seen yet' : (v === 1 ? 'Seen once' : 'Seen ' + K.n0(v) + ' times') + (!n || v === 1 ? '' : !w ? ', none this week' : w >= v ? ', all this week' : ', ' + K.n0(w) + ' this week');
+  }
+  var DID = [['wa', 'wa', 'WhatsApp', 'on WhatsApp'], ['call', 'call', 'Calls', 'calls'], ['msg', 'chat', 'Messages', 'messages'], ['save', 'heart', 'Saved', 'times saved'], ['share', 'share', 'Shared', 'times shared']];
+  function didText(a) { var n = numsOf(a), l = n ? DID.filter(function (d) { return n[d[0]]; }) : []; return l.length ? '<span class="did">' + l.map(function (d) { return '<span title="' + d[2] + '">' + ic(d[1], 16, 2) + '<b>' + K.n0(n[d[0]]) + '</b><span class="v5-sr"> ' + d[3] + '</span></span>'; }).join('') + '</span>' : ''; }
+  function dayBefore(k) { return new Date(Date.now() - 5 * 36e5 - k * 864e5); }                       // Jamaica never changes its clocks
+  function dayName(d, short) { return d.toLocaleDateString('en-GB', short ? { day: 'numeric', month: 'short', timeZone: 'UTC' } : { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); }
+  function paintHow(host, a) {                                      // on your own ad: two weeks of looks, and what came of them
+    var h = host.querySelector('[data-how]'), n = numsOf(a); if (!h || !n) return;
+    var k = n.days.length, w = add(n.days.slice(-7)), t = n.asks, days = n.days.map(function (v, i) { var b = k - 1 - i; return { n: v, soft: !b, t: b ? dayName(dayBefore(b)) : 'Today so far', v: v ? 'Seen ' + (v === 1 ? 'once' : v + ' times') : 'Not seen' }; });
+    h.innerHTML = '<h2>How it’s doing</h2><p class="n">' + seenText(a) + '. ' + (t ? (t === 1 ? 'One person' : K.n0(t) + ' people') + ' got in touch.' : n.seen > 14 ? 'Nobody has got in touch yet. A better first photo or a lower price often helps.' : 'Nobody has got in touch yet.') + '</p>' +
+      K.bars(days, { label: 'Times seen each day for two weeks, ' + add(n.days) + ' in all, ' + w + ' in the last seven days', x: [[0, dayName(dayBefore(k - 1), true)], [k - 1, 'Today']] }) +
+      '<dl class="v5-dl">' + DID.map(function (d) { return '<div><dt>' + d[2] + '</dt><dd>' + K.n0(n[d[0]]) + '</dd></div>'; }).join('') + '</dl><p class="q">Each person counts once a day. You don’t count.</p>'; h.hidden = false;
+  }
   window.renderProfileCard = function () {
     var h = $('profileCard'), u = me(); if (!h) return; if (!u) { h.innerHTML = ''; return; }
-    var my = H.ads().filter(function (a) { return a.sellerId === u.id; }), up = my.filter(function (a) { return a.status !== 'sold'; }).length, seen = my.reduce(function (s, a) { return s + (a.views || 0); }, 0);
-    h.innerHTML = '<div class="v5-mecard"><div class="id">' + av(u.name, null, 60) + '<div><b>' + esc(u.name || 'Member') + '</b><small>' + esc(u.email || '') + '</small>' + (u.parish ? '<small>' + esc(u.parish) + '</small>' : '') + '</div></div><dl class="v5-dl"><div><dt>For sale</dt><dd>' + up + '</dd></div><div><dt>Sold</dt><dd>' + (my.length - up) + '</dd></div><div><dt>Times seen</dt><dd>' + K.n0(seen) + '</dd></div></dl><button type="button" class="v5-btn" onclick="openEditProfile()">Edit profile</button>' +
-      '<div class="v5-looks" role="group" aria-label="Look"><button type="button" data-v5-look="day">' + ic('sun', 18) + 'Day</button><button type="button" data-v5-look="night">' + ic('moon', 18) + 'Night</button><button type="button" data-v5-look="auto">Auto</button></div></div>'; H.paintMode();
+    var my = H.ads().filter(function (a) { return a.sellerId === u.id; }), up = my.filter(function (a) { return a.status !== 'sold'; }).length, looks = 0, asks = 0; my.forEach(function (a) { var n = numsOf(a); looks += n ? n.seen : a.views || 0; asks += n ? n.asks : 0; });
+    h.innerHTML = '<div class="v5-mecard"><div class="id">' + av(u.name, null, 60) + '<div><b>' + esc(u.name || 'Member') + '</b><small>' + esc(u.email || '') + '</small>' + (u.parish ? '<small>' + esc(u.parish) + '</small>' : '') + '</div></div><dl class="v5-dl"><div><dt>For sale</dt><dd>' + up + '</dd></div><div><dt>Sold</dt><dd>' + (my.length - up) + '</dd></div><div><dt>' + (nums ? 'Seen' : 'Times seen') + '</dt><dd>' + K.n0(looks) + '</dd></div>' + (nums ? '<div><dt>Contacts</dt><dd>' + K.n0(asks) + '</dd></div>' : '') + '</dl><button type="button" class="v5-btn" onclick="openEditProfile()">Edit profile</button>' +
+      '<div class="v5-looks" role="group" aria-label="Look"><button type="button" data-v5-look="day">' + ic('sun', 18) + 'Day</button><button type="button" data-v5-look="night">' + ic('moon', 18) + 'Night</button><button type="button" data-v5-look="auto">Auto</button></div></div>'; H.paintMode(); boss();
   };
+  /* the owner of the site gets a way to the site's own numbers, and is never counted on this device again */
+  function boss() {
+    var u = me(), menu = $('v3MeMenu'), row = $('v5Boss'); if (!u || !menu || typeof _db === 'undefined' || !_db) { if (row) row.remove(); return; }
+    var k = 'ya_v5_boss', known = safe(function () { return JSON.parse(localStorage.getItem(k) || 'null'); }), show = function (yes) {
+      var r = $('v5Boss'); if (!yes || (me() || {}).id !== u.id) { if (r) r.remove(); return; } if (window.YaadTrack) YaadTrack.owner(); if (r) return;
+      menu.insertAdjacentHTML('afterbegin', '<a class="v3s-row" id="v5Boss" href="/numbers.html"><span class="v3s-ric">' + ic('chart', 21, 2.4) + '</span><span class="v3s-rmid"><b>Site numbers</b><span>Who comes, and what they look for</span></span><span class="v3s-chev">' + ic('right', 18, 2) + '</span></a>');
+    };
+    if (known && known.id === u.id) { show(known.yes); if (Date.now() - known.at < (known.yes ? 7 : 1) * 864e5) return; }
+    safe(function () { Promise.resolve(_db.rpc('is_owner')).then(function (r) { if (!r || r.error || typeof r.data !== 'boolean') return; safe(function () { localStorage.setItem(k, JSON.stringify({ id: u.id, yes: r.data, at: Date.now() })); }); show(r.data); }).catch(function () {}); });
+  }
   var myQ = '', myF = 'up';
   function myRow(a) {
     var sold = a.status === 'sold', id = esc(a.id);
-    return '<div class="v5-myad' + (sold ? ' sold' : '') + '" data-ad="' + id + '"><button type="button" class="pic" data-my="open" aria-label="Open ' + esc(K.clean(a.title)) + '">' + thumb(a, 480) + (sold ? '<span class="v5-tag">Sold</span>' : '') + '</button><div class="t"><b>' + esc(K.facts(a).title) + '</b><span class="p' + (K.realPrice(a) ? '' : ' warn') + '">' + (K.realPrice(a) ? esc(K.price(a)) : 'Price looks wrong: J$' + esc(a.price)) + '</span><small>' + (a.views > 1 ? 'Seen ' + K.n0(a.views) + ' times, posted ' : a.views ? 'Seen once, posted ' : 'Not seen yet, posted ') + esc(K.when(a.date)) + '</small></div>' +
+    return '<div class="v5-myad' + (sold ? ' sold' : '') + '" data-ad="' + id + '"><button type="button" class="pic" data-my="open" aria-label="Open ' + esc(K.clean(a.title)) + '">' + thumb(a, 480) + (sold ? '<span class="v5-tag">Sold</span>' : '') + '</button><div class="t"><b>' + esc(K.facts(a).title) + '</b><span class="p' + (K.realPrice(a) ? '' : ' warn') + '">' + (K.realPrice(a) ? esc(K.price(a)) : 'Price looks wrong: J$' + esc(a.price)) + '</span><small>' + seenText(a) + '</small>' + didText(a) + '<small class="when">Posted ' + esc(K.when(a.date)) + '</small></div>' +
       '<div class="r"><button type="button" class="v5-btn sm" data-my="edit">Edit</button><button type="button" class="v5-btn sm" data-my="sold">' + (sold ? 'Put back up' : 'Mark as sold') + '</button><button type="button" class="v5-ib" data-my="share" aria-label="Share" title="Share">' + ic('share', 19) + '</button><button type="button" class="v5-ib" data-my="del" aria-label="Delete" title="Delete">' + ic('trash', 19) + '</button></div></div>';
   }
   function myList() {
@@ -224,7 +256,7 @@
     return show.length ? show.map(myRow).join('') : '<p class="v5-none">' + (q ? 'None of your ads match “' + esc(myQ) + '”.' : myF === 'sold' ? 'Nothing sold yet.' : 'Nothing up for sale right now.') + '</p>';
   }
   window.renderMyAds = function () {
-    window.renderProfileCard(); var b = $('myAdsBox'), u = me(); if (!b) return;
+    window.renderProfileCard(); var b = $('myAdsBox'), u = me(); if (!b) return; numbers(function () { window.renderProfileCard(); if ($('v5MyList')) $('v5MyList').innerHTML = myList(); });
     if (!u) { b.innerHTML = blank('Sign in to see your ads', 'Post, edit and mark things as sold from here.', 'Sign in', 'login'); return; }
     var l = H.ads().filter(function (a) { return a.sellerId === u.id; }), sold = l.filter(function (a) { return a.status === 'sold'; }).length;
     if (!l.length) { b.innerHTML = blank('Nothing for sale yet', 'Take a few photos and post your first ad. It’s free.', 'Post an ad', 'post'); return; }
@@ -246,7 +278,7 @@
     h.innerHTML = '<header class="v5-prof-h">' + av(name, a.sellerInit, 72) + '<div><h1>' + esc(name) + '</h1><p><span>' + up.length + (up.length === 1 ? ' ad' : ' ads') + ' up now</span>' + (sold ? '<span>' + sold + ' sold</span>' : '') + '<span>' + esc(place) + '</span><span id="profJoinDate"></span></p></div>' + (self || !up.length ? '' : '<button type="button" class="v5-btn strong" data-prof-msg>Message</button>') + '</header>' +
       K.SHELVES.filter(function (s) { return by[s.id]; }).map(function (s) { return '<section><h2>' + s.name + '</h2><div class="v5-wall" style="--shape:' + (s.id === 'cars' || s.id === 'homes' ? '4/3' : '1/1') + '">' + by[s.id].map(function (x, i) { return H.tile(x, i).replace('v5-tile on', 'v5-tile'); }).join('') + '</div></section>'; }).join('');
     openOverlay('ovProfile'); h.parentNode.scrollTop = 0;
-    var b = h.querySelector('[data-prof-msg]'); if (b) b.addEventListener('click', function () { closeOverlay('ovProfile'); talk(up[0]); });
+    var b = h.querySelector('[data-prof-msg]'); if (b) b.addEventListener('click', function () { closeOverlay('ovProfile'); if (window.YaadTrack) YaadTrack.did(up[0], 'msg'); talk(up[0]); });
     safe(function () { memberSince(id).then(function (j) { var d = new Date(j), s = $('profJoinDate'); if (j && !isNaN(d) && s) s.textContent = 'Here since ' + d.toLocaleDateString('en-JM', { month: 'long', year: 'numeric' }); }).catch(function () {}); });
   };
   /* your own link to bring friends in. The older window never filled the link in, and its share buttons did nothing. */
@@ -289,7 +321,7 @@
     if (docked(id)) { if (!document.querySelector('.overlay.open:not(#ovChat)')) document.body.style.overflow = ''; } else { var m = o.querySelector('.modal'); if (m && !was) { m.setAttribute('tabindex', '-1'); m.focus({ preventScroll: true }); m.scrollTop = 0; } }
     if (!was && window.CloseWatcher && !H.desk()) safe(function () { var w = watchers[id] = new CloseWatcher(); w.onclose = function () { watchers[id] = null; closeOverlay(id); }; });
     each(o.querySelectorAll('option'), function (x) { EMO.lastIndex = 0; if (EMO.test(x.textContent)) x.textContent = plain(x.textContent); });
-    if (id === 'ovAuth') paintAuth(); if (id === 'ovPost') paintPost(); if (id === 'ovEditAd' && $('saveEditAdBtn')) $('saveEditAdBtn').textContent = 'Save changes'; if (id === 'ovEditProfile' && $('saveProfileBtn')) $('saveProfileBtn').textContent = 'Save changes'; if (id === 'ovChat') root.classList.add('v5-chat');
+    if (id === 'ovAuth') paintAuth(); if (id === 'ovPost') paintPost(); if (id === 'ovEditAd' && $('saveEditAdBtn')) { $('saveEditAdBtn').textContent = 'Save changes'; setTimeout(function () { phoneLook('eaPhone'); }, 0); } if (id === 'ovEditProfile' && $('saveProfileBtn')) $('saveProfileBtn').textContent = 'Save changes'; if (id === 'ovChat') root.classList.add('v5-chat');
   };
   window.closeOverlay = function (id) {
     var o = $(id), was = o && o.classList.contains('open'); close0(id); if (!was) return;
@@ -370,6 +402,17 @@
   function draft() { var p = (typeof uploadPhotos !== 'undefined' ? uploadPhotos : []).map(function (x) { return x.preview || x.url; }).filter(Boolean); return { id: 'draft', title: val('aTitle'), price: parseFloat(val('aPrice')) || 0, parish: val('aParish'), category: val('aCat') || 'other', desc: val('aDesc'), phone: val('aPhone'), photos: p, image: p[0] || '', date: new Date().toISOString(), status: 'active', neg: $('aNeg') && $('aNeg').checked }; }
   /* "1.8" for a car means 1.8 million: say so before it goes up */
   function slip(d) { var p = d.price, low = { vehicles: 1e4, property: 1e4 }[d.category]; if (!p || !low || p >= low || K.facts(d).shelf === 'else' || K.facts(d).shelf === 'services') return 0; return p < 100 ? Math.round(p * 1e6) : p < 1e4 ? Math.round(p * 1e3) : 0; }
+  /* the same for a phone number (js/v5-kit.js phoneSlip): said under the box, with the usual number one press away */
+  function phoneLook(id) {
+    var i = $(id), u = me(), s, h; if (!i || !u) return null;
+    s = K.phoneSlip(i.value, H.ads().filter(function (a) { return a.sellerId === u.id && a.id !== (id === 'eaPhone' && typeof _editAdId !== 'undefined' ? _editAdId : ''); }).map(function (a) { return a.phone; }));
+    h = i.parentNode.querySelector('.v5-slip'); if (!s) { if (h) h.remove(); return null; } if (!h) { h = el('<p class="v5-slip" role="status"></p>'); i.parentNode.appendChild(h); }
+    var t = s.usual ? 'Your other ads have ' + esc(s.usual) + '. <button type="button" data-use="' + esc(s.usual) + '">Use that one</button>' : s.fake ? 'That doesn’t look like a real number.' : 'That number looks too short.';
+    if (h.said !== t) { h.said = t; h.innerHTML = t; if (document.activeElement === i) h.scrollIntoView({ block: 'nearest' }); } return s;                          // redrawing it would swallow the press on its button
+  }
+  document.addEventListener('input', function (e) { if (e.target.id === 'aPhone' || e.target.id === 'eaPhone') { clearTimeout(phoneLook.t); var id = e.target.id; phoneLook.t = setTimeout(function () { phoneLook(id); }, 700); } });
+  document.addEventListener('focusout', function (e) { if (e.target.id === 'aPhone' || e.target.id === 'eaPhone') phoneLook(e.target.id); });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.v5-slip [data-use]'), i; if (!b) return; i = b.closest('.form-grp').querySelector('input'); i.value = b.getAttribute('data-use'); i.dispatchEvent(new Event('input', { bubbles: true })); phoneLook(i.id); if (H.desk()) i.focus(); });
   function preview() {
     var ov = $('ovPost'); if (!ov || !ov.classList.contains('open')) return; var d = draft(), f = K.facts(d), n = d.photos.length, s = slip(d);
     var card = '<div class="v5-tile"><span class="v5-ph">' + (d.image ? '<img src="' + esc(d.image) + '" alt="">' : '<span class="ph">' + ic('camera', 38, 1.5) + '</span>') + '</span><span class="v5-t' + (d.title ? '' : ' no') + '">' + esc(d.title ? f.title : 'Your title goes here') + '</span><span class="v5-m"><b class="' + (d.price && !s ? '' : 'warn') + '">' + (d.price ? s ? 'J$' + esc(d.price) : esc(K.price(d)) : 'Add a price') + '</b><span>' + esc(K.kind(d) || '') + '</span></span></div>';
@@ -387,6 +430,7 @@
   function paintPost() { preview.last = ''; setTimeout(function () { tidy($('ppSmartPanel')); var st = document.querySelector('.pp-smart-title'); if (st) st.textContent = 'Already wrote it somewhere? Paste it and we’ll fill in the rest.'; var hd = document.querySelector('.pp-smart-head'); if (hd) hd.setAttribute('aria-expanded', String(!!document.querySelector('.pp-smart-body.open'))); tidy($('ppDraftHost')); preview(); }, 30); }
   function postNow() {
     var s = slip(draft()); if (s) { showToast('Check the price first: J$' + val('aPrice') + ' looks like a slip.', '\u26A0'); $('aPrice').focus(); return; }
+    var ph = phoneLook('aPhone'); if (ph && postNow.sure !== val('aPhone')) { postNow.sure = val('aPhone'); showToast('Check the phone number first, or press Post it again to keep it.', '\u26A0'); if (!H.desk() && currentPostStep !== 2) setStep(2); $('aPhone').focus(); return; }
     var al = function () { var a = $('postAlert'); if (a && a.classList.contains('show')) { a.scrollIntoView({ block: 'center', behavior: 'smooth' }); var f = !val('aTitle') ? 'aTitle' : !val('aParish') ? 'aParish' : !val('aPrice') ? 'aPrice' : 'aDesc'; if ($(f)) $(f).focus({ preventScroll: true }); } };
     if (currentPostStep < 3) { currentPostStep = 1; nextStep(2); if (currentPostStep !== 2) { al(); return; } nextStep(3); if (currentPostStep !== 3) { setStep(H.desk() ? 1 : 2); al(); return; } }
     each(document.querySelectorAll('[data-pp="go"]'), function (b) { b.disabled = true; }); Promise.resolve(doPostAd()).catch(function () {}).then(function () { each(document.querySelectorAll('[data-pp="go"]'), function (b) { b.disabled = false; }); al(); });

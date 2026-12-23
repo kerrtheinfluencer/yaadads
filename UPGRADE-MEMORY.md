@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 182 · release v5.0 · package 5.0.0. The site never goes below these.
+**High-water mark:** build 184 · release v5.1 · package 5.1.0. The site never goes below these.
 
-46 active memories, 144 guards, 4 retired.
+53 active memories, 179 guards, 4 retired.
 
 ## Accessibility
 
@@ -52,6 +52,16 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** js/auth-account.js saveProfile: details go to profiles, the password goes to _db.auth.updateUser({ password }), the ads update is awaited.
 - **Rule:** Never add a password column anywhere and never put a password in a table row; the only place is _db.auth. A Supabase request does nothing until it is awaited or .then()ed.
 - **Guards:** 2
+
+## Ad pages
+
+### Blank gaps where Google had no ad to show  `empty-ad-slots-take-no-room`
+
+- **Since:** v5.0
+- **Problem:** Each ad page has two slots for Google ads. When Google had nothing to show, both stayed as empty 280-pixel holes in the page, and an ad made for a wide window pushed the page sideways on a narrow one. The sandbox never loads Google ads, so this was only seen on the live site.
+- **Fix:** v5.css gives a slot no height until Google marks it data-ad-status=filled, caps it at the width of the screen, and clips the article sideways.
+- **Rule:** A slot for something from another site takes no room until that thing is really there. Look at one live ad page after every design change.
+- **Guards:** 3
 
 ## Alerts
 
@@ -305,6 +315,40 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Rule:** Phone notifications use v3Notify (centred card that returns to the bell); plain toasts are desktop-only.
 - **Guards:** 4
 
+## Numbers
+
+### Opening an ad in the app never counted, and the page that did count could be run up by anybody  `people-counted-once`
+
+- **Since:** v5.1
+- **Problem:** The app asked the database to change the view count directly, which visitors are not allowed to do, so every look inside the app was lost. The ad pages used an open counter with no limit and no memory: the same person, the seller, a robot or a script could add as many as they liked. The newest ads said 0 to 3 looks.
+- **Fix:** js/track.js is the only thing that counts, on every page: after a second on the screen, or when somebody presses a contact button. track() in sql/numbers.sql counts each person once a day per ad and leaves out the seller, the owner, robots, hidden ads and more than 150 a day from one connection. A trigger keeps sellers from writing the count themselves. The older counters are still there for pages left open, and do nothing.
+- **Rule:** One place counts, the database has the last word, and a number people see is people, not page loads. Never write ads.views from the browser.
+- **Guards:** 10
+
+### Who sees which numbers is decided in the database, not on the page  `numbers-stay-private`
+
+- **Since:** v5.1
+- **Problem:** Counting what people do is only fair if it says nothing about who they are, and a page that hides numbers from everybody but one person can be read by anybody who opens its code.
+- **Fix:** A visitor is a random number their own device made up. The table cannot be read at all: a seller gets totals for their own ads from my_numbers(), and only an account listed in private.owners gets site_numbers(). numbers.html holds nothing until the database answers. Emails and phone numbers typed into the search are dropped. The privacy page says what is counted.
+- **Rule:** No name, account, email, phone number or internet address in private.events, and no new column there without a line on the privacy page.
+- **Guards:** 5
+
+### “Visits today” was mostly the site testing itself  `tests-are-not-visitors`
+
+- **Since:** v5.1
+- **Problem:** The visit counter also ran on test machines, so every push added dozens: 81 on 17 December, 49 on the 22nd. Google Analytics heard them too.
+- **Fix:** js/track.js and the lines for Google Analytics only work on yaadadz.com, never for a browser driven by a program, and never on a device where the owner has signed in.
+- **Rule:** Anything that counts or reports checks that it is on yaadadz.com first.
+- **Guards:** 6
+
+### WhatsApp never says it sent somebody  `links-say-where-they-were-shared`
+
+- **Since:** v5.1
+- **Problem:** Most people get here from a link in WhatsApp, and WhatsApp tells a site nothing, so all of them looked like people who typed the address. A brand-new ad made it worse: until its page is built, 404.html sends people on and the browser forgets where they came from.
+- **Fix:** Links the site hands out end in ?s=wa, share, qr or push. The lines for Google Analytics read that, pass it on as the campaign and take it off the address. 404.html passes on who sent them (ya_ref).
+- **Rule:** A link made for somewhere says so. The ending never stays in the address bar.
+- **Guards:** 6
+
 ## Offline
 
 ### New CSS/JS not available offline  `sw-precache-new-files`
@@ -350,6 +394,22 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** js/snap-post.js, loaded by js/post-pro.js §PP-SNAP only when CU.id is in PP_SNAP_OWNERS. Reads the caption on the phone with vendor/ocr (nothing uploaded to be read), cuts out the photo, groups screenshots of one car, queues many cars. Also fixed for everyone: the preview step showed no photo (#adPreviewCard img stayed at the feed's opacity 0) and the success screen ran off both sides of a phone.
 - **Rule:** Keep it out of index.html and the service worker list so other visitors never download it. Gate by account id, never by name.
 - **Guards:** 3
+
+### An ad went up with a phone number one digit off  `phone-slip-is-caught`
+
+- **Since:** v5.0
+- **Problem:** The newest car had a number one digit away from the one on 26 of the same seller's other ads. Nothing on the site noticed, and everyone who pressed WhatsApp or Call on it would have reached a stranger.
+- **Fix:** phoneSlip in js/v5-kit.js compares the number with the ones on your other ads and spots short and made-up numbers. js/v5-app.js says so under the box while posting and editing, with the usual number one press away, and holds the ad back once.
+- **Rule:** Anything a buyer uses to reach the seller is checked before the ad goes up. A warning can always be overruled by the seller.
+- **Guards:** 3
+
+### “Copy the link” after posting did nothing  `every-button-has-something-behind-it`
+
+- **Since:** v5.1
+- **Problem:** The last screen after posting an ad calls ppCopyAdLink(), and no such function was ever written. Pressing it threw an error nobody saw.
+- **Fix:** js/post-pro.js has it now, with a way round for browsers that refuse to copy.
+- **Rule:** A function named in an onclick must exist. tools/test-v5.js checks every one.
+- **Guards:** 2
 
 ## Releases
 

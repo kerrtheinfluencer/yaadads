@@ -18,6 +18,9 @@ on:
       - 'logo.svg'
       - 'gas-prices.html'
       - 'ship-to-jamaica.html'
+      - 'numbers.html'
+      - '404.html'
+      - 'sql/numbers.sql'
       - 'shipping-rates.json'
       - '.github/workflows/smoke-test.yml'
   pull_request:
@@ -218,6 +221,16 @@ jobs:
         timeout-minutes: 5
         run: npm run test:v5
 
+      # Who counts, who doesn't, and who can read what: the phone's half in a pretend browser, the database's half
+      # (sql/numbers.sql) on the Postgres that comes with the runner. The live database is never touched.
+      - name: Run the counting rules
+        timeout-minutes: 3
+        run: |
+          node tools/test-track.js
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -qc "alter user postgres password 'test'"
+          YA_TEST_DB=postgresql://postgres:test@localhost:5432/postgres node tools/test-numbers.js
+
       - name: Run AI chat regression tests (pure core + wiring)
         run: |
           node tools/test-chat-v2.js
@@ -247,7 +260,7 @@ jobs:
 
       - name: Check the stylesheets' braces are balanced
         run: |
-          node -e "for(const f of ['style.css','v5.css','v5-gas.css']){const c=require('fs').readFileSync(f,'utf8'); const o=(c.match(/{/g)||[]).length, cl=(c.match(/}/g)||[]).length; if(o!==cl){console.error(f+' has unbalanced braces: '+o+' open vs '+cl+' close');process.exit(1)} console.log(f+' balanced ('+o+' rule blocks)')}"
+          node -e "for(const f of ['style.css','v5.css','v5-gas.css','v5-numbers.css']){const c=require('fs').readFileSync(f,'utf8'); const o=(c.match(/{/g)||[]).length, cl=(c.match(/}/g)||[]).length; if(o!==cl){console.error(f+' has unbalanced braces: '+o+' open vs '+cl+' close');process.exit(1)} console.log(f+' balanced ('+o+' rule blocks)')}"
 
       - name: Check logo.svg exists and index.html references it
         run: |

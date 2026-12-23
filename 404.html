@@ -26,6 +26,8 @@
   var hash = window.location.hash;
   try {
     sessionStorage.setItem('yaad_redirect_path', path);
+    // who sent them here: after the redirect the browser only knows this page (js/track.js reads it)
+    if (document.referrer && document.referrer.indexOf(window.location.origin) !== 0) sessionStorage.setItem('ya_ref', document.referrer);
   } catch(e) {}
   var redirectUrl = '/' + search + hash;
   window.location.replace(redirectUrl);

@@ -74,14 +74,10 @@
     new MutationObserver(function () { var w = $('arReport'); if (w && w.hidden && !w._was) { w._was = true; l.focus({ preventScroll: true }); } else if (w && !w.hidden) w._was = false; }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
   });
 
-  /* count the visit once a session, and say how long the seller has been here */
+  if (window.YaadTrack) YaadTrack.look(a);                         // counted once a day for each person, never the seller (js/track.js)
+  /* how long the seller has been here */
   var url = host.getAttribute('data-supabase-url'), key = host.getAttribute('data-supabase-key'); if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url || '') || !key || !window.fetch) return;
-  var H = { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, sk = 'ya_v_' + a.id;
-  function post(fn, b) { return fetch(url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: H, body: JSON.stringify(b) }); }
-  if (!safe(function () { return sessionStorage.getItem(sk); })) {
-    var done = function () { safe(function () { sessionStorage.setItem(sk, '1'); }); };
-    post('bump_ad_views', { p_id: a.id }).then(function (r) { if (r.ok) return done(); return post('increment_view', { ad_id: a.id }).then(function (q) { if (q.ok) done(); }); }).catch(function () {});
-  }
+  var H = { apikey: key, Authorization: 'Bearer ' + key };
   if (a.sellerId) fetch(url + '/rest/v1/ads?select=created_at&seller_id=eq.' + encodeURIComponent(a.sellerId) + '&order=created_at.asc&limit=1', { headers: H }).then(function (r) { return r.ok ? r.json() : []; }).then(function (r) {
     var d = r[0] && new Date(r[0].created_at), s = host.querySelector('[data-since]'); if (d && !isNaN(d) && s) { s.textContent = 'Selling here since ' + d.toLocaleDateString('en-JM', { month: 'long', year: 'numeric' }); s.hidden = false; }
   }).catch(function () {});

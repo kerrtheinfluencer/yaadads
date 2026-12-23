@@ -4,23 +4,7 @@
 function openDetail(id) {
   const ad = (typeof findAd === 'function' ? findAd(id) : _ads.find(function(a){ return a.id === id; })); if (!ad) return;
   const dest = '/ad/' + slugify(ad) + '.html';
-  const newViews = (ad.views || 0) + 1;
-  ad.views = newViews;
-
-  // Direct REST PATCH — most reliable, bypasses Supabase JS client quirks
-  // v2: read creds from the single source of truth (CFG in core.js)
-  const KEY = CFG.supabase.key;
-  fetch(CFG.supabase.url + '/rest/v1/ads?id=eq.' + id, {
-    method: 'PATCH',
-    keepalive: true,
-    headers: {
-      'apikey': KEY,
-      'Authorization': 'Bearer ' + KEY,
-      'Content-Type': 'application/json',
-      'Prefer': 'return=minimal'
-    },
-    body: JSON.stringify({ views: newViews })
-  });
+  if (window.YaadTrack) YaadTrack.look(ad);   // counted once a day for each person, never the seller (js/track.js)
 
   // §SMOOTH — open the listing inside the app, instantly. The old path did a
   // HEAD request, waited 60ms, then reloaded the whole site, and Back
@@ -34,7 +18,6 @@ function openDetail(id) {
     var before = (reopen && history.state && history.state.yaN) || 0;   // how many ads were opened on the way here (goPage drops them all)
     showAdInline(ad);
     history.pushState({ yaDetail: id, yaN: before + 1 }, '', location.href);
-    try { if (window.gtag) gtag('event', 'page_view', { page_title: ad.title, page_location: location.origin + dest, page_path: dest }); } catch (e) {}
   } catch (err) {
     window.location.href = dest;
   }
@@ -300,7 +283,7 @@ function showAdInline(ad) {
 }
 
 function shareAdInline(slug) {
-  var url = adPageUrl(slug);
+  var url = adPageUrl(slug) + '?s=share';   // so the numbers can say who came from a shared link
   if (navigator.share) { navigator.share({ title: document.title, url: url }).catch(function () {}); return; }
   if (navigator.clipboard) { navigator.clipboard.writeText(url).catch(function () {}); }
   showToast('Link copied 🔗', '🔗');

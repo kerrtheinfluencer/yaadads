@@ -5,7 +5,18 @@
 > Do not edit by hand — it regenerates itself on every commit and on
 > push to main (`npm run changelog` refreshes it manually).
 
-## ✨ v5.0 — A whole new Yaad Adz (Dec 23, 2026) · latest
+## 📊 v5.1 — See how your ads are doing (Dec 23, 2026) · latest
+
+Your account now says how often each of your ads was seen, how many of those were this week, and how many people pressed WhatsApp, called, sent a message or saved it. Open one of your ads to see the last two weeks, day by day.
+
+- New: WhatsApp, calls, messages, saves and shares are counted for each of your ads. Only you see them
+- Better: every person counts once a day, and you never count on your own ads, so the number means something
+- Private: the count goes by a random number, never by who somebody is. The privacy page says exactly what is counted
+- Fixed: "Copy the link", on the last screen after you post an ad, copies the link now
+- Fixed: blank gaps on ad pages where there was no advert to show
+- Easier: on a computer the gas map opens on the whole island
+
+## ✨ v5.0 — A whole new Yaad Adz (Dec 23, 2026)
 
 Every page is new, on phones and on computers, by day and by night. The photos come first, the page takes its colour from the car you are looking at, and the newest ads are there before a weak signal catches up.
 
@@ -17,7 +28,7 @@ Every page is new, on phones and on computers, by day and by night. The photos c
 - New: a day look and a night look, or let it follow your device
 - New: chats open beside the ad on a computer, and an offer has its own card you can accept
 - New: posting is one page on a computer and three short steps on a phone, and shows what buyers will see while you type
-- New: a price that looks like a slip, such as J$1.8 for a car, is caught before it goes up
+- New: slips are caught before an ad goes up, such as J$1.8 for a car, or a phone number one digit off the one on your other ads
 - New: gas prices and import costs have the new look. Import costs also shows cars already here for about the same money
 - Fixed: the gas page could say prices were climbing because of one misread figure
 - Fixed: after going from one ad to another, Home really goes home, and Back takes you to the page you came from

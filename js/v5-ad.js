@@ -123,7 +123,7 @@
     var long = prose.length > 420 || prose.split('\n').length > 8;
     var words = prose ? '<section class="v5-said"><h2>' + (feats.length > 1 ? 'From the seller' : 'About it') + '</h2><p' + (long ? ' class="cut"' : '') + '>' + esc(prose).replace(/\n/g, '<br>') + '</p>' + (long ? '<button type="button" class="v5-more-b" data-more>Read it all</button>' : '') + '</section>' : '';
     var next = '<section class="v5-next">' + (sold ? '' : '<a href="' + esc(c.home) + '?ask=' + encodeURIComponent(a.id) + '" data-ad-brain>' + ic('spark', 18) + '<span>Ask Yaad Brain about this ' + (f.shelf === 'else' ? 'ad' : noun[0]) + '</span>' + ic('right', 18, 2) + '</a>') + (f.shelf === 'cars' ? '<a href="/ship-to-jamaica.html?from=ad">' + ic('ship', 20) + '<span>See what importing one would cost</span>' + ic('right', 18, 2) + '</a>' : '') + '</section>';
-    var cta = mine ? '<div class="v5-cta"><p>This is your ad.' + (a.views ? ' Seen ' + K.n0(a.views) + ' times.' : '') + '</p><button type="button" class="v5-btn strong lg" data-ad-edit>Edit this ad</button><button type="button" class="v5-btn lg" data-ad-sold>' + (sold ? 'Put it back up' : 'Mark as sold') + '</button></div>'
+    var cta = mine ? '<div class="v5-cta"><p>This is your ad.</p><button type="button" class="v5-btn strong lg" data-ad-edit>Edit this ad</button><button type="button" class="v5-btn lg" data-ad-sold>' + (sold ? 'Put it back up' : 'Mark as sold') + '</button></div><section class="v5-how" data-how hidden></section>'
       : sold ? '<div class="v5-cta"><p>This one has been sold.</p><a class="v5-btn strong lg" href="' + esc(c.back.href) + '" data-ad-back>See the other ' + noun[1] + '</a></div>'
       : '<div class="v5-cta">' + (a.sellerId ? '<a class="v5-btn strong lg" href="' + esc(c.home) + '?ad=' + encodeURIComponent(a.id) + '&msg=1" data-ad-msg>Message seller</a>' : '') + (w ? '<a class="v5-btn lg v5-wa" href="' + esc(w) + '" target="_blank" rel="noopener noreferrer" data-ad-wa>' + ic('wa', 20) + 'WhatsApp</a>' : '') + '</div>';
     var asks = !sold && !mine && a.sellerId ? '<div class="v5-asks" role="group" aria-label="Quick questions">' + ASK[f.shelf].map(function (x) { return '<button type="button" class="v5-pill soft" data-ad-ask="' + esc(x) + '">' + x + '</button>'; }).join('') + '</div>' : '';
@@ -207,6 +207,7 @@
 
   function wire(host, a, c) {
     var p = photos(a), t = host.querySelector('[data-track]'), last = 0; c = c || {};
+    function did(what) { if (window.YaadTrack) YaadTrack.did(a, what); }
     ccy(host);
     Array.prototype.forEach.call(host.querySelectorAll('[data-when]'), function (x) { var s = K.when(x.getAttribute('data-when')); if (s) x.textContent = cap(s); });
     if (t) {
@@ -218,18 +219,18 @@
       if (q('[data-photo]')) { api.onshut = function (k) { if (t && t.scrollWidth > t.clientWidth + 4) t.scrollTo({ left: k * t.clientWidth, behavior: 'auto' }); }; viewer(p, x.classList.contains('v5-gal-all') ? 0 : +x.getAttribute('data-photo'), K.clean(a.title)); return; }
       if (q('[data-ccy]')) { ccy(host, x.getAttribute('data-ccy')); return; }
       if (q('[data-more]')) { var s = x.previousElementSibling; s.classList.remove('cut'); x.remove(); return; }
-      if (q('[data-ad-share]')) { share(a, c); return; }
-      if (q('[data-ad-save]')) { if (c.save) paintSave(host, c.save()); return; }
+      if (q('[data-ad-share]')) { share(a, c); did('share'); return; }
+      if (q('[data-ad-save]')) { if (c.save) { var kept = c.save(); paintSave(host, kept); if (kept) did('save'); } return; }
       if (q('[data-ad-go]')) { if (c.step) c.step(+x.getAttribute('data-ad-go')); return; }
-      if (q('[data-ad-ask]')) { if (c.ask) c.ask(x.getAttribute('data-ad-ask')); return; }
+      if (q('[data-ad-ask]')) { did('msg'); if (c.ask) c.ask(x.getAttribute('data-ad-ask')); return; }
       var on = { '[data-ad-back]': 'back', '[data-ad-msg]': 'msg', '[data-ad-brain]': 'brain', '[data-ad-seller]': 'seller', '[data-ad-edit]': 'edit', '[data-ad-sold]': 'sold', '[data-ad-wa]': 'wa', '[data-ad-call]': 'call' };
-      for (var k in on) if (q(k)) { if (c['on' + on[k]] && c['on' + on[k]](e, x) !== true) e.preventDefault(); return; }
+      for (var k in on) if (q(k)) { if (/^(msg|wa|call)$/.test(on[k])) did(on[k]); if (c['on' + on[k]] && c['on' + on[k]](e, x) !== true) e.preventDefault(); return; }
       if (q('.v5-like .go') && c.open && !(e.metaKey || e.ctrlKey || e.shiftKey)) { e.preventDefault(); c.open(x.closest('[data-ad]').getAttribute('data-ad')); }
     });
   }
   function paintSave(host, on) { Array.prototype.forEach.call(host.querySelectorAll('[data-ad-save]'), function (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); var s = b.querySelector('span'); if (s) s.textContent = on ? 'Saved' : 'Save'; if (on && b.animate && !calm()) b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1.2)' }); }); }
   function share(a, c) {
-    var u = c.url, t = K.clean(a.title) + ', ' + K.price(a), said = function (m) { if (c.say) c.say(m); };
+    var u = c.url + '?s=share', t = K.clean(a.title) + ', ' + K.price(a), said = function (m) { if (c.say) c.say(m); };
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { navigator.share({ title: t, text: t, url: u }).catch(function () {}); return; }
     var old = function () { var x = document.createElement('textarea'); x.value = u; x.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(x); x.select(); try { document.execCommand('copy'); said('Link copied'); } catch (e) {} x.remove(); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(function () { said('Link copied'); }, old); else old();

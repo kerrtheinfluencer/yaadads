@@ -8,7 +8,7 @@
  *  - Everything else → Network First with cache fallback
  */
 
-const CACHE_VERSION  = 'yaadadz-v182'; // bump this with every update
+const CACHE_VERSION  = 'yaadadz-v184'; // bump this with every update
 const STATIC_CACHE   = CACHE_VERSION + '-static';
 const PAGES_CACHE    = CACHE_VERSION + '-pages';
 
@@ -24,7 +24,7 @@ const PRECACHE_URLS = [
   '/fonts/outfit.woff2',
   '/fonts/fraunces.woff2',
   '/js/build.js',
-  '/js/live-visits.js',
+  '/js/track.js',
   '/js/core.js',
   '/js/scam-radar.js',
   '/js/auth-account.js',
@@ -57,33 +57,33 @@ const PRECACHE_URLS = [
    so without the fingerprint the first visit after an update paired a new page with old files
    (23 Dec 2026: a laptop with files from the 17th showed a page with no styling at all). */
 const FILE_V = {
-  "/v5.css": "bd7098f7",
+  "/v5.css": "03e28463",
   "/v5-gas.css": "899860c3",
-  "/js/build.js": "b65d2f14",
-  "/js/live-visits.js": "93c0347d",
-  "/js/core.js": "07f80568",
+  "/js/build.js": "5718bd3a",
+  "/js/track.js": "d0d3d970",
+  "/js/core.js": "cd00c845",
   "/js/scam-radar.js": "ebf1e1cf",
   "/js/auth-account.js": "3f4a3ba4",
-  "/js/listings.js": "d73dfe77",
+  "/js/listings.js": "f64732e6",
   "/js/caption-parse.js": "e38659fe",
-  "/js/post-pro.js": "445b461e",
-  "/js/ui-nav.js": "56394dfd",
+  "/js/post-pro.js": "42f99c30",
+  "/js/ui-nav.js": "23df126f",
   "/js/ai-chat-v2.js": "7d0179da",
   "/js/gas-est.js": "9fa42b6f",
   "/js/gas-ai.js": "55bb941f",
   "/js/search-ai.js": "b4d80c72",
   "/js/ad-feedback.js": "c2a637e6",
   "/js/ad-report.js": "8ac1c41f",
-  "/js/ad-social.js": "d61137c3",
-  "/js/widgets-pwa.js": "4c1c880b",
+  "/js/ad-social.js": "347be60e",
+  "/js/widgets-pwa.js": "aacd4c46",
   "/js/for-you.js": "9948ecf0",
   "/js/v3-screens.js": "59d8f236",
-  "/js/site-updates.js": "01ce15f6",
-  "/js/v5-kit.js": "8ec2e07b",
-  "/js/v5-ad.js": "a9a1a365",
-  "/js/v5.js": "78c480f9",
-  "/js/v5-app.js": "2d9e08e1",
-  "/js/v5-page.js": "80065bb7",
+  "/js/site-updates.js": "6267a503",
+  "/js/v5-kit.js": "71a072c7",
+  "/js/v5-ad.js": "ac2f1791",
+  "/js/v5.js": "e2dd9c0b",
+  "/js/v5-app.js": "f78f62ab",
+  "/js/v5-page.js": "0908a688",
   "/js/boot.js": "ac1bc190"
 };
 const address = u => FILE_V[u] ? u + '?v=' + FILE_V[u] : u;
@@ -296,7 +296,9 @@ self.addEventListener('notificationclick', event => {
       for (const client of list) {
         if (client.url === url && 'focus' in client) return client.focus();
       }
-      if (self.clients.openWindow) return self.clients.openWindow(url);
+      if (!self.clients.openWindow) return;
+      const to = new URL(url, self.location.origin); to.searchParams.set('s', 'push');   // so the numbers can say a notification brought them
+      return self.clients.openWindow(to.href);
     })
   );
 });

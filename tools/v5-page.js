@@ -18,6 +18,18 @@ const parishSlug = p => String(p || '').toLowerCase().replace(/\./g, '').replace
 /* the same money line as the app: 87 at the refinery plus the usual station margin */
 function gas() { try { const d = JSON.parse(fs.readFileSync(path.join(__dirname, '../gas-prices-data.json'), 'utf8')); const p = (d.prices || []).find(x => x.key === '87'); return p && p.exRefinery ? 'J$' + (p.exRefinery + 25).toFixed(2) : ''; } catch (e) { return ''; } }
 
+/* Google Analytics: the same lines on every page (index.html, gas-prices.html and ship-to-jamaica.html carry a copy, and
+   tools/test-track.js compares them). Silent on test machines and on the owner's own devices (ya_off). A link that ends in
+   ?s=wa, share, qr or push says where it was handed out: Analytics hears it as the campaign, js/track.js finds it in YA_FROM,
+   and the address loses the ending before anybody copies it. */
+const GA = `<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-KE3X5BMY63"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+(function(w,l){var id='G-KE3X5BMY63',c={},q,k,s;
+try{q=new URLSearchParams(l.search);k=q.get('s');s={wa:'whatsapp',share:'share',qr:'scan',push:'push'}[k];if(s){w.YA_FROM=k;q.delete('s');q=q.toString();history.replaceState(history.state,'',l.pathname+(q?'?'+q:'')+l.hash);c={campaign_source:s,campaign_medium:'link'};}}catch(e){}
+try{if(!/(^|\\.)yaadadz\\.com$/.test(l.hostname)||localStorage.getItem('ya_off')==='1')w['ga-disable-'+id]=true;}catch(e){}
+gtag('js',new Date());gtag('config',id,c);})(window,location);</script>`;
+
 function head(o) {
   return `<!DOCTYPE html>
 <html lang="en-JM" prefix="og: https://ogp.me/ns#" class="v5 v5-page v5-inner" data-mode="day" data-page="${o.page}">
@@ -48,12 +60,8 @@ ${(o.ld || []).map(x => `<script type="application/ld+json">${json(x)}</script>`
 <link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
 ${o.photo ? `<link rel="preload" as="image" href="${esc(o.photo)}" fetchpriority="high">\n` : ''}<link rel="stylesheet" href="${asset('v5.css')}">
-<!-- Google Analytics 4 -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-KE3X5BMY63"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-KE3X5BMY63');</script>
-${o.adsense ? '<!-- Google AdSense -->\n<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9656521698490533" crossorigin="anonymous"></script>\n' : ''}<script src="${asset('js/v5-kit.js')}" defer></script>
-<script src="${asset('js/v5-ad.js')}" defer></script>
-<script src="${asset('js/v5-page.js')}" defer></script>
+${o.own ? '' : GA + '\n'}${o.adsense ? '<!-- Google AdSense -->\n<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9656521698490533" crossorigin="anonymous"></script>\n' : ''}${o.own ? '' : `<script src="${asset('js/track.js')}" defer></script>\n`}<script src="${asset('js/v5-kit.js')}" defer></script>
+${o.own ? '' : `<script src="${asset('js/v5-ad.js')}" defer></script>\n`}<script src="${asset('js/v5-page.js')}" defer></script>${o.own || ''}
 </head>`;
 }
 function top() {
@@ -86,7 +94,7 @@ function ad(o) {
   const c = {
     url: o.url, home: '/', now: Date.now(), back: { href: cat ? '/category/' + a.category + '.html' : '/', text: f.shelf === 'cars' ? 'All cars' : cat > 1 && words !== 'everything else' ? 'All ' + words : 'All ads' },
     pos: null, same: A.sameModel(a, o.all), like: A.alike(a, o.all, 5), href: b => '/ad/' + o.slugify(b) + '.html',
-    seller: { n: hers.length, noun: hers.length && cars === hers.length ? 'cars' : 'ads', href: '/?seller=' + encodeURIComponent(a.sellerId || '') }, faved: false, mine: false, scan: BASE + '/?ad=' + encodeURIComponent(a.id),
+    seller: { n: hers.length, noun: hers.length && cars === hers.length ? 'cars' : 'ads', href: '/?seller=' + encodeURIComponent(a.sellerId || '') }, faved: false, mine: false, scan: BASE + '/?ad=' + encodeURIComponent(a.id) + '&s=qr',
     ads: [slot, slot], reviews: require('./ad-feedback-markup')(a, { bare: true }), report: require('./ad-report-markup')(a, { bare: true }), extra: about
   };
   const desc = `${f.title}, ${said}, in ${a.parish}, Jamaica. ${text ? text.slice(0, 110) + (text.length > 110 ? '…' : '') : 'On Yaad Adz, free classifieds for Jamaica.'}`;
@@ -148,4 +156,17 @@ function seed(all) {
 function plain(o) {
   return `<style>.v5-boot,.v5-row2,.v5-search,.v5-r button{display:none!important}@media (min-width:1000px){html:not(.v5-inner) .v5-top{height:76px}}</style><div class="v5-list"><div class="v5-list-h"><div><h1>Free classifieds for Jamaica</h1><p>${o.ads.length} of the newest ads. Turn on JavaScript to search, filter and message sellers here.</p></div></div><div class="v5-wall" style="--shape:4/3">${o.ads.map((x, i) => A.tile(x, '/ad/' + o.slugify(x) + '.html', 9 + i)).join('')}</div><p class="v5-idx-x"><a href="/sitemap.html">Every ad, listed</a> &nbsp; <a href="/gas-prices.html">Gas prices</a> &nbsp; <a href="/ship-to-jamaica.html">Import costs</a></p></div>`;
 }
-module.exports = { ad, list, index, seed, plain, top, foot, head, parishSlug };
+/* the owner's page: who comes, where from, what they want. The file itself says nothing: js/numbers.js asks the database
+   after signing in, and the database only answers the owner (site_numbers in sql/numbers.sql). */
+function numbers() {
+  return head({ page: 'numbers', title: 'Site numbers | Yaad Adz', desc: 'For the owner of Yaad Adz.', url: BASE + '/numbers.html', robots: 'noindex,nofollow',
+    own: `\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>\n<script src="${asset('js/numbers.js')}" defer></script>\n<link rel="stylesheet" href="${asset('v5-numbers.css')}">` }) + `
+<body>
+${top()}
+<main class="nm" id="nm" aria-live="polite"></main>
+${foot()}
+</body>
+</html>`;
+}
+
+module.exports = { GA, ad, list, index, numbers, seed, plain, top, foot, head, parishSlug };

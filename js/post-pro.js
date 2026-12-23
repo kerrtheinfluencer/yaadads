@@ -578,13 +578,21 @@ function ppSlug(ad) {
 function ppAdUrl(ad) { return 'https://yaadadz.com/ad/' + ppSlug(ad) + '.html'; }
 function ppShareText(ad) {
   return '\ud83d\uded2 ' + ad.title + ' \u2014 ' + ppMoney(ad.price) +
-    (ad.parish ? ' \u00b7 ' + ad.parish : '') + ' on Yaad Adz \ud83c\uddef\ud83c\uddf2\n' + ppAdUrl(ad);
+    (ad.parish ? ' \u00b7 ' + ad.parish : '') + ' on Yaad Adz \ud83c\uddef\ud83c\uddf2\n' + ppAdUrl(ad) + '?s=wa';
 }
 function ppShareAd() {
   if (!ppLastAd) return;
   ppStore.check.share = true; ppSave();
   ppAward(PP_XP.share, 'Shared your ad');
   try { window.open('https://wa.me/?text=' + encodeURIComponent(ppShareText(ppLastAd)), '_blank', 'noopener'); } catch (e) {}
+}
+/* "Copy the link", on the last screen, had nothing behind it until build 184 */
+function ppCopyAdLink() {
+  if (!ppLastAd) return;
+  var url = ppAdUrl(ppLastAd) + '?s=share', b = ppQ('ppWinCopy');
+  var done = function () { if (b) b.textContent = 'Copied'; if (typeof showToast === 'function') showToast('Link copied'); };
+  var old = function () { var x = document.createElement('textarea'); x.value = url; x.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(x); x.select(); try { if (document.execCommand('copy')) done(); } catch (e) {} x.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, old); else old();
 }
 function ppSuccessHTML(ad) {
   return '' +

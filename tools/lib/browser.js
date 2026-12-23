@@ -31,9 +31,9 @@ async function page(cdpPort, base, o) {
   const made = await (await fetch('http://localhost:' + cdpPort + '/json/new?about:blank', { method: 'PUT' })).json();
   const ws = new WebSocket(made.webSocketDebuggerUrl);
   await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('Chrome did not answer')), 15000); ws.addEventListener('open', () => { clearTimeout(t); ok(); }, { once: true }); });
-  let id = 0; const wait = new Map(), errors = [];
+  let id = 0; const wait = new Map(), errors = [], rpc = [];
   const send = (method, params = {}) => new Promise((ok, no) => { const k = ++id, t = setTimeout(() => { wait.delete(k); no(new Error(method + ' timed out')); }, 25000); wait.set(k, { ok, no, t }); ws.send(JSON.stringify({ id: k, method, params })); });
-  const reply = (r, body, type) => send('Fetch.fulfillRequest', { requestId: r, responseCode: 200, responseHeaders: [{ name: 'content-type', value: type || 'application/json' }, { name: 'access-control-allow-origin', value: '*' }, { name: 'access-control-allow-headers', value: '*' }, { name: 'access-control-allow-methods', value: '*' }, { name: 'content-range', value: '0-0/0' }], body: Buffer.from(body).toString('base64') }).catch(() => {});
+  const reply = (r, body, type) => send('Fetch.fulfillRequest', { requestId: r, responseCode: 200, responseHeaders: [{ name: 'content-type', value: type || 'application/json' }, { name: 'access-control-allow-origin', value: '*' }, { name: 'access-control-allow-headers', value: '*, authorization, apikey, content-type, prefer' }, { name: 'access-control-allow-methods', value: '*' }, { name: 'content-range', value: '0-0/0' }], body: Buffer.from(body).toString('base64') }).catch(() => {});
   ws.addEventListener('message', e => {
     const m = JSON.parse(e.data), w = wait.get(m.id);
     if (w) { clearTimeout(w.t); wait.delete(m.id); if (m.error) w.no(new Error(m.error.message)); else w.ok(m.result); return; }
@@ -43,6 +43,7 @@ async function page(cdpPort, base, o) {
       if (u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:')) send('Fetch.continueRequest', { requestId: r }).catch(() => {});
       else if (/supabase-js/.test(u)) reply(r, o.lib, 'application/javascript');
       else if (/supabase\.co\/rest\/v1\/ads\b/.test(u) && m.params.request.method === 'GET') { if (o.down) send('Fetch.failRequest', { requestId: r, errorReason: 'ConnectionFailed' }).catch(() => {}); else reply(r, JSON.stringify((o.ads || ADS).map(a => Object.assign({}, a, { image_url: String(a.image_url || '').replace(/"\//g, '"' + base + '/') })))); }
+      else if (/\/rest\/v1\/rpc\/\w+/.test(u) && m.params.request.method === 'POST') { const f = u.match(/rpc\/(\w+)/)[1]; let b = null; try { b = JSON.parse(m.params.request.postData || '{}'); } catch (e) {} rpc.push([f, b]); reply(r, JSON.stringify(o.rpc && f in o.rpc ? o.rpc[f] : [])); }   // o.rpc: { function: answer }; p.rpc: what was asked
       else if (/supabase\.co/.test(u)) reply(r, '[]');
       else send('Fetch.failRequest', { requestId: r, errorReason: 'BlockedByClient' }).catch(() => {});
     }
@@ -53,7 +54,7 @@ async function page(cdpPort, base, o) {
   if (o.phone) { await send('Emulation.setTouchEmulationEnabled', { enabled: true }); await send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36' }); }
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: o.night ? 'dark' : 'light' }] });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: "try{localStorage.setItem('ya_visits','1')}catch(e){}" + (o.init || '') });
-  const p = { send, errors, sleep, size: (w, h, phone) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: !!phone }) };
+  const p = { send, errors, rpc, sleep, size: (w, h, phone) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: !!phone }) };
   p.eval = async x => { const r = await send('Runtime.evaluate', { expression: typeof x === 'function' ? '(' + x + ')()' : x, returnByValue: true, awaitPromise: true, userGesture: true }); if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text); return r.result.value; };
   p.until = async (x, ms = 9000) => { for (const end = Date.now() + ms; Date.now() < end;) { if (await p.eval(x).catch(() => false)) return true; await sleep(60); } return false; };
   /* the app counts as up once the ads are in and the address has been read */

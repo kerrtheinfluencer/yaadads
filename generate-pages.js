@@ -375,6 +375,9 @@ ${adXml}
   fs.writeFileSync(path.join(__dirname, 'sitemap.html'), sitemapHtml, 'utf8');
   console.log(`   ✅ sitemap.html written — ${activeAds.length} listings linked`);
 
+  // The owner's numbers page: the same header and footer as every other page, nothing else in it
+  fs.writeFileSync(path.join(__dirname, 'numbers.html'), V5.numbers(), 'utf8');
+
   // ── Inject real listing data into index.html (crawlable without JS) ─
   // Populates the empty <script id="ld-listings"> JSON-LD block and the
   // <noscript> fallback with real current listings, so AI crawlers

@@ -24,13 +24,20 @@
 <link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#cbd3d7">
-<link rel="stylesheet" href="/v5.css?v=bd7098f7">
+<link rel="stylesheet" href="/v5.css?v=03e28463">
 <link rel="stylesheet" href="/v5-gas.css?v=899860c3">
-<script src="/js/v5-kit.js?v=8ec2e07b" defer></script>
-<script src="/js/v5-page.js?v=80065bb7" defer></script>
+<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-KE3X5BMY63"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+(function(w,l){var id='G-KE3X5BMY63',c={},q,k,s;
+try{q=new URLSearchParams(l.search);k=q.get('s');s={wa:'whatsapp',share:'share',qr:'scan',push:'push'}[k];if(s){w.YA_FROM=k;q.delete('s');q=q.toString();history.replaceState(history.state,'',l.pathname+(q?'?'+q:'')+l.hash);c={campaign_source:s,campaign_medium:'link'};}}catch(e){}
+try{if(!/(^|\.)yaadadz\.com$/.test(l.hostname)||localStorage.getItem('ya_off')==='1')w['ga-disable-'+id]=true;}catch(e){}
+gtag('js',new Date());gtag('config',id,c);})(window,location);</script>
+<script src="/js/track.js?v=d0d3d970" defer></script>
+<script src="/js/v5-kit.js?v=71a072c7" defer></script>
+<script src="/js/v5-page.js?v=0908a688" defer></script>
 <script src="/js/gas-est.js?v=9fa42b6f"></script>
 <script src="/js/gas-ai.js?v=55bb941f" defer></script>
-<script src="/js/live-visits.js?v=93c0347d" defer></script>
 <base target="_blank">
 </head>
 <body>
@@ -54,7 +61,6 @@
 <button class="hero-share-btn g-share" id="shareBtn" type="button" aria-label="Share gas prices"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5"/></svg><span>Share</span></button>
 </div>
 <p class="g-sub">Official Petrojam prices, estimated pump prices, and what drivers are reporting at the pump — updated weekly.</p>
-<div class="live-strip g-live" data-live-strip hidden><i class="live-dot" aria-hidden="true"></i><b data-live-now>1</b> live now<span class="live-sep">·</span><b data-live-today>0</b> visits today</div>
 <div id="staleWarning" class="g-stale" style="display:none"></div>
 
 <!-- ═══ MAIN TABS ═══ -->
@@ -742,7 +748,7 @@ function stationMainPrices(station) {
 }
 function stationShare(station) {
   const rows = stationMainPrices(station);
-  const url = location.origin + '/gas-prices.html#s=' + encodeURIComponent(station.id);
+  const url = location.origin + '/gas-prices.html?s=share#s=' + encodeURIComponent(station.id);
   const text = '⛽ ' + station.name + (station.parish ? ' (' + station.parish + ')' : '') + '\n' +
     (rows.length ? rows.map(r => r.label + ': ' + (r.est ? '≈ ' : '') + 'J$' + r.price.toFixed(2)).join('\n') + '\n' + (rows.some(r => r.est) ? '(≈ estimated for today)\n' : '') : '') +
     '📍 Directions: ' + navLinks(station).google + '\nMore prices: ' + url;
@@ -751,7 +757,7 @@ function stationShare(station) {
 function nationalShare() {
   const want = ['87', '90', 'diesel', 'ulsd'];
   const rows = (typeof PRICES !== 'undefined' ? PRICES : []).filter(p => want.includes(p.key)).map(p => p.name + ': J$' + pumpOf(p).toFixed(2) + '/L');
-  const url = location.origin + '/gas-prices.html#prices';
+  const url = location.origin + '/gas-prices.html?s=share#prices';
   return { title: 'Jamaica Gas Prices — Yaad Adz', heading: 'Share gas prices', url,
     text: '⛽ Jamaica gas prices today (est. at the pump)\n' + (rows.length ? rows.join('\n') + '\n' : '') + 'Compare stations near you: ' + url };
 }
@@ -1119,7 +1125,10 @@ function addStationMarkers() {
 }
 
 async function initStationLocator() {
-  stationMap = L.map('stationMap', { scrollWheelZoom: false }).setView([18.1096, -77.2975], 9);
+  // a computer has room for the whole island; a phone starts on the middle of it, where most stations are
+  const island = document.getElementById('stationMap').clientWidth > 560;
+  stationMap = L.map('stationMap', { scrollWheelZoom: false, zoomSnap: island ? .25 : 1 }).setView([18.1096, -77.2975], 9);
+  if (island) stationMap.fitBounds([[17.69, -78.4], [18.55, -76.16]], { paddingTopLeft: [10, 64], paddingBottomRight: [10, 26], animate: false });
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(stationMap);
   stationLayer = L.markerClusterGroup({ maxClusterRadius: 45, spiderfyOnMaxZoom: true });
   stationMap.addLayer(stationLayer);
@@ -1696,7 +1705,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   initGTabs();
   initPriceTabs();
   initCalc(); initAsk();
-  if (window.YaadLive) YaadLive.start('gas'); else window.addEventListener('load', () => window.YaadLive && YaadLive.start('gas'));
   initReportSheet();
   initChartToggle();
   try {

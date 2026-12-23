@@ -1,14 +1,12 @@
-/* Live visit counter — "● N live now" (Supabase Realtime presence) + "M visits today" (per page, Jamaica day).
-   Used by the home page and the Gas Prices page.  window.YaadLive.start('home' | 'gas')
-   Daily count: RPC site_visit_count (see sql/site-visits.sql); one increment per device per page per day.
-   If that function is not installed yet, the home page falls back to the older increment_site_visit() counter. */
+/* "● N live now" (Supabase Realtime presence) and "M visits today", for the older design only (?ui=classic).
+   window.YaadLive.start('home').  It only shows the numbers: js/track.js does the counting, and site_visit_count()
+   answers with how many people came today (sql/numbers.sql). */
 (function () {
   'use strict';
   var URL = 'https://cquwshpsfybvgqodbxsf.supabase.co';
   var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNxdXdzaHBzZnlidmdxb2RieHNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI2MzQ1NzQsImV4cCI6MjA4ODIxMDU3NH0.Ang5B1EF6aOou1m-b7j28V_B0Thur69xXdY8hgiPydw';
-  var started = false, sb = null, today = '';
+  var started = false, sb = null;
 
-  function jamaicaDay() { return new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10); }
   function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
   function setAll(sel, txt) {
     var els = document.querySelectorAll(sel);
@@ -27,8 +25,8 @@
     document.head.appendChild(s);
   }
 
-  function readToday(page, count) {
-    return sb.rpc('site_visit_count', { p_page: page, p_count: !!count }).then(function (r) {
+  function readToday(page) {
+    return sb.rpc('site_visit_count', { p_page: page, p_count: false }).then(function (r) {
       if (r.error) throw r.error;
       try { localStorage.setItem('ya_visit_count_' + page, String(r.data)); } catch (e) {}
       paintToday(r.data); return true;
@@ -37,16 +35,11 @@
 
   function start(page) {
     if (started) return; started = true;
-    page = page || 'home'; today = jamaicaDay();
-    var cacheKey = 'ya_visit_count_' + page, dedupKey = 'ya_vd2_' + page + '_' + today; /* new key: the older counter's key made devices that already visited today skip the new table */
-    try { var c = localStorage.getItem(cacheKey); if (c) paintToday(c); } catch (e) {}
+    page = page || 'home';
+    try { var c = localStorage.getItem('ya_visit_count_' + page); if (c) paintToday(c); } catch (e) {}
     getClient(function (client) {
-      sb = client;
-      var counted = false; try { counted = !!localStorage.getItem(dedupKey); } catch (e) {}
-      /* count this device once per day, then keep the number fresh */
-      var first = counted ? readToday(page, false) : readToday(page, true).then(function () { try { localStorage.setItem(dedupKey, '1'); } catch (e) {} });
-      first.catch(function () { if (page === 'home' && typeof sbTrackVisitLegacy === 'function') sbTrackVisitLegacy('home'); /* new function not installed yet */ });
-      setInterval(function () { if (!document.hidden) readToday(page, false).catch(function () {}); }, 45000);
+      sb = client; readToday(page).catch(function () {});
+      setInterval(function () { if (!document.hidden) readToday(page).catch(function () {}); }, 45000);
 
       /* who is here right now */
       try {

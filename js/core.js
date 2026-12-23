@@ -6,7 +6,7 @@
      - profiles table (linked to auth.users via trigger)
      - RLS policies for profiles, ads, messages
      - Storage bucket + policies for ad-images
-     - increment_view() RPC function
+     - track(), my_numbers() and site_numbers(): who looked and who got in touch (sql/numbers.sql)
    Auth uses Supabase Auth (signUp / signInWithPassword / signOut).
 ═══════════════════════════════════════════════════════════ */
 /* ═══════════════════════════════════════════════════════════
@@ -189,49 +189,8 @@ function getReferralCode(clear) {
 }
 
 
-/* ═══════════════════════════════════════════════════════════
-   SITE VISITS — daily counter §VISITS
-   Run sql/site-visits.sql in Supabase once.
-   One increment per page per calendar day per device (localStorage dedup).
-   Caches the count locally so the number shows instantly on repeat visits.
-═══════════════════════════════════════════════════════════ */
-function sbTrackVisit(page) {
-  /* js/live-visits.js owns the counter now (daily total + live-now presence); the old RPC stays as a fallback */
-  if (window.YaadLive) return window.YaadLive.start(page || 'home');
-  return sbTrackVisitLegacy(page);
-}
-async function sbTrackVisitLegacy(page) {
-  page = page || 'home';
-  const today   = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
-  const dedupKey = 'ya_visit_' + page + '_' + today;
-  const cacheKey  = 'ya_visit_count_' + page;
-
-  // Show cached count immediately, don't wait on the network
-  let cached = null;
-  try { cached = localStorage.getItem(cacheKey); } catch (e) {}
-  if (cached) paintVisitCount(cached);
-
-  // Already counted this device for this page today — just refresh display
-  let already = false;
-  try { already = !!localStorage.getItem(dedupKey); } catch (e) {}
-  if (already) return;
-
-  try {
-    if (typeof _db === 'undefined' || !_db) return;
-    const { data, error } = await _db.rpc('increment_site_visit', { p_page: page });
-    if (error) { console.warn('[sbTrackVisit] RPC failed:', error.message); return; }
-    try { localStorage.setItem(dedupKey, '1'); } catch (e) {}
-    try { localStorage.setItem(cacheKey, data); } catch (e) {}
-    paintVisitCount(data);
-  } catch (e) {
-    console.warn('[sbTrackVisit] threw:', e);
-  }
-}
-
-function paintVisitCount(count) {
-  const el = document.getElementById('vStat');
-  if (el) el.textContent = count;
-}
+/* §VISITS — js/track.js does the counting. This only fills the "Visits today" box of the older design (?ui=classic). */
+function sbTrackVisit(page) { if (window.YaadLive) window.YaadLive.start(page || 'home'); }
 
 /* ═══════════════════════════════════════════════════════════
    IN-MEMORY CACHE (populated on init, kept in sync)
@@ -486,36 +445,6 @@ async function sbUpdateUser(id, fields) {
 async function sbUpdateAd(id, fields) {
   const { error } = await _db.from('ads').update(fields).eq('id', id);
   if (error) throw error;
-}
-
-// Increment views — keepalive fetch survives page navigation
-function sbIncrView(id) {
-  const ad = _ads.find(a => a.id === id);
-  if (!ad) return;
-  ad.views = (ad.views || 0) + 1;
-  const newViews = ad.views;
-  const KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNxdXdzaHBzZnlidmdxb2RieHNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI2MzQ1NzQsImV4cCI6MjA4ODIxMDU3NH0.Ang5B1EF6aOou1m-b7j28V_B0Thur69xXdY8hgiPydw';
-  const BASE = 'https://cquwshpsfybvgqodbxsf.supabase.co/rest/v1';
-  const H    = { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json' };
-
-  if (!SAFE_ID.test(String(id))) return;
-  var rpc = function(name, body) {
-    return fetch(BASE + '/rpc/' + name, { method: 'POST', keepalive: true, headers: H, body: JSON.stringify(body) });
-  };
-  // keepalive:true guarantees the request completes even after navigation.
-  // Preferred: security-definer RPC (sql/security-hardening.sql). Then the older RPC,
-  // then a direct PATCH (only works while anon UPDATE is still allowed on ads).
-  rpc('bump_ad_views', { p_id: String(id) }).then(function(r) {
-    if (r.ok) return;
-    return rpc('increment_view', { ad_id: String(id) }).then(function(r2) {
-      if (r2.ok) return;
-      return fetch(BASE + '/ads?id=eq.' + encodeURIComponent(id), {
-        method: 'PATCH', keepalive: true,
-        headers: Object.assign({}, H, { 'Prefer': 'return=minimal' }),
-        body: JSON.stringify({ views: newViews })
-      });
-    });
-  }).catch(function() {});
 }
 
 // ── USER AUTH ──────────────────────────────────────────

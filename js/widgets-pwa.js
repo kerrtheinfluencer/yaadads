@@ -213,19 +213,21 @@ const INFO_PAGES = {
   },
   privacy: {
     title: 'Privacy Policy',
-    body: `<p><em>Last updated: June 2025</em></p>
+    body: `<p><em>Last updated: December 2026</em></p>
 <p><strong>What we collect:</strong></p>
-<p>When you create an account: name, email, phone number, and parish. When you post an ad: listing details and photos. We also collect anonymous usage data to improve the platform.</p>
+<p>When you create an account: name, email, phone number, and parish. When you post an ad: listing details and photos.</p>
+<p><strong>What we count:</strong></p>
+<p>Which pages and ads are opened, what is searched for, and when somebody presses a contact, save or share button. The count goes by a random number kept on your device, never by your name, account or internet address. Sellers see totals for their own ads and nothing about who looked. So that nobody can run the numbers up, a scrambled code made from your connection is kept for up to two days, then deleted.</p>
 <p><strong>How we use it:</strong></p>
 <p>To display your listings, enable messaging between users, and improve the AI search experience. We never sell your personal information to third parties.</p>
 <p><strong>Data storage:</strong></p>
 <p>Your data is stored securely on Supabase (hosted on AWS). Photos are stored in Supabase Storage with public URLs for display purposes.</p>
 <p><strong>Cookies & local storage:</strong></p>
-<p>We use localStorage to remember your session, favourites, and search preferences. No tracking cookies are used by Yaad Adz directly. Google AdSense may set cookies for ad personalisation.</p>
+<p>We use localStorage to remember your session, favourites, search preferences and the random number above. Google Analytics and Google AdSense may set their own cookies, to measure visits and to choose ads.</p>
 <p><strong>Your rights:</strong></p>
 <p>You can delete your listings at any time from your Account page. To delete your account entirely, contact us at support@yaadadz.com.</p>
 <p><strong>Third parties:</strong></p>
-<p>We use Google AdSense for advertising and Supabase for data storage. These services have their own privacy policies.</p>`
+<p>We use Google Analytics to see how people find and use the site, Google AdSense for advertising and Supabase for data storage. These services have their own privacy policies.</p>`
   }
 };
 

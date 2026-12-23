@@ -522,6 +522,7 @@ function goPage(p, keepScroll) {
   const current = document.querySelector('.page.active');
   const next = document.getElementById('page-'+p);
   if (!next || next === current) return;
+  if (window.YaadTrack) { YaadTrack.page(p); if (p !== 'detail') YaadTrack.look(null); }   // js/track.js: counted after a second on the screen
   // §SMOOTH — leaving an ad by any route other than the browser's Back button (logo, tab bar): drop the history
   // entry of EVERY ad opened on the way, so Back never needs a dead extra press. Dropping only the last one
   // put people who had gone from ad to ad back on the ad before, instead of on the page they asked for.

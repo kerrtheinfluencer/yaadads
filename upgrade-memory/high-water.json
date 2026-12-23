@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "build": 182,
-  "release": "v5.0",
-  "package": "5.0.0",
+  "build": 184,
+  "release": "v5.1",
+  "package": "5.1.0",
   "ledgerIds": [
     "ad-feedback-no-markup-strings",
     "ad-trust-strip",
@@ -18,6 +18,8 @@
     "chat-xss-escaped",
     "dock-active-pill-fits",
     "dock-columns-animate",
+    "empty-ad-slots-take-no-room",
+    "every-button-has-something-behind-it",
     "gas-news-ignores-a-misread",
     "glass-keeps-up-with-scroll",
     "glass-layers-immune-to-child-rules",
@@ -28,6 +30,7 @@
     "leaving-ads-drops-every-entry",
     "lens-never-blocks-scroll",
     "lens-never-judges-by-frame-rate",
+    "links-say-where-they-were-shared",
     "liquid-glass-computer-layout",
     "liquid-glass-controls-only",
     "liquid-glass-interactive",
@@ -40,10 +43,13 @@
     "no-floating-helpers-overlap",
     "no-transition-all-small-controls",
     "notification-popup-to-bell",
+    "numbers-stay-private",
     "old-files-never-mix-with-a-new-page",
     "one-footer-on-phone",
     "one-voice-in-messages",
     "password-only-in-sign-in-system",
+    "people-counted-once",
+    "phone-slip-is-caught",
     "recent-strip-and-dock-overlap",
     "reduced-motion-respected",
     "saved-search-push-alerts",
@@ -53,6 +59,7 @@
     "smoke-test-installs-deps",
     "snap-post-owner-only",
     "sw-precache-new-files",
+    "tests-are-not-visitors",
     "upgrade-memory-in-page-guard"
   ],
   "releaseKeys": [
@@ -83,7 +90,8 @@
     "v4-3-trust",
     "v4-4-liquid-glass",
     "v4-5-clear-glass",
-    "v5-new-yaad-adz"
+    "v5-new-yaad-adz",
+    "your-ads-in-numbers"
   ],
   "updated": "2026-12-23"
 }

@@ -1390,6 +1390,264 @@
           "text": "window.v3SavedAgain"
         }
       ]
+    },
+    {
+      "id": "phone-slip-is-caught",
+      "status": "active",
+      "since": "v5.0",
+      "area": "Posting",
+      "title": "An ad went up with a phone number one digit off",
+      "problem": "The newest car had a number one digit away from the one on 26 of the same seller's other ads. Nothing on the site noticed, and everyone who pressed WhatsApp or Call on it would have reached a stranger.",
+      "fix": "phoneSlip in js/v5-kit.js compares the number with the ones on your other ads and spots short and made-up numbers. js/v5-app.js says so under the box while posting and editing, with the usual number one press away, and holds the ad back once.",
+      "rule": "Anything a buyer uses to reach the seller is checked before the ad goes up. A warning can always be overruled by the seller.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/v5-kit.js",
+          "text": "function phoneSlip(p, others)"
+        },
+        {
+          "type": "contains",
+          "file": "js/v5-app.js",
+          "text": "var ph = phoneLook('aPhone')"
+        },
+        {
+          "type": "contains",
+          "file": "js/v5-app.js",
+          "text": "phoneLook('eaPhone')"
+        }
+      ]
+    },
+    {
+      "id": "empty-ad-slots-take-no-room",
+      "status": "active",
+      "since": "v5.0",
+      "area": "Ad pages",
+      "title": "Blank gaps where Google had no ad to show",
+      "problem": "Each ad page has two slots for Google ads. When Google had nothing to show, both stayed as empty 280-pixel holes in the page, and an ad made for a wide window pushed the page sideways on a narrow one. The sandbox never loads Google ads, so this was only seen on the live site.",
+      "fix": "v5.css gives a slot no height until Google marks it data-ad-status=filled, caps it at the width of the screen, and clips the article sideways.",
+      "rule": "A slot for something from another site takes no room until that thing is really there. Look at one live ad page after every design change.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "v5.css",
+          "text": ".v5-gad:not(:has(ins[data-ad-status=filled])){height:0"
+        },
+        {
+          "type": "contains",
+          "file": "v5.css",
+          "text": ".v5-ad{overflow-x:clip}"
+        },
+        {
+          "type": "contains",
+          "file": "tools/v5-page.js",
+          "text": "<div class=\"v5-gad\"><ins class=\"adsbygoogle\""
+        }
+      ]
+    },
+    {
+      "id": "people-counted-once",
+      "status": "active",
+      "since": "v5.1",
+      "area": "Numbers",
+      "title": "Opening an ad in the app never counted, and the page that did count could be run up by anybody",
+      "problem": "The app asked the database to change the view count directly, which visitors are not allowed to do, so every look inside the app was lost. The ad pages used an open counter with no limit and no memory: the same person, the seller, a robot or a script could add as many as they liked. The newest ads said 0 to 3 looks.",
+      "fix": "js/track.js is the only thing that counts, on every page: after a second on the screen, or when somebody presses a contact button. track() in sql/numbers.sql counts each person once a day per ad and leaves out the seller, the owner, robots, hidden ads and more than 150 a day from one connection. A trigger keeps sellers from writing the count themselves. The older counters are still there for pages left open, and do nothing.",
+      "rule": "One place counts, the database has the last word, and a number people see is people, not page loads. Never write ads.views from the browser.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/track.js",
+          "text": "/rest/v1/rpc/track"
+        },
+        {
+          "type": "contains",
+          "file": "js/ad-social.js",
+          "text": "YaadTrack.look(ad)"
+        },
+        {
+          "type": "contains",
+          "file": "js/v5-page.js",
+          "text": "YaadTrack.look(a)"
+        },
+        {
+          "type": "absent",
+          "file": "js/ad-social.js",
+          "text": "JSON.stringify({ views"
+        },
+        {
+          "type": "absent",
+          "file": "js/v5-app.js",
+          "text": "JSON.stringify({ views"
+        },
+        {
+          "type": "absent",
+          "file": "js/v5-page.js",
+          "text": "bump_ad_views"
+        },
+        {
+          "type": "contains",
+          "file": "sql/numbers.sql",
+          "text": "create trigger ads_keep_views"
+        },
+        {
+          "type": "contains",
+          "file": "sql/numbers.sql",
+          "text": "if v_load >= 150 then continue"
+        },
+        {
+          "type": "contains",
+          "file": "sql/numbers.sql",
+          "text": "on conflict do nothing"
+        },
+        {
+          "type": "in-precache",
+          "file": "js/track.js"
+        }
+      ]
+    },
+    {
+      "id": "numbers-stay-private",
+      "status": "active",
+      "since": "v5.1",
+      "area": "Numbers",
+      "title": "Who sees which numbers is decided in the database, not on the page",
+      "problem": "Counting what people do is only fair if it says nothing about who they are, and a page that hides numbers from everybody but one person can be read by anybody who opens its code.",
+      "fix": "A visitor is a random number their own device made up. The table cannot be read at all: a seller gets totals for their own ads from my_numbers(), and only an account listed in private.owners gets site_numbers(). numbers.html holds nothing until the database answers. Emails and phone numbers typed into the search are dropped. The privacy page says what is counted.",
+      "rule": "No name, account, email, phone number or internet address in private.events, and no new column there without a line on the privacy page.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "sql/numbers.sql",
+          "text": "revoke all on schema private from public, anon, authenticated"
+        },
+        {
+          "type": "contains",
+          "file": "sql/numbers.sql",
+          "text": "if not public.is_owner() then raise exception"
+        },
+        {
+          "type": "contains",
+          "file": "sql/numbers.sql",
+          "text": "grant execute on function public.my_numbers(), public.site_numbers(integer) to authenticated;"
+        },
+        {
+          "type": "contains",
+          "file": "js/widgets-pwa.js",
+          "text": "What we count:"
+        },
+        {
+          "type": "contains",
+          "file": "numbers.html",
+          "text": "noindex"
+        }
+      ]
+    },
+    {
+      "id": "tests-are-not-visitors",
+      "status": "active",
+      "since": "v5.1",
+      "area": "Numbers",
+      "title": "“Visits today” was mostly the site testing itself",
+      "problem": "The visit counter also ran on test machines, so every push added dozens: 81 on 17 December, 49 on the 22nd. Google Analytics heard them too.",
+      "fix": "js/track.js and the lines for Google Analytics only work on yaadadz.com, never for a browser driven by a program, and never on a device where the owner has signed in.",
+      "rule": "Anything that counts or reports checks that it is on yaadadz.com first.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/track.js",
+          "text": "yaadadz\\.com$/.test(location.hostname)"
+        },
+        {
+          "type": "contains",
+          "file": "js/track.js",
+          "text": "navigator.webdriver === true"
+        },
+        {
+          "type": "contains",
+          "file": "tools/v5-page.js",
+          "text": "w['ga-disable-'+id]=true"
+        },
+        {
+          "type": "contains",
+          "file": "index.html",
+          "text": "w['ga-disable-'+id]=true"
+        },
+        {
+          "type": "contains",
+          "file": "gas-prices.html",
+          "text": "w['ga-disable-'+id]=true"
+        },
+        {
+          "type": "contains",
+          "file": "ship-to-jamaica.html",
+          "text": "w['ga-disable-'+id]=true"
+        }
+      ]
+    },
+    {
+      "id": "links-say-where-they-were-shared",
+      "status": "active",
+      "since": "v5.1",
+      "area": "Numbers",
+      "title": "WhatsApp never says it sent somebody",
+      "problem": "Most people get here from a link in WhatsApp, and WhatsApp tells a site nothing, so all of them looked like people who typed the address. A brand-new ad made it worse: until its page is built, 404.html sends people on and the browser forgets where they came from.",
+      "fix": "Links the site hands out end in ?s=wa, share, qr or push. The lines for Google Analytics read that, pass it on as the campaign and take it off the address. 404.html passes on who sent them (ya_ref).",
+      "rule": "A link made for somewhere says so. The ending never stays in the address bar.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/post-pro.js",
+          "text": "+ '?s=wa'"
+        },
+        {
+          "type": "contains",
+          "file": "js/v5-ad.js",
+          "text": "c.url + '?s=share'"
+        },
+        {
+          "type": "contains",
+          "file": "js/v5-app.js",
+          "text": "+ '&s=qr'"
+        },
+        {
+          "type": "contains",
+          "file": "sw.js",
+          "text": "searchParams.set('s', 'push')"
+        },
+        {
+          "type": "contains",
+          "file": "404.html",
+          "text": "'ya_ref'"
+        },
+        {
+          "type": "contains",
+          "file": "index.html",
+          "text": "q.delete('s')"
+        }
+      ]
+    },
+    {
+      "id": "every-button-has-something-behind-it",
+      "status": "active",
+      "since": "v5.1",
+      "area": "Posting",
+      "title": "“Copy the link” after posting did nothing",
+      "problem": "The last screen after posting an ad calls ppCopyAdLink(), and no such function was ever written. Pressing it threw an error nobody saw.",
+      "fix": "js/post-pro.js has it now, with a way round for browsers that refuse to copy.",
+      "rule": "A function named in an onclick must exist. tools/test-v5.js checks every one.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/post-pro.js",
+          "text": "function ppCopyAdLink()"
+        },
+        {
+          "type": "contains",
+          "file": "tools/test-v5.js",
+          "text": "every button that names a function"
+        }
+      ]
     }
   ]
 }

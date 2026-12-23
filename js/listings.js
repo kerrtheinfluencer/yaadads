@@ -192,6 +192,7 @@ async function delAd(id) {
    POST AD WIZARD §POST-AD
 ═══════════════════════════════════════════════════════════ */
 function openPostAd() {
+  if (window.YaadTrack) YaadTrack.started();
   if (!CU) return openAuth('login');
   currentPostStep = 1; uploadPhotos = []; uploadUrl = '';
   ['aTitle','aDesc','aPrice','aPhone'].forEach(function(id){ document.getElementById(id).value=''; });

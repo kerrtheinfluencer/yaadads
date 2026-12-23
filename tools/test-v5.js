@@ -21,6 +21,14 @@ const ad1 = { id: 'a', title: '2015 Honda Fit', desc: 'x', category: 'vehicles',
 ok(K.saying({ title: '🎧 DJ EQUIPMENT SETUP FOR SALE – $250,000 FIRM 🎧', desc: '🎧 DJ EQUIPMENT SETUP FOR SALE – $250,000 FIRM 🎧\nComplete DJ setup, everything shown! Includes a mixer.' }) === 'Complete DJ setup, everything shown!', 'an ad with no photo shows the seller\'s words, not the title again');
 ok(K.saying({ title: 'Books', desc: '' }) === 'Books', 'or just the title when there are no words');
 
+console.log('\nphone numbers');
+const mine = ['876-228-1607', '8762281607', '+1 (876) 228-1607', '876-450-8383'];
+ok((K.phoneSlip('8762881607', mine) || {}).usual === '876-228-1607', 'one digit away from the number on your other ads is a slip');
+ok((K.phoneSlip('8762881607', mine.concat('8762881607', '8762281607')) || {}).usual === '876-228-1607', 'also when the slip is already up on one ad');
+ok(!K.phoneSlip('876 228 1607', mine) && !K.phoneSlip('228-1607', mine) && !K.phoneSlip('876-450-8383', mine) && !K.phoneSlip('', mine), 'your own numbers are fine, written any way');
+ok(!K.phoneSlip('658-220-7421', mine) && !K.phoneSlip('876-331-9954', []) && !K.phoneSlip('+44 7700 900123', mine), 'so is a different number, and one from abroad');
+ok(K.phoneSlip('876-28-160', mine).short && K.phoneSlip('876-123-4567', []).fake && K.phoneSlip('8760000000', []).fake, 'too short or made up is said');
+
 console.log('\nprices');
 const price = (p, o) => Object.assign({ id: 'p', title: '2015 Honda Fit', category: 'vehicles', price: p, desc: '' }, o);
 ok(K.price(price(2850000)) === 'J$2,850,000' && K.short(price(2850000)) === 'J$2.85M', 'in full on the ad, short on a tile', [K.price(price(2850000)), K.short(price(2850000))]);
@@ -42,6 +50,13 @@ const code = A.qr('https://yaadadz.com/?ad=a1797984631604'), n = code.n, q = Arr
 const finder = (r, c) => [0, 1, 2, 3, 4, 5, 6].every(i => q[r][c + i] && q[r + 6][c + i] && q[r + i][c] && q[r + i][c + 6]) && !q[r + 1][c + 1] && q[r + 3][c + 3], beat = [...Array(n - 16)].every((_, i) => q[6][8 + i] === (i % 2 === 0) && q[8 + i][6] === (i % 2 === 0));
 ok((n - 17) % 4 === 0 && finder(0, 0) && finder(0, n - 7) && finder(n - 7, 0) && beat, 'has the three corners and the ticking lines of a QR code (' + n + ' squares; read back with a scanner when it was written)');
 
+console.log('\nbuttons');
+/* "Copy the link", after posting an ad, called a function nobody had written. The three in OLD belong to ?ui=classic and were left as they were. */
+const parts = ['index.html', ...fs.readdirSync(path.join(ROOT, 'js')).map(f => 'js/' + f)].map(read), whole = parts.join('\n'), OLD = ['shareInvite', 'goHomeLogin', 'openLeaderboard'], WORDS = /^(if|for|while|return|function|typeof|alert|confirm|setTimeout|encodeURIComponent|escHtml|esc|Number|String)$/;
+const asked = new Set(parts.flatMap(x => [...x.matchAll(/\bon(?:click|change|input|submit|keydown|keyup)=\\?(["'])([\s\S]*?)\\?\1/g)]).flatMap(m => [...m[2].matchAll(/(?<![.\w$'])([A-Za-z_$][\w$]*)\s*\(/g)].map(c => c[1])).filter(n => !WORDS.test(n)));
+const nowhere = [...asked].filter(n => !OLD.includes(n) && !new RegExp('function\\s+' + n + '\\s*\\(|window\\.' + n + '\\s*=|(?:var|let|const)\\s+' + n + '\\s*=').test(whole));
+ok(asked.size > 60 && !nowhere.length, 'every button that names a function (' + asked.size + ' names) has one behind it', nowhere);
+
 console.log('\none site');
 const foot = P.foot(), files = ['index.html', 'gas-prices.html', 'ship-to-jamaica.html'];
 files.forEach(f => ok(read(f).includes(foot), f + ' ends with the same footer as every other page (tools/v5-page.js foot())'));
@@ -52,6 +67,8 @@ const vars = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]).concat(
 const lost = [...used].filter(v => !vars.has(v) && !set.includes(v + ':') && !set.includes("'" + v + "'")); ok(!lost.length, 'every colour and size that is used is defined', lost);
 const blurs = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => /(^|[^-])backdrop-filter:(?!none)/.test(m[2])).map(m => m[1].trim()); ok(blurs.length > 0 && blurs.length < 14, 'only the bars that float over photos blur what is behind them (' + blurs.length + ' rules)', blurs);
 ok(/prefers-reduced-motion:reduce/.test(css) && /perf-lite/.test(css), 'calm and light devices get less');
+
+ok(/\.v5-gad:not\(:has\(ins\[data-ad-status=filled\]\)\)\{height:0/.test(css) && /class="v5-gad"><ins class="adsbygoogle"/.test(read('tools/v5-page.js')), 'an ad slot Google leaves empty takes no room');
 
 console.log('\noffline');
 const html = read('index.html'), sw = (read('sw.js').match(/PRECACHE_URLS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];

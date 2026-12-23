@@ -1,6 +1,6 @@
 {
   "name": "yaadadz-page-generator",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Static ad page generator for Yaad Adz",
   "private": true,
   "scripts": {
@@ -19,7 +19,7 @@
     "memory:add": "node tools/upgrade-memory.js add",
     "memory:stamp": "node tools/upgrade-memory.js stamp",
     "test:memory": "node tools/test-upgrade-memory.js",
-    "test": "node tools/test-cleanup.js && node tools/upgrade-memory.js check && node tools/test-upgrade-memory.js && node tools/verify-v2.js && node tools/test-login.js && node tools/test-page-scripts.js && node tools/test-changelog-privacy.js && node tools/test-chat-v2.js && node tools/test-chat-wiring.js && node tools/test-onboarding.js && node tools/test-data-safety.js && node tools/test-p1-parity.js && node tools/test-p1-no-cdn.js && node tools/test-admin.js && node tools/test-reports.js && node tools/test-for-you.js && node tools/test-gen-perf.js && node tools/test-search-alerts.js && node tools/test-v43.js && node tools/test-liquid-glass.js && node tools/test-snap-post.js && node tools/test-generator-security.js && node tools/test-fresh-files.js && node tools/test-v5.js && node --test tools/test-account-referrals.js",
+    "test": "node tools/test-cleanup.js && node tools/upgrade-memory.js check && node tools/test-upgrade-memory.js && node tools/verify-v2.js && node tools/test-login.js && node tools/test-page-scripts.js && node tools/test-changelog-privacy.js && node tools/test-chat-v2.js && node tools/test-chat-wiring.js && node tools/test-onboarding.js && node tools/test-track.js && node tools/test-numbers.js && node tools/test-data-safety.js && node tools/test-p1-parity.js && node tools/test-p1-no-cdn.js && node tools/test-admin.js && node tools/test-reports.js && node tools/test-for-you.js && node tools/test-gen-perf.js && node tools/test-search-alerts.js && node tools/test-v43.js && node tools/test-liquid-glass.js && node tools/test-snap-post.js && node tools/test-generator-security.js && node tools/test-fresh-files.js && node tools/test-v5.js && node --test tools/test-account-referrals.js",
     "test:onboarding": "node tools/test-onboarding.js",
     "test:cleanup": "node tools/test-cleanup.js",
     "test:safety": "node tools/test-data-safety.js",
@@ -37,7 +37,8 @@
     "fy:preview": "node tools/fy-preview.js",
     "test:glass": "node tools/test-liquid-glass.js",
     "test:snap": "node tools/test-snap-post.js",
-    "test:v5": "node tools/test-v5.js && node tools/test-v5-browser.js"
+    "test:v5": "node tools/test-v5.js && node tools/test-v5-browser.js",
+    "test:numbers": "node tools/test-track.js && node tools/test-numbers.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.0",

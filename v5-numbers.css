@@ -1,0 +1,46 @@
+/* §V5-NUMBERS — the owner's page, /numbers.html (js/numbers.js). Colours, type, buttons and bars come from v5.css */
+.nm{max-width:calc(1240px + 2*var(--side));margin:0 auto;padding:96px var(--side) 60px;min-height:80vh}
+.nm-b{display:inline-flex;align-items:center;gap:5px;min-height:40px;margin:0 0 12px -4px;font-weight:600;text-decoration:none}
+.nm-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.nm-top .v5-seg{margin:0}.nm-top .up{color:var(--mute);font-size:14.5px}
+.nm-h{margin:34px 0 30px}
+.nm-h h1{font-size:36px;line-height:1.05;letter-spacing:-.6px;text-wrap:pretty}
+.nm-h h1 b{display:block;font:600 100px/1 Outfit,system-ui,sans-serif;letter-spacing:-3px}
+.nm-h .lead{max-width:62ch;margin-top:14px;font-size:18px;line-height:1.5;color:var(--mute)}
+.nm-days .hd{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:30px}
+.nm-days .v5-bars{--h:230px}.nm-days .v5-bars .b{margin-left:34px}.nm-days .v5-bars .g{left:-34px}.nm-days .v5-bars .x{margin-left:34px}.nm-days .v5-bars .tip{margin-left:34px}
+.nm-g{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 72px;margin-top:22px}
+.nm-g section{padding:30px 0;border-top:1px solid var(--line)}
+.nm-g h2{margin-bottom:16px}.nm-g .s{margin:-10px 0 18px;color:var(--mute);font-size:15.5px}
+.nm-g h3{display:flex;align-items:center;gap:7px;margin:22px 0 4px;font-size:15px;color:var(--mute)}.nm-g h2+h3{margin-top:0}.nm-g h3 svg{color:var(--warn)}
+.nm-r{display:grid;gap:15px;--mark:#00856f}html[data-mode=night] .nm-r{--mark:#22a892}
+.nm-r li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:baseline}
+.nm-r b{font-weight:500;font-size:16px}.nm-r span{font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}
+.nm-r small{display:inline-block;min-width:44px;margin-left:8px;text-align:right;font-weight:400;font-size:14.5px;color:var(--mute)}
+.nm-r i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--fill)}.nm-r s{display:block;height:100%;border-radius:4px;background:var(--mark)}
+.nm-a li{border-bottom:1px solid var(--line)}.nm-a li:last-child{border-bottom:0}
+.nm-a a{display:grid;grid-template-columns:78px minmax(0,1fr) 52px 86px;gap:14px;align-items:center;padding:11px 0;text-decoration:none}
+.nm-a .ph{display:grid;place-items:center;height:56px;border-radius:11px;overflow:hidden;background:var(--fill);color:var(--mute)}.nm-a img{width:100%;height:100%;object-fit:cover}
+.nm-a .t b{display:block;font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm-a small{display:block;font-size:14px;color:var(--mute)}.nm-a small.warn{color:var(--warn)}
+.nm-a .c{text-align:right}.nm-a .c b{font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
+.nm-w li{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--line)}.nm-w li:last-child{border-bottom:0}
+.nm-w a{font-weight:500;font-size:16px;text-decoration:none;overflow-wrap:anywhere}.nm-w span{flex:none;color:var(--mute);font-size:14.5px;font-variant-numeric:tabular-nums}.nm-w small{display:inline-block;min-width:52px;margin-left:12px;text-align:right;font-size:14.5px;color:var(--fg)}
+.nm .did .v5-dl{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 14px;margin:0}.nm .did dd{font-size:23px}.nm .did dd small{display:block;margin-top:1px;font-weight:400;font-size:14px;color:var(--mute)}
+.nm .when .v5-bars{margin-top:26px}
+.nm-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.nm-t th,.nm-t td{padding:11px 0;border-bottom:1px solid var(--line);text-align:right;font-weight:500;font-size:16px}.nm-t th:first-child{text-align:left}.nm-t thead th{font-weight:400;font-size:14.5px;color:var(--mute)}
+.nm-n{max-width:76ch;margin-top:14px;padding-top:24px;border-top:1px solid var(--line);color:var(--mute);font-size:15px;line-height:1.55}
+.nm-wait{display:grid;gap:26px;margin-top:40px}.nm-wait i{display:block;height:96px;width:44%;border-radius:22px;background:var(--fill);animation:nm-w 1.3s ease-in-out infinite alternate}.nm-wait i:nth-child(2){height:230px;width:100%}.nm-wait i:nth-child(3){height:150px;width:70%}
+@keyframes nm-w{to{opacity:.45}}
+@media (hover:hover){.nm-a a:hover .t b,.nm-w a:hover{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}}
+@media (max-width:999px){
+  .nm{padding:16px var(--side) 40px}
+  .nm-top{display:block}.nm-top .v5-seg{display:flex}.nm-top .v5-seg button{flex:1;padding:0 4px;font-size:15px}.nm-top .up{margin-top:9px;text-align:center}
+  .nm-h{margin:24px 0 26px}.nm-h h1{font-size:27px}.nm-h h1 b{font-size:80px;letter-spacing:-2.4px}.nm-h .lead{margin-top:11px;font-size:16.5px}
+  .nm-days .v5-bars{--h:180px}.nm-days .hd{margin-bottom:26px}
+  .nm-days .v5-bars .b,.nm-days .v5-bars .x,.nm-days .v5-bars .tip{margin-left:26px}.nm-days .v5-bars .g{left:-26px}
+  .nm-g{display:block;margin-top:26px}.nm-g section{padding:26px 0}
+  .nm-a a{grid-template-columns:68px minmax(0,1fr) 34px 54px;gap:11px}.nm-a .ph{height:52px}.nm-a .c small{font-size:13px}
+  .nm-a .t b{white-space:normal;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+}
