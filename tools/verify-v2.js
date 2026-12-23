@@ -9,7 +9,7 @@ function check(name, ok, extra) {
 }
 
 // 1. index.html wiring
-const html = fs.readFileSync('index.html', 'utf8');
+const html = fs.readFileSync('index.html', 'utf8').replace(/\?v=[0-9a-f]{8}(?=")/g, '');   // links without their fingerprints
 // defer-agnostic: matches <script src="js/onboarding.js"></script> or with defer
 check('onboarding.js included in index.html', /<script src="js\/onboarding\.js"( defer)?><\/script>/.test(html));
   check('site-updates.js included in index.html', /<script src="js\/site-updates\.js"( defer)?><\/script>/.test(html));

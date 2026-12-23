@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "build": 180,
+  "build": 181,
   "release": "v4.5",
   "package": "4.4.0",
   "ledgerIds": [
@@ -29,10 +29,12 @@
     "liquid-glass-preview-opt-in",
     "liquid-lens-rim-bend",
     "listing-scroll-shake",
+    "members-details-are-private",
     "no-endless-animation-out-of-sight",
     "no-floating-helpers-overlap",
     "no-transition-all-small-controls",
     "notification-popup-to-bell",
+    "old-files-never-mix-with-a-new-page",
     "one-footer-on-phone",
     "password-only-in-sign-in-system",
     "recent-strip-and-dock-overlap",

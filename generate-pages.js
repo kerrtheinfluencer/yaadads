@@ -14,6 +14,7 @@
 const { createClient } = require('@supabase/supabase-js');
 const fs   = require('fs');
 const path = require('path');
+const { asset } = require('./tools/stamp-assets');   // file links with a fingerprint, so a page never loads an older copy
 const fsp  = fs.promises;   // §GEN-PERF — used for the concurrent page writes in main()
 
 // ── Config ────────────────────────────────────────────────────
@@ -1181,9 +1182,9 @@ ${ad.image ? `<meta name="twitter:image" content="${esc(xf(ad.image,1200,75))}">
   }
 </style>
 <!-- §V3 — Lagoon Liquid Glass layer for ad pages (loads last; delete this line to roll back) -->
-<link rel="stylesheet" href="/v3-pages.css">
-<script src="/js/v3-ad-bg.js" defer></script>
-<script src="/js/ad-trust.js" defer></script>
+<link rel="stylesheet" href="${asset('v3-pages.css')}">
+<script src="${asset('js/v3-ad-bg.js')}" defer></script>
+<script src="${asset('js/ad-trust.js')}" defer></script>
 </head>
 <body>
 

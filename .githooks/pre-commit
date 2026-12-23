@@ -39,7 +39,7 @@ try {
   const memory = ['tools/upgrade-memory.js'];
   const run = a => execFileSync(process.execPath, memory.concat(a), { cwd: process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   run(['stamp']);
-  execFileSync('git', ['add', 'upgrade-memory/high-water.json', 'js/build.js', 'UPGRADE-MEMORY.md'], { stdio: 'ignore' });
+  execFileSync('git', ['add', 'upgrade-memory/high-water.json', 'js/build.js', 'UPGRADE-MEMORY.md', 'sw.js', 'js/post-pro.js', ...require('../tools/stamp-assets').PAGES], { stdio: 'ignore' });
   console.log('[pre-commit] Upgrade Memory ok (high-water mark advanced + staged)');
 } catch (e) {
   console.error('[pre-commit] Upgrade Memory blocked this commit:\n' + String((e.stderr || e.stdout || e.message)).trim());

@@ -45,13 +45,13 @@ ok(T.meetTip('electronics', 'Kingston').title === 'Meet somewhere public', 'defa
 
 console.log('\n§WIRING');
 const gen = read('generate-pages.js');
-ok(gen.indexOf('<script src="/js/ad-trust.js" defer></script>') !== -1, 'generated ad pages load ad-trust.js');
+ok(gen.indexOf(`<script src="\${asset('js/ad-trust.js')}" defer></script>`) !== -1, 'generated ad pages load ad-trust.js');
 ok(/class="price-card v3-sheet" data-ad-trust data-price=/.test(gen), 'generated price card carries data-ad-trust');
 const soc = read('js/ad-social.js');
 ok(soc.indexOf('data-ad-trust data-price=') !== -1 && soc.indexOf('YaadAdTrust.scan(el)') !== -1, 'inline detail view enhanced too');
 ok(read('js/auth-account.js').indexOf('YaadScamRadar.check(m.text') !== -1, 'chat runs scam radar on incoming messages');
 ok(/if \(!out && !scamShown/.test(read('js/auth-account.js')), 'only incoming messages are checked, once per thread');
-const idx = read('index.html'), sw = read('sw.js');
+const idx = read('index.html').replace(/\?v=[0-9a-f]{8}(?=")/g, ''), sw = read('sw.js');
 ['js/ad-trust.js', 'js/scam-radar.js'].forEach(f => {
   ok(idx.indexOf('src="' + f + '"') !== -1, 'index.html loads ' + f);
   ok(sw.indexOf("'/" + f + "'") !== -1, 'sw.js precaches ' + f);

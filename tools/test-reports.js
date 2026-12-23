@@ -96,7 +96,7 @@ check('no innerHTML anywhere in the report client or admin queue',
 check('generate-pages.js injects the report markup',
   /require\('\.\/tools\/ad-report-markup'\)\(ad\)/.test(genJs));
 check('the markup helper loads the client, the stylesheet and a Supabase client',
-  /\/js\/ad-report\.js/.test(markJs) && /\/ad-report\.css/.test(markJs) &&
+  /asset\('js\/ad-report\.js'\)/.test(markJs) && /asset\('ad-report\.css'\)/.test(markJs) &&
   /supabase-js@2/.test(markJs));
 check('the markup helper refuses to ship a non-anon key',
   /claims\.role !== 'anon'/.test(markJs));

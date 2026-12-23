@@ -551,6 +551,7 @@ var SITE_UPDATES = {
       date: 'Dec 22, 2026',
       notes: [
         'Smoother: the bars are plain frosted glass, and the phone has far less to redraw while you scroll',
+        'Fixed: the first visit after an update could show a broken page, mostly on computers. Updates also download much less now',
         'New: titles and prices on photos sit on a darker foot, so they are easy to read even on a flyer full of writing',
         'Fixed: in the two-across view, titles are no longer cut off',
         'Fixed: "Continue with Google" under the comments was too pale to read',

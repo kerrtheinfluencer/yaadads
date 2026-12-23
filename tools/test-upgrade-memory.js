@@ -60,7 +60,7 @@ scenario('deleting a guarded file is caught',
 scenario('dropping a file from the service-worker precache is caught',
   d => edit(d, 'sw.js', s => s.replace("'/motion.css',", '')), /REGRESSION \[sw-precache-new-files\]/);
 scenario('swapping the stylesheet load order is caught',
-  d => edit(d, 'index.html', s => s.replace('<link rel="stylesheet" href="motion.css">', '').replace('<link rel="stylesheet" href="hybrid.css">', '<link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="hybrid.css">')), /REGRESSION \[sheets-never-overshoot\]/);
+  d => edit(d, 'index.html', s => s.replace(/<link rel="stylesheet" href="motion\.css[^"]*">/, '').replace(/<link rel="stylesheet" href="hybrid\.css[^"]*">/, '<link rel="stylesheet" href="motion.css">$&')), /REGRESSION \[sheets-never-overshoot\]/);
 scenario('an older service-worker build is a downgrade',
   d => edit(d, 'sw.js', s => s.replace(/(CACHE_VERSION\s*=\s*'[^']*?-v)\d+/, '$11')), /DOWNGRADE: sw\.js build/);
 scenario('an older package version is a downgrade',

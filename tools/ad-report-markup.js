@@ -9,6 +9,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { asset } = require('./stamp-assets');
 
 const core = fs.readFileSync(path.join(__dirname, '../js/core.js'), 'utf8');
 const url = core.match(/url:\s*'([^']+)'/)[1];
@@ -21,9 +22,9 @@ function esc(value) {
 }
 
 module.exports = function reportMarkup(ad) {
-  return `<link rel="stylesheet" href="/ad-report.css">
+  return `<link rel="stylesheet" href="${asset('ad-report.css')}">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="/js/ad-report.js" defer></script>
+<script src="${asset('js/ad-report.js')}" defer></script>
 <div class="ar-host" id="arHost" data-ad-id="${esc(ad.id)}" data-ad-title="${esc(ad.title)}"
      data-supabase-url="${esc(url)}" data-supabase-key="${esc(key)}"></div>
 <script>

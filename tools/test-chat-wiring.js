@@ -27,7 +27,7 @@ jsFiles.forEach(f => {
 check('all ' + jsFiles.length + ' modules in js/ parse', bad.length === 0, bad.join(' | '));
 
 /* 2 — load order: the pure core must exist before the renderer reads it */
-const html = read('index.html');
+const html = read('index.html').replace(/\?v=[0-9a-f]{8}(?=")/g, '');   // links without their fingerprints
 const iCore = html.indexOf('src="js/ai-chat-v2.js"');
 const iChat = html.indexOf('src="js/search-ai.js"');
 check('index.html loads js/ai-chat-v2.js before js/search-ai.js', iCore > -1 && iChat > -1 && iCore < iChat, iCore + ' vs ' + iChat);

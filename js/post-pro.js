@@ -527,7 +527,7 @@ function ppSnapMount() {
   if (ppSnapMount._loading) return;
   ppSnapMount._loading = true;
   var s = document.createElement('script');
-  s.src = '/js/snap-post.js';
+  s.src = '/js/snap-post.js?v=1e0496b3';
   s.onload = function () { ppSnapMount._loading = false; if (window.YaadSnap && ppSnapAllowed()) window.YaadSnap.mount(); };
   s.onerror = function () { ppSnapMount._loading = false; };
   document.head.appendChild(s);

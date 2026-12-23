@@ -94,7 +94,7 @@ function runGuard(root, g) {
     case 'absent-regex': return !new RegExp(g.pattern, g.flags || '').test(need(g.file)) || fail(`${g.file} matches /${clip(g.pattern)}/, which was banned on purpose`);
     case 'exists': return exists(root, g.file) || fail(`${g.file} is missing`);
     case 'in-precache': {
-      const sw = need('sw.js');
+      const sw = (need('sw.js').match(/PRECACHE_URLS\s*=\s*\[([\s\S]*?)\];/) || ['', ''])[1];
       return sw.includes("'/" + g.file + "'") || sw.includes('"/' + g.file + '"') || fail(`sw.js does not precache ${g.file}`);
     }
     case 'load-order': {
@@ -187,6 +187,7 @@ function stamp(root = DEFAULT_ROOT) {
   if (synced !== buildSrc) { fs.writeFileSync(path.join(root, BUILD_JS), synced); changed.push(BUILD_JS); }
   const doc = docs(root);
   if (!exists(root, DOCS) || read(root, DOCS) !== doc) { fs.writeFileSync(path.join(root, DOCS), doc); changed.push(DOCS); }
+  changed.push(...require('./stamp-assets').stamp(root));   // last: build.js above has its final contents now
   return { ok: true, changed, mark: next };
 }
 

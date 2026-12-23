@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 180 · release v4.5 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 181 · release v4.5 · package 4.4.0. The site never goes below these.
 
-37 active memories, 109 guards, 4 retired.
+39 active memories, 117 guards, 4 retired.
 
 ## Accessibility
 
@@ -140,6 +140,16 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** On phones the About text folds into the footer as small centred text; category links are hidden. It stays in the page for search engines.
 - **Rule:** Never delete .seo-about (it is crawlable SEO content); fold it visually instead.
 - **Guards:** 2
+
+## Loading
+
+### The first visit after an update showed a broken page  `old-files-never-mix-with-a-new-page`
+
+- **Since:** v4.5
+- **Problem:** The page always came fresh from the server, but its styles and scripts came from the browser's own store under names that never change. After every update the first visit paired a new page with old files. On 23 Dec 2026 his laptop still had the files of 17 December: no styling, photos the size of the window. It looked like a bad design and was a bad load.
+- **Fix:** tools/stamp-assets.js puts ?v=<fingerprint of the contents> on every local style and script (run by upgrade-memory.js stamp) and writes the same list into sw.js as FILE_V. sw.js looks files up by that full address, copies unchanged ones from the last build's store, keeps a file only if it matches its fingerprint, tries again after a dropped connection, and always checks the page itself with the server.
+- **Rule:** Never link a local .css or .js without its fingerprint, and never match one in a cache while ignoring it (except with no connection at all). Pages written by generate-pages.js use asset('file'). Before changing sw.js, replay a returning visitor in a real browser: open an old build, swap the folder, open it again.
+- **Guards:** 5
 
 ## Messages
 
@@ -317,6 +327,14 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Problem:** A change used innerHTML in js/ad-feedback.js; the security test rejects that and CI went red.
 - **Fix:** The Google button and its logo are built with createElement/createElementNS.
 - **Rule:** js/ad-feedback.js never uses innerHTML or localStorage (member text goes in through textContent only).
+- **Guards:** 3
+
+### Members' details are private  `members-details-are-private`
+
+- **Since:** v4.5
+- **Problem:** The key in the site's JavaScript is public by design, so whatever the anon role may read, anyone may read. A member's email and phone number must never be on that list.
+- **Fix:** sql/members-private.sql (applied 23 Dec 2026): anon has no access to profiles, a signed-in member reaches only their own row, and the unused first login table is closed. The site asks two narrow functions instead: member_count() and member_since(id).
+- **Rule:** Never add a policy or grant that lets anon, or one member, read another member's row. Need something public about a member? Add a small function that returns just that one fact.
 - **Guards:** 3
 
 ## Trust

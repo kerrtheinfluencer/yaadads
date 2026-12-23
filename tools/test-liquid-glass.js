@@ -12,7 +12,7 @@ function ok(c, n) { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++;
 
 const css = read('liquid-glass.css');
 const js = read('js/liquid-glass.js');
-const html = read('index.html');
+const html = read('index.html').replace(/\?v=[0-9a-f]{8}(?=")/g, '');   // links without their fingerprints
 const sw = read('sw.js');
 
 console.log('\n§LIQUID-GLASS — scoped to the opt-in class');

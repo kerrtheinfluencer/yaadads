@@ -5,7 +5,8 @@ name: Upgrade Memory
 # Every push to main: re-check every guard and the high-water mark. If anything regressed or
 # went backwards, this job fails and names the solved problem that came back. If everything is
 # fine, the bot ADVANCES the high-water mark (upgrade-memory/high-water.json), re-stamps
-# js/build.js (the in-page "never run an older build" guard) and regenerates UPGRADE-MEMORY.md.
+# js/build.js (the in-page "never run an older build" guard), refreshes the fingerprints on every
+# style and script link (tools/stamp-assets.js) and regenerates UPGRADE-MEMORY.md.
 #
 # No loop: the bot's own commits are skipped (github.actor check), and a push that changes only
 # those generated files finds nothing left to stamp.
@@ -51,18 +52,19 @@ jobs:
           node tools/upgrade-memory.js check
           node tools/test-upgrade-memory.js
 
-      - name: Advance the high-water mark, re-stamp build.js, regenerate the docs
+      - name: Advance the high-water mark, re-stamp build.js and the file fingerprints, regenerate the docs
         run: node tools/upgrade-memory.js stamp
 
       - name: Commit and push if anything moved
         run: |
-          if git diff --quiet -- upgrade-memory/high-water.json js/build.js UPGRADE-MEMORY.md; then
+          # only `stamp` has run in this checkout, so every change here is one of its own
+          if git diff --quiet; then
             echo "Upgrade Memory already up to date — nothing to commit."
             exit 0
           fi
           git config user.name  "Yaad Adz Bot"
           git config user.email "bot@yaadadz.com"
-          git add upgrade-memory/high-water.json js/build.js UPGRADE-MEMORY.md
+          git add -u
           git diff --staged --stat
           git commit -m "🤖 Upgrade Memory: advance high-water mark [$(date +'%Y-%m-%d %H:%M')]"
           for i in 1 2 3; do
