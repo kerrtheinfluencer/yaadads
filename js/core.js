@@ -121,6 +121,18 @@ const DEMO = [
 ═══════════════════════════════════════════════════════════ */
 // Wrapped in try/catch so a failure (e.g. ad-blocker strips supabase global)
 // does not break the entire page.
+/* §SIGN-IN-RESULT — Google and the email links send people back here with the result in the address.
+   The sign-in library reads it and wipes it, so keep a copy first: js/auth-account.js authReturn()
+   tells the person when it failed (the site used to say nothing), or lets them set a new password. */
+var _authReturn = (function () {
+  try {
+    var h = new URLSearchParams((window.location.hash || '').replace(/^#/, '')), q = new URLSearchParams(window.location.search);
+    var get = function (k) { return h.get(k) || q.get(k) || ''; };
+    if (h.get('error') || get('error_code') || get('error_description')) return { failed: true, code: get('error_code') || get('error'), text: get('error_description') };
+    if (h.get('type') === 'recovery' && h.get('access_token')) return { recovery: true };
+  } catch (e) {}
+  return null;
+})();
 let _db = null;
 try { _db = supabase.createClient(CFG.supabase.url, CFG.supabase.key); }
 catch (e) { console.error("[Yaad Adz] supabase.createClient FAILED:", e); }
@@ -508,6 +520,7 @@ function sbIncrView(id) {
 // ── GOOGLE SIGN-IN — bypasses Supabase's email rate limit entirely,
 // since Google handles verification, not Supabase's default mailer ──
 async function signInWithGoogle() {
+  if (!_db) return authErr('Sign-in could not load. Check your connection, refresh the page and try again.');
   const { error } = await _db.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: window.location.origin + window.location.pathname }
@@ -593,8 +606,9 @@ async function doForgotPassword() {
 
 function friendlyAuthError(err) {
   const m = String((err && err.message) || err || '').toLowerCase();
-  if (m.includes('invalid login') || m.includes('invalid credentials')) return 'Incorrect email or password. Tap "Email me a sign-in link" to get in without a password.';
-  if (m.includes('not confirmed')) return 'Please confirm your email first — check your inbox (and spam) for the confirmation link, or tap "Email me a sign-in link".';
+  if (m.includes('invalid login') || m.includes('invalid credentials')) return EMAIL_SIGNUP_ENABLED ? 'Incorrect email or password. Tap "Email me a sign-in link" to get in without a password.'
+    : 'Incorrect email or password. If you joined with Google, tap "Continue with Google" below.';
+  if (m.includes('not confirmed')) return 'Please confirm your email first — check your inbox (and spam) for the confirmation link' + (EMAIL_SIGNUP_ENABLED ? ', or tap "Email me a sign-in link".' : ', or tap "Continue with Google" below.');
   if (m.includes('rate limit') || m.includes('too many')) return 'Too many attempts right now — wait a few minutes, or sign in with Google.';
   if (m.includes('failed to fetch') || m.includes('network')) return 'Can\'t reach the server — check your connection and try again.';
   return (err && err.message) || 'Sign-in failed. Please try again.';

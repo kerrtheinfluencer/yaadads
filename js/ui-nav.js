@@ -14,6 +14,7 @@ async function init() {
   await restoreSession();
   hydrateMsgCache(); // instant message history from the local cache (offline reread)
   renderNav();
+  if (typeof authReturn === 'function') authReturn();   // back from Google or an email link: say how it went
 
   if (CU && (!CU.parish || !CU.phone)) {
     try {

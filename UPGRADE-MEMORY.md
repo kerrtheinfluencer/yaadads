@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 175 · release v4.5 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 176 · release v4.5 · package 4.4.0. The site never goes below these.
 
-34 active memories, 101 guards, 0 retired.
+35 active memories, 105 guards, 0 retired.
 
 ## Accessibility
 
@@ -26,6 +26,16 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** A full-width Continue with Google button with the Google logo; email is behind "Use email instead".
 - **Rule:** The primary action on the join card is Google. The email form stays collapsed by default.
 - **Guards:** 3
+
+## Accounts
+
+### Signing in shows at once, and a failed sign-in says why  `sign-in-tells-the-truth`
+
+- **Since:** v4.5
+- **Problem:** Reported as 'the login doesn't work'. (1) The Liquid Glass home header only redrew with the feed, so after a good email sign-in it still showed the signed-out icon. (2) When Google or Supabase sent someone back with an error, the sign-in library wiped it from the address and the site showed nothing. (3) The app trusted localStorage ya_sess, so a person whose real session had ended still looked signed in while posting and chat failed. (4) The wrong-password message pointed at an email link that is hidden while email sign-up is off, and a password-reset link never offered a new password.
+- **Fix:** js/liquid-glass.js hookNav/syncMe redraw the account button whenever renderNav runs. js/core.js keeps _authReturn before createClient; js/auth-account.js authReturn() (called by init) opens the sheet with the reason. js/listings.js restoreSession signs out a remembered name when there is no session, unless the error is a connection problem. #fNewPass + doNewPassword() for reset links.
+- **Rule:** CU must never outlive the real session. Anything that shows who is signed in has to update from renderNav(). Read the address before supabase.createClient. Error texts may only mention buttons that are visible.
+- **Guards:** 4
 
 ## Alerts
 

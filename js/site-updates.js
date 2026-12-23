@@ -558,6 +558,8 @@ var SITE_UPDATES = {
         'New: the tab bar now shrinks into the small pill as one piece of glass',
         'Fixed: "Continue with Google" under the comments was too pale to read',
         'Fixed: the Trending label was hard to read on a white car',
+        'Fixed: signing in now shows on the home screen straight away, and if a sign-in fails you are told why',
+        'New: a "Forgot password?" link now lets you choose a new password',
       ],
       url: '/',
     },

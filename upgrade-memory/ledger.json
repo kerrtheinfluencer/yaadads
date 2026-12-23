@@ -902,6 +902,38 @@
           "text": "html.lg-ui .yl-on:has(> .yl) > i.lgx-r"
         }
       ]
+    },
+    {
+      "id": "sign-in-tells-the-truth",
+      "status": "active",
+      "since": "v4.5",
+      "area": "Accounts",
+      "title": "Signing in shows at once, and a failed sign-in says why",
+      "problem": "Reported as 'the login doesn't work'. (1) The Liquid Glass home header only redrew with the feed, so after a good email sign-in it still showed the signed-out icon. (2) When Google or Supabase sent someone back with an error, the sign-in library wiped it from the address and the site showed nothing. (3) The app trusted localStorage ya_sess, so a person whose real session had ended still looked signed in while posting and chat failed. (4) The wrong-password message pointed at an email link that is hidden while email sign-up is off, and a password-reset link never offered a new password.",
+      "fix": "js/liquid-glass.js hookNav/syncMe redraw the account button whenever renderNav runs. js/core.js keeps _authReturn before createClient; js/auth-account.js authReturn() (called by init) opens the sheet with the reason. js/listings.js restoreSession signs out a remembered name when there is no session, unless the error is a connection problem. #fNewPass + doNewPassword() for reset links.",
+      "rule": "CU must never outlive the real session. Anything that shows who is signed in has to update from renderNav(). Read the address before supabase.createClient. Error texts may only mention buttons that are visible.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/core.js",
+          "text": "var _authReturn = "
+        },
+        {
+          "type": "contains",
+          "file": "js/listings.js",
+          "text": "_signInEnded = true"
+        },
+        {
+          "type": "contains",
+          "file": "js/liquid-glass.js",
+          "text": "function syncMe"
+        },
+        {
+          "type": "contains",
+          "file": "js/auth-account.js",
+          "text": "function authReturnMsg"
+        }
+      ]
     }
   ]
 }

@@ -150,6 +150,7 @@ function resetHeroSearch() {
    AUTH — Modal, Login, Register, Logout §AUTH
 ═══════════════════════════════════════════════════════════ */
 function openAuth(tab) {
+  document.getElementById('ovAuth').classList.remove('new-pass');
   authTab(tab || 'login');
   document.getElementById('authAlert').classList.remove('show');
   openOverlay('ovAuth');
@@ -174,6 +175,41 @@ function authTab(t) {
 function authErr(m) {
   const e = document.getElementById('authAlert');
   e.textContent = m; e.className = 'alert-box alert-err show';
+}
+/* What to tell someone whose Google or email-link sign-in came back with an error. The reason is kept in
+   brackets, so a screenshot of it says what to fix. */
+function authReturnMsg(r) {
+  var why = String(r.text || r.code || '').trim(), t = (r.code + ' ' + r.text).toLowerCase();
+  if (/otp|expired|invalid.*link|link.*invalid/.test(t)) return 'That sign-in link has expired or was already used. Please sign in again.';
+  if (/access_denied|cancel|denied/.test(t)) return 'Google sign-in was cancelled. Tap "Continue with Google" to try again.';
+  return 'Sign-in could not finish. Please try again in a minute.' + (why ? ' (' + why.slice(0, 120) + ')' : '');
+}
+/* Called once by init(), as soon as we know who is signed in. */
+function authReturn() {
+  var r = typeof _authReturn !== 'undefined' ? _authReturn : null; _authReturn = null;
+  if (r && r.failed && !CU) {
+    openAuth('login'); authErr(authReturnMsg(r));
+    try { if (typeof Sentry !== 'undefined' && Sentry.captureMessage) Sentry.captureMessage('sign-in came back with an error: ' + r.code + ' ' + r.text); } catch (e) {}
+  } else if (r && r.recovery && CU) openNewPassword();
+  else if (_signInEnded) { _signInEnded = false; showToast('Please sign in again to post and chat', '👋', { label: 'Sign in', fn: function () { openAuth('login'); } }); }
+}
+/* "Forgot password?" emails a link that signs you in — this is where the new password is actually set. */
+function openNewPassword() {
+  openAuth('login');
+  document.getElementById('ovAuth').classList.add('new-pass');
+  var h = document.getElementById('v3aH'), s = document.getElementById('v3aSub');
+  if (h) h.textContent = 'Choose a new password'; if (s) s.textContent = 'You are signed in. Set a new password for next time.';
+}
+async function doNewPassword() {
+  var el = document.getElementById('nPass'), v = el ? el.value : '', btn = document.querySelector('#fNewPass .btn-green');
+  if (v.length < 6) return authErr('Password must be at least 6 characters.');
+  if (btn) { btn.textContent = 'Saving…'; btn.disabled = true; }
+  try {
+    var res = await _db.auth.updateUser({ password: v });
+    if (res.error) throw new Error(friendlyAuthError(res.error));
+    el.value = ''; closeOverlay('ovAuth'); showToast('Password saved', '✅');
+  } catch (e) { authErr(e.message || 'Could not save the password. Please try again.'); }
+  finally { if (btn) { btn.textContent = 'Save password'; btn.disabled = false; } }
 }
 async function doLogin() {
   const email = document.getElementById('lEmail').value.trim();

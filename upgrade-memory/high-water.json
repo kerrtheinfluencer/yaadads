@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "build": 175,
+  "build": 176,
   "release": "v4.5",
   "package": "4.4.0",
   "ledgerIds": [
@@ -34,6 +34,7 @@
     "saved-search-push-alerts",
     "scam-radar-in-chat",
     "sheets-never-overshoot",
+    "sign-in-tells-the-truth",
     "smoke-test-installs-deps",
     "snap-post-owner-only",
     "sw-precache-new-files",

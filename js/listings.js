@@ -331,6 +331,7 @@ document.addEventListener('scroll', function(e) {
 
 
 let CU = L.sess;
+let _signInEnded = false;   // set by restoreSession(), said out loud by authReturn()
 // Restores an existing Supabase session on page load — used both for
 // normal returning visitors AND for users landing back from a Google
 // OAuth redirect. init() (in ui-nav.js) awaits this before the first
@@ -338,12 +339,16 @@ let CU = L.sess;
 async function restoreSession() {
   if (!(_db && _db.auth)) return;
   try {
-    const { data: { session } } = await _db.auth.getSession();
+    const { data: { session }, error } = await _db.auth.getSession();
     if (session && session.user) {
       const { data: profile } = await _db.from('profiles').select('*').eq('id', session.user.id).single();
       const p = profile || {};
       CU = { id: session.user.id, name: p.name||session.user.email, email: p.email||session.user.email, phone: p.phone||'', parish: p.parish||'' };
       L.sess = CU;
+    } else if (CU && !(error && !(error.status >= 400 && error.status < 500))) {
+      /* This phone still remembers the person, but the sign-in itself has ended. Showing them as signed in
+         made posting and chat fail with no reason given. (No connection is different: then we keep them.) */
+      CU = null; L.sess = null; _signInEnded = true;
     }
   } catch(e) { console.warn('[Yaad Adz] Session restore failed:', e); }
 }

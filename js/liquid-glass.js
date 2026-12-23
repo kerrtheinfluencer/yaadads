@@ -1168,6 +1168,7 @@
 
   function startLensGlass() {
     if (!phone() || lite || window.YaadLens || !dock) return;
+    if (webkitOnly) return;      // paused on iPhone (v176): copying full-size photos froze the page while scrolling
     var sc = document.createElement('script'); sc.src = '/js/liquid-lens.js'; sc.async = true;
     sc.onload = function () { safe(function () {
       var Y = window.YaadLens; if (!Y || Y.mode === 'none') return;
@@ -1191,6 +1192,21 @@
     w._lg = true; window[name] = w;
   }
 
+  /* signing in or out redraws the header's account button straight away. It used to wait for the next
+     full redraw of home, so a sign-in that worked still showed the signed-out icon. */
+  function syncMe() {
+    Array.prototype.forEach.call(document.querySelectorAll('#lgHome [data-lg="me"]'), function (old) {
+      var t = document.createElement('div'); t.innerHTML = meHtml(); var now = t.firstChild;
+      if (old.className.split(' ')[0] === now.className && old.textContent === now.textContent) return;
+      old.parentNode.replaceChild(now, old); glassSoon();
+    });
+  }
+  function hookNav() {
+    var orig = window.renderNav; if (typeof orig !== 'function' || orig._lg) return;
+    window.renderNav = function () { var r = orig.apply(this, arguments); safe(syncMe); return r; };
+    window.renderNav._lg = true;
+  }
+
   function boot() {
     safe(addFilters);
     safe(addTop);
@@ -1203,6 +1219,7 @@
     safe(startGlass);
     if (document.readyState === 'complete') setTimeout(startLensGlass, 300); else window.addEventListener('load', function () { setTimeout(startLensGlass, 300); });
     hook('renderHome');
+    safe(hookNav);
     safe(render);
     /* the "turn off" link sits at the very end of the feed */
     safe(function () {

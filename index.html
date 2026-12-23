@@ -1044,6 +1044,10 @@ function v3HeroSearch(e){
       <div class="divider">or</div>
       <p style="text-align:center;font-size:13px;color:var(--text-3)">No account? <a href="#" style="color:var(--green);font-weight:600" onclick="authTab('register');return false">Join Free</a></p>
     </div>
+    <div id="fNewPass">
+      <div class="form-grp"><label class="form-lbl" for="nPass">New password</label><input class="form-inp" id="nPass" type="password" autocomplete="new-password" placeholder="At least 6 characters" onkeydown="if(event.key==='Enter')doNewPassword()"></div>
+      <button class="btn btn-green btn-block btn-lg" onclick="doNewPassword()">Save password</button>
+    </div>
     <div id="fReg" style="display:none">
       <div id="regDown" hidden style="text-align:center;padding:4px 4px 0">
         <h3 style="margin:0 0 6px;font-size:20px">Join free with Google</h3>
