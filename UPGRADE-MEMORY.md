@@ -3,7 +3,7 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 174 · release v4.5 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 175 · release v4.5 · package 4.4.0. The site never goes below these.
 
 34 active memories, 101 guards, 0 retired.
 

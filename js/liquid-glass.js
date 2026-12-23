@@ -1148,7 +1148,7 @@
   function overWords(el) {
     var r = el.getBoundingClientRect(), n = 0, x, y, i, l;
     if (!r.width || !document.elementsFromPoint) return false;
-    for (y = 0.28; y < 0.8; y += 0.22) for (x = 0.1; x < 1; x += 0.2) {
+    for (y = 0.18; y < 0.9; y += 0.32) for (x = 0.1; x < 1; x += 0.2) {
       l = document.elementsFromPoint(r.left + r.width * x, r.top + r.height * y);
       for (i = 0; i < l.length; i++) { if (dock.contains(l[i]) || l[i] === el || el.contains(l[i])) continue; if (hasWords(l[i])) n++; break; }
     }
