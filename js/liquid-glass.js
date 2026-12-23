@@ -120,10 +120,17 @@
     return pool.slice().sort(function (a, b) { return views(b) - views(a) || ts(b) - ts(a); })[0];
   }
   /* the seller's own first sentence makes a better headline than the title, when it is short and plain */
+  /* The pick's big line: the ad's own first sentence, if it reads like one. Descriptions pasted or read from
+     a screenshot can start with noise ("PliumNarto 70 real."), and that must never be the biggest text on the site. */
+  var EVERYDAY = /\b(the|a|an|and|with|for|in|on|is|are|of|to|no|not|very|like|new|clean|good|great|nice|ready|well|fully|just|one|owner|owned|used|free|comes|has|runs|drives|kept|papers|price|priced|selling|sale|asking|must|open|spacious|bright|bed|bath|room|house|car|bus|van|phone|work|home|family|driven|serviced|since|low|original|excellent|perfect|condition|available|urgent|quick)\b/i;
+  function readsWell(t) {
+    var w = t.match(/[A-Za-z][A-Za-z'’-]*/g) || [];
+    return w.length >= 3 && EVERYDAY.test(t) && !/whats\s?app|\b(call|contact|text|dm|message) (me|us|or|for|now)\b/i.test(t) && !w.some(function (x) { return /[a-z][A-Z]/.test(x) && !/^(iP|iM|iC|Mc|Mac|eB|You|Play|What|Face|Tik|Lin|Pay|Air|Wi)/.test(x); });
+  }
   function headline(a) {
     var d = String(a.desc || '').replace(/\s+/g, ' ').trim();
     var m = d.match(/^[^.!?\n]{8,60}[.!]/);
-    if (m && !/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]|\d{3}[- ]?\d{4}|https?:|www\./u.test(m[0]) && m[0].toUpperCase() !== m[0]) return m[0];
+    if (m && !/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]|\d{3}[- ]?\d{4}|https?:|www\./u.test(m[0]) && m[0].toUpperCase() !== m[0] && readsWell(m[0])) return m[0];
     return cleanTitle(a.title);
   }
   function catCounts(list) {
@@ -190,7 +197,7 @@
       h += '<button type="button" class="lg-pick lg-ed" data-ad="' + esc(pick.id) + '" aria-label="' + esc(cleanTitle(pick.title)) + ', ' + esc(shortPrice(pick.price)) + '">' +
         '<img src="' + esc(photo(pick)) + '" alt="" decoding="async"><span class="lg-pick-shade" aria-hidden="true"></span>' +
         '<span class="lg-pick-t"><span class="lg-kick">' + pickLabel() + '</span><span class="lg-pick-h">' + esc(headline(pick)) + '</span></span>' +
-        '<span class="lg-pick-info"><span class="lg-pb-t"><span class="lg-pb-n">' + esc(cleanTitle(pick.title)) + '</span><span class="lg-pb-s">' + esc(pick.parish || '') + ' · ' + esc(when(pick)) + '</span></span>' +
+        '<span class="lg-pick-info"><span class="lg-pb-t">' + (esc(headline(pick)) === esc(cleanTitle(pick.title)) ? '' : '<span class="lg-pb-n">' + esc(cleanTitle(pick.title)) + '</span>') + '<span class="lg-pb-s">' + esc(pick.parish || '') + ' · ' + esc(when(pick)) + '</span></span>' +
         '<span class="lg-pb-p">' + esc(shortPrice(pick.price)) + '</span></span></button>';
     }
 
@@ -1135,12 +1142,13 @@
      page on iPhone); this only says which pieces are lenses. The drop you drag along the
      tabs becomes a small magnifier while your finger is on it. */
   function lensOn() { var Y = window.YaadLens; return Y && Y.pieces && Y.mode !== 'none' ? Y : null; }
-  /* the ad page's bar is built anew for every ad */
+  /* the ad page's bar is built anew for every ad (on iPhone it stays plain frosted glass: it sits over writing, where a bend
+     hardly shows, and it would need its own copy of the page) */
   function lensAd() {
     var Y = lensOn(), bar = Y && phone() && document.querySelector('#page-detail.active .v3d-cta');
     if (!Y) return;
     Y.pieces.slice().forEach(function (g) { if (!g.el.isConnected) Y.drop(g); });
-    if (bar && !Y.pieces.some(function (g) { return g.el === bar; })) Y.add(bar, { h: 68, r: 34, band: 16, pull: 8 });      // over writing: stretch it, never fold it upside down (pull ≤ band ÷ 2)
+    if (Y.mode === 'backdrop' && bar && !Y.pieces.some(function (g) { return g.el === bar; })) Y.add(bar, { h: 68, r: 34, band: 16, pull: 8 });      // over writing: stretch it, never fold it upside down (pull ≤ band ÷ 2)
   }
 
   /* what is under the bar and the tiles: words or a picture? */
@@ -1168,17 +1176,18 @@
 
   function startLensGlass() {
     if (!phone() || lite || window.YaadLens || !dock) return;
-    if (webkitOnly) return;      // paused on iPhone (v176): copying full-size photos froze the page while scrolling
+
     var sc = document.createElement('script'); sc.src = '/js/liquid-lens.js'; sc.async = true;
     sc.onload = function () { safe(function () {
       var Y = window.YaadLens; if (!Y || Y.mode === 'none') return;
       var step = ''; try { step = sessionStorage.getItem('ya_lens_step') || ''; } catch (e) {}      // this phone already stepped down once today
       if (step === '2') return;
       var pane = dock.querySelector('.lgd-pane'), drop = dock.querySelector('.lgd-lens');
-      Y.add(pane, { h: 62, r: 31, band: 18, pull: 26, drop: { el: drop, w: 84, h: 66, band: 13, pull: 12, zoom: .14, on: function () { return drop.classList.contains('lift') && !merged; } } });
+      Y.add(pane, { h: 62, r: 31, band: 20, pull: 30, drop: { el: drop, w: 84, h: 66, band: 13, pull: 12, zoom: .14, on: function () { return drop.classList.contains('lift') && !merged; } } });
       safe(lensAd);
-      if (step !== '1') Array.prototype.forEach.call(dock.querySelectorAll('.lgd-tile'), function (t) {
-        Y.add(t, { h: 74, r: 24, band: 16, pull: 9, first: true, on: function () { return !merged && !deep && dock.classList.contains('tiles-on'); } });
+      /* on iPhone the tiles stay plain clear glass: they always sit over a heading, and each would need its own copy of the page */
+      if (Y.mode === 'backdrop') Array.prototype.forEach.call(dock.querySelectorAll('.lgd-tile'), function (t) {
+        Y.add(t, { h: 74, r: 24, band: 16, pull: 9, on: function () { return !merged && !deep && dock.classList.contains('tiles-on'); } });
       });
     }); };
     document.head.appendChild(sc);

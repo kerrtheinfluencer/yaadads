@@ -878,8 +878,8 @@
       "area": "Design",
       "title": "The rim of the glass bends the page behind it, on iPhone too",
       "problem": "WebKit ignores SVG filters in backdrop-filter (bug 245510), so on iPhone the bars could only blur. Two earlier canvas versions trailed the scroll and read as a video inside the pill. The Marine Workshop lab solved it with a page copy inside the bar bent by an SVG displacement filter.",
-      "fix": "js/liquid-lens.js (from the lab's glass.js), loaded by js/liquid-glass.js §12 on phones only. iPhone: a copy of the page in a closed shadow root, clipped, lined up and bent; Chrome/Android: the same lens on the live backdrop. Adapted for a long feed: only the RIM shows the copy (CSS mask on .yl), only ~3 screens are copied and cards fill in one per frame (hydrate), single changes are patched, card heights are followed because content-visibility:auto resizes off-screen cards without a page change (heights), and frames are drawn two frames ahead (ahead). The tab bar and folded capsule share one .lgd-pane that changes shape. Slow phones step down by themselves (stepDown, sessionStorage ya_lens_step).",
-      "rule": "Clip first, bend second (.yl-w inside .yl-p) or WebKit sizes the filter by the whole page. Move the copy with left/top, never transform. No blur or shadow filters inside the copy. Never rebuild it during a scroll. Bars that sit over writing use pull ≤ band ÷ 2 so words are never turned upside down. Check changes in real WebKit (WebKitGTK), not Chrome with an iPhone user agent.",
+      "fix": "js/liquid-lens.js (from the lab's glass.js), loaded by js/liquid-glass.js §12 on phones only. iPhone (iOS 18+): a copy of the page in a closed shadow root, clipped, lined up and bent, under the tab bar / folded capsule only (.lgd-pane, one piece that changes shape); the tiles and the ad page bar are plain glass there. Chrome/Android: the same lens on the live backdrop for all of them. Only the RIM shows the copy (CSS mask on .yl); frames are drawn two frames ahead (ahead); card heights are followed because content-visibility:auto resizes off-screen cards without a page change (heights). Look measured from the iPhone dock: no blur in the middle, band 20 / pull 30, a 1px edge line that is half-bright on top, nearly gone at the sides and tinted by the backdrop.",
+      "rule": "Clip first, bend second (.yl-w inside .yl-p) or WebKit sizes the filter by the whole page. Move the copy with left/top, never transform. No blur or shadow filters inside the copy. WebKit silently drops the WHOLE filter when any feImage falls outside the filter region or the last primitive has zero values (bug 334268): add and remove primitives, never park them. Prove a bend by comparing the rim with the filter on and off in real WebKit (WebKitGTK) — it looked right by eye in v4.5 while the filter was doing nothing. Bars over writing use pull ≤ band ÷ 2.",
       "guards": [
         {
           "type": "contains",
@@ -900,6 +900,11 @@
           "type": "contains",
           "file": "liquid-glass.css",
           "text": "html.lg-ui .yl-on:has(> .yl) > i.lgx-r"
+        },
+        {
+          "type": "absent",
+          "file": "js/liquid-lens.js",
+          "text": "put(eD, -9, -9"
         }
       ]
     },
@@ -932,6 +937,33 @@
           "type": "contains",
           "file": "js/auth-account.js",
           "text": "function authReturnMsg"
+        }
+      ]
+    },
+    {
+      "id": "lens-never-blocks-scroll",
+      "status": "active",
+      "since": "v4.5",
+      "area": "Performance",
+      "title": "The glass never does heavy work while the page moves",
+      "problem": "First iPhone recording of v4.5: scrolling into the feed, the script froze for 1.7 s and the rim kept showing a stale strip of the page. Each new card was copied in the middle of the flick with its photos as <img decoding=sync>: up to 7 full-size photos a card were fetched (twice the downloads) and decoded on the spot. Test photos were too small and too few to show it.",
+      "fix": "js/liquid-lens.js pump(): the copy is built one small step at a time, only while nothing scrolls and no finger is down, a few screens ahead. Photos are never loaded for it: small canvases are drawn from photos the page has already shown, after img.decode(). What can't be shown yet (holes) or lined up (Safari's bars sliding) fades the rim to plain clear glass (.yl-out). Positions are read from the copy, so off-screen cards are not laid out to be measured.",
+      "rule": "Test the feed with 60+ ads of six 1200 px photos (harness: HEAVY=1). Lens on and off must fetch the same number of photos and stall for the same time. Never copy, decode or draw photos while the page moves. A wrong picture in the rim is worse than none.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/liquid-lens.js",
+          "text": "function pump(ms)"
+        },
+        {
+          "type": "contains",
+          "file": "js/liquid-lens.js",
+          "text": "willReadFrequently: true"
+        },
+        {
+          "type": "absent",
+          "file": "js/liquid-lens.js",
+          "text": "createElement('img')"
         }
       ]
     }

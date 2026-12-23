@@ -1110,7 +1110,7 @@ body:has(#page-browse.active) { padding-top: 0; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; text-align: center; }
 .v3b-all { color: #ffd27a; font-weight: 700; }
 .v3b-sub { margin: 4px 0 -4px 4px; font: 700 13px var(--font-b, system-ui); color: #fff; }
-.v3b-parishes { display: flex; gap: 8px; overflow-x: auto; margin: 0 -18px; padding: 4px 18px 8px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.v3b-parishes { display: flex; gap: 8px; overflow-x: auto; margin: 0 -18px; padding: 4px 18px 8px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 18px; }
 .v3b-parishes::-webkit-scrollbar { display: none; }
 .v3b-chip { flex: none; height: 40px; padding: 0 18px; border-radius: 999px; font: 600 14px var(--font-b, system-ui); scroll-snap-align: start; }
 .v3b-chip.on { background: linear-gradient(145deg, #fff0b8, #ffd45c 55%, #f4c300); color: #1a1405; }

@@ -14,13 +14,17 @@
    What is different from the lab, and why:
      · Only the RIM shows the copy. The middle of the bar is a window onto the real
        page, so what you see through the glass can never trail behind your scroll.
-     · Only what is near the bar is copied (about three screens). Cards further away
-       are empty boxes of the same height, filled in one per frame as they come close.
-     · A change on the page patches the one thing that changed; the copy is never
-       rebuilt during a scroll.
+     · NOTHING is copied while the page moves. Copying a card of full-size photos in the
+       middle of a flick froze his iPhone's script for 1.7 s (recording, 22 Dec 2026).
+       The copy is built in small steps while the page is still (pump), a few screens ahead.
+     · Photos are never loaded or decoded for the copy. It gets small pictures drawn from
+       photos the page has already shown (picture → paint).
+     · Whenever the rim has nothing true to show — a card not copied yet, a photo not drawn
+       yet, Safari's bars sliding — it fades to plain clear glass (.yl-out). A wrong picture
+       in the rim is worse than none.
+     · A change on the page patches the one thing that changed.
      · The copy lives in a shadow root: page scripts, taps and screen readers skip it.
-     · If a phone can't keep up it steps down by itself: first the tiles, then the bar,
-       to the plain clear glass in liquid-glass.css.
+     · If a phone still can't keep up it steps down by itself to the plain clear glass.
 
    Used by js/liquid-glass.js §12. API: window.YaadLens
      { mode, add(el, opts) → glass, kick(ms), refresh(), stats }
@@ -32,12 +36,20 @@
   var root = D.documentElement, ua = navigator.userAgent || '';
   var chromium = /Chrome\/\d+|Chromium\/\d+/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua) && !/iPhone|iPad|iPod/.test(ua);
   var webkit = !chromium && /AppleWebKit/.test(ua);
+  function oops(e) { API.stats.err = String(e && e.message || e).slice(0, 120); }
   function mq(q) { return !!(W.matchMedia && matchMedia(q).matches); }
-  function canAdopt() { try { new CSSStyleSheet(); return 'adoptedStyleSheets' in D && !!D.body.attachShadow; } catch (e) { return false; } }
-  var mode = chromium ? 'backdrop' : webkit && canAdopt() ? 'copy' : 'none';
+  /* the copy needs shared style sheets, and canvases that stay plain bitmaps (iOS 18): an accelerated canvas gets
+     a layer of its own in WebKit, which would float over the bend. Older iPhones keep the plain clear glass. */
+  function canCopy() {
+    try {
+      new CSSStyleSheet(); var x = D.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      return 'adoptedStyleSheets' in D && !!D.body.attachShadow && !!(x.getContextAttributes && x.getContextAttributes().willReadFrequently);
+    } catch (e) { return false; }
+  }
+  var mode = chromium ? 'backdrop' : webkit && canCopy() ? 'copy' : 'none';
   if (root.classList.contains('perf-lite') || mq('(prefers-reduced-transparency: reduce)') || mq('(prefers-contrast: more)') ||
       (mode === 'backdrop' && navigator.deviceMemory && navigator.deviceMemory < 3)) mode = 'none';
-  var API = W.YaadLens = { mode: mode, add: function () { return null; }, kick: function () {}, refresh: function () {}, stats: { fills: 0, patches: 0, hydrated: 0, frames: 0, nodes: 0 } };
+  var API = W.YaadLens = { mode: mode, add: function () { return null; }, kick: function () {}, refresh: function () {}, stats: { fills: 0, patches: 0, hydrated: 0, painted: 0, frames: 0, nodes: 0, err: '' } };
   if (mode === 'none') return;
   var stats = API.stats, all = [], uid = 0;
   var KEEP = !!W.YA_LENS_KEEP;      // tests: open shadow roots, never step down
@@ -91,21 +103,25 @@
       e.setAttribute('href', href); e.setAttributeNS(XL, 'xlink:href', href); f.appendChild(e); return e;
     };
     var flood = svgEl('feFlood', { 'flood-color': 'rgb(128,128,128)', result: 'n' }); f.appendChild(flood);
-    var eM = im(M, 'm'), eL = im(L, 'l'), eR = im(R, 'r'), eD = null;
+    var eM = im(M, 'm'), eL = im(L, 'l'), eR = im(R, 'r'), eD = null, nD = null, dropIn = false;
+    /* the drop's map joins the filter only while the drop is lifted. Parked off to the side at size
+       0.01 it made iPhone Safari ignore the whole filter: the bar didn't bend at all */
     if (o.drop) {
       var dw = o.drop.w, dh = o.drop.h, dr = Math.min(dw, dh) / 2, box = rbox(dw, dh, dr);
       eD = im(mapImage(dw, dh, sc, function (x, y) {
         var cx = Math.min(Math.max(x, dr), dw - dr), cy = Math.min(Math.max(y, dr), dh - dr);
         return Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) > dr ? null : box(x, y);
       }, o.drop.band, o.drop.pull, o.drop.zoom), 'd');
+      eD.remove(); nD = svgEl('feMergeNode', { 'in': 'd' });
     }
     var mg = svgEl('feMerge', { result: 'map' });
-    ['n', 'm', 'l', 'r'].concat(eD ? ['d'] : []).forEach(function (k) { mg.appendChild(svgEl('feMergeNode', { 'in': k })); });
+    ['n', 'm', 'l', 'r'].forEach(function (k) { mg.appendChild(svgEl('feMergeNode', { 'in': k })); });
     f.appendChild(mg);
     var dm = svgEl('feDisplacementMap', { 'in': 'SourceGraphic', in2: 'map', scale: sc, xChannelSelector: 'R', yChannelSelector: 'G', result: 'bent' });
     f.appendChild(dm);
-    var fine = svgEl('feGaussianBlur', { 'in': 'bent', stdDeviation: .38 }), isFine = true; f.appendChild(fine);   // smooths the stair-steps of the bend, no more
-    this.fine = function (on) { if (on !== isFine) { isFine = on; fine.setAttribute('stdDeviation', on ? .38 : 0); } };   // nearly half the cost: off while the page moves
+    /* a last touch that smooths the stair-steps of the bend. Chrome only: iPhone screens are fine enough
+       without it, and Safari skips a filter whose last step has a zero value (WebKit bug 334268) */
+    if (mode === 'backdrop') f.appendChild(svgEl('feGaussianBlur', { 'in': 'bent', stdDeviation: .38 }));
     /* WebKit repaints only the patch that changed, and can't bend a patch: this makes it redo the whole pane */
     var odd = false; this.nudge = function () { odd = !odd; dm.setAttribute('scale', odd ? sc + .002 : sc); };
     sheet().appendChild(f);
@@ -117,7 +133,9 @@
       if (k === was) return; was = k;
       var c = r * h / H; f.setAttribute('width', w); f.setAttribute('height', h);
       put(flood, 0, 0, w, h); put(eM, c - 1, 0, w - 2 * c + 2, h); put(eL, 0, 0, c, h); put(eR, w - c, 0, c, h);
-      if (eD) { if (drop) put(eD, drop[0], drop[1], drop[2], drop[3]); else put(eD, -9, -9, .01, .01); }
+      if (!eD) return;
+      if (drop) put(eD, drop[0], drop[1], drop[2], drop[3]);
+      if (!!drop !== dropIn) { dropIn = !!drop; if (drop) { f.insertBefore(eD, mg); mg.appendChild(nD); } else { eD.remove(); nD.remove(); } }
     };
     this.remove = function () { f.remove(); };
   }
@@ -156,11 +174,11 @@
     win.appendChild(ground); win.appendChild(host); pane.appendChild(win); box.appendChild(pane);   // clip first (win), then bend (pane): WebKit sizes the filter by everything inside it
     el.insertBefore(box, el.firstChild);
     var sh = host.attachShadow({ mode: KEEP ? 'open' : 'closed' }); sh.adoptedStyleSheets = [shared, fix];
-    var html = null, map = new WeakMap(), shells = [], sized = [], count = 0, last = '';
+    var html = null, map = new WeakMap(), shells = [], sized = [], pics = [], drawn = [], count = 0, last = '';
     this.box = box; this.pane = pane; this.shadow = sh; this.ready = false;
 
     /* far from the bar: keep the box, skip what is in it */
-    var midY = 0, reach = 1.35;
+    var midY = 0, reach = .75;             // the first copy: what is on the screen. pump() adds the rest
     function far(r) { var v = W.innerHeight; return r.bottom < midY - v * reach || r.top > midY + v * reach; }
     function put(n, c) { c._o = n; map.set(n, c); count++; return c; }
     function stand(n) { var e = clean(n.cloneNode(false)); imp(e, 'display', 'none'); e._st = 1; return put(n, e); }
@@ -169,13 +187,30 @@
       imp(e, 'height', h + 'px'); imp(e, 'min-height', '0'); imp(e, 'max-height', 'none'); imp(e, 'box-sizing', 'border-box');
       e._shell = 1; e._h = h; shells.push(e); sized.push(e); return put(n, e);
     }
-    /* pictures are drawn in one go: one that decodes late repaints just its own patch */
-    function picture(n) {
-      var c = D.createElement('img'), a = n.attributes;
-      for (var i = 0; i < a.length; i++) if (!/^(src|srcset|sizes|loading|decoding|fetchpriority|on.*)$/i.test(a[i].name)) c.setAttribute(a[i].name, a[i].value);
-      c.setAttribute('decoding', 'sync'); if (n.currentSrc || n.src) c.src = n.currentSrc || n.src;
-      if (n.offsetWidth) { c.style.width = n.offsetWidth + 'px'; c.style.height = n.offsetHeight + 'px'; }
+    /* A photo becomes a small canvas, laid out exactly like the photo, drawn later by paint(). It is never an
+       <img>: that would load photos the page has not asked for yet and decode them at full size, on the spot. */
+    var LAY = ['position', 'top', 'right', 'bottom', 'left', 'display', 'flex', 'align-self', 'justify-self', 'order', 'grid-area', 'margin', 'padding', 'box-sizing', 'border-radius', 'opacity', 'transform', 'z-index', 'min-width', 'max-width', 'min-height', 'max-height', 'vertical-align', 'float', 'clip-path'];
+    function layout(c, n, cs) {
+      LAY.forEach(function (k) { imp(c, k, cs.getPropertyValue(k)); });
+      if (n.classList.contains('loaded')) { imp(c, 'opacity', '1'); imp(c, 'transform', 'none'); }      // where its fade-in and zoom end, not halfway
+      c._fit = cs.objectFit; c._w = n.offsetWidth; c._h2 = n.offsetHeight;
+      imp(c, 'width', c._w + 'px'); imp(c, 'height', c._h2 + 'px'); imp(c, 'animation', 'none');
+    }
+    function picture(n, cs) {
+      var c = D.createElement('canvas'); c.width = c.height = 1; layout(c, n, cs); c._pic = 1; pics.push(c);
       return c;
+    }
+    /* Where things are is always read from the COPY. Asking the page where a photo in an off-screen card is
+       makes the browser lay that whole card out, and there can be hundreds of them. */
+    function inView(r) { return r.width > 1 && r.right > -8 && r.left < W.innerWidth + 8; }
+    function ready(n) { return n.complete && n.naturalWidth > 0; }
+    function draw(c) {
+      var n = c._o; layout(c, n, getComputedStyle(n));
+      var k = 1.5, w = Math.round(c._w * k), h = Math.round(c._h2 * k), nw = n.naturalWidth, nh = n.naturalHeight;
+      c._pic = 0; if (!w || !h || !nw) return;
+      var x; c.width = w; c.height = h; x = c.getContext('2d', { willReadFrequently: true });      // a plain bitmap: a graphics-card canvas would sit outside the bend
+      var z = c._fit === 'contain' ? Math.min(w / nw, h / nh) : c._fit === 'cover' ? Math.max(w / nw, h / nh) : 0, dw = z ? nw * z : w, dh = z ? nh * z : h;
+      x.drawImage(n, (w - dw) / 2, (h - dh) / 2, dw, dh); drawn.push(c); stats.painted++;
     }
     function copy(n, whole) {
       if (n.nodeType === 3) { var t = D.createTextNode(n.data); map.set(n, t); return t; }
@@ -184,18 +219,19 @@
       if (n.namespaceURI === NS) { count++; return put(n, n.cloneNode(true)); }
       var cs = getComputedStyle(n);
       if (cs.display === 'none' || cs.position === 'fixed') return stand(n);
+      if (n.tagName === 'IMG') { count++; return put(n, picture(n, cs)); }
       if (n.tagName === 'CANVAS' || n.tagName === 'VIDEO') {
         var cv = D.createElement('canvas'), cw = n.offsetWidth, ch = n.offsetHeight; cv.className = n.className; cv.style.cssText = n.style.cssText + ';width:' + cw + 'px;height:' + ch + 'px';
-        if (cw * ch < 60000 && n.tagName === 'CANVAS' && n.width) try { cv.width = n.width; cv.height = n.height; cv.getContext('2d').drawImage(n, 0, 0); } catch (e) {}
+        if (cw * ch < 60000 && n.tagName === 'CANVAS' && n.width) try { cv.width = n.width; cv.height = n.height; cv.getContext('2d', { willReadFrequently: true }).drawImage(n, 0, 0); } catch (e) {}
         return put(n, cv);
       }
       var r = n.getBoundingClientRect(), block = !/^(inline|contents)/.test(cs.display);
       if (!whole && block && r.height >= 24 && n !== D.body && far(r)) return shell(n);
-      var c = n.tagName === 'IMG' ? picture(n) : clean(n.cloneNode(false));
+      var c = clean(n.cloneNode(false));
       if (cs.filter && cs.filter !== 'none' && /shadow|blur|url/.test(cs.filter)) { imp(c, 'filter', 'none'); imp(c, '-webkit-filter', 'none'); }   // a blur inside the bend makes WebKit paint only part of it
       if (/sticky/.test(cs.position)) { imp(c, 'position', 'relative'); imp(c, 'top', 'auto'); imp(c, 'bottom', 'auto'); }
       if (/auto|scroll/.test(cs.overflowX + cs.overflowY) && n !== D.body) { imp(c, 'overflow', 'hidden'); if (n.scrollLeft || n.scrollTop) c._s = [n.scrollLeft, n.scrollTop]; }
-      if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA') { c.value = n.value; c.checked = n.checked; } else if (n.tagName === 'SELECT') c._v = n.selectedIndex;
+      if (n.tagName === 'INPUT' && /^(checkbox|radio)$/.test(n.type)) c.checked = n.checked; else if (n.tagName === 'SELECT') c._v = n.selectedIndex;      // never what someone typed
       if (cs.contentVisibility === 'auto') { c._h = n.offsetHeight; imp(c, 'height', c._h + 'px'); imp(c, 'box-sizing', 'border-box'); sized.push(c); }
       put(n, c);
       for (var k = n.firstChild; k; k = k.nextSibling) { var q = copy(k, false); if (q) c.appendChild(q); }
@@ -214,7 +250,7 @@
 
     this.fill = function () {
       if (!D.body.firstChild) return;
-      aim(); shells = []; sized = []; map = new WeakMap(); count = 0;
+      aim(); shells = []; sized = []; pics = []; drawn = []; map = new WeakMap(); count = 0;
       var h = D.createElement('html'), b = copy(D.body, true); h.className = root.className; h.lang = root.lang; h.appendChild(b);
       if (html) sh.replaceChild(h, html); else sh.appendChild(h); html = h;
       host.style.width = root.clientWidth + 'px'; imp(b, 'min-height', D.body.offsetHeight + 'px'); settle(b); scene();
@@ -230,20 +266,56 @@
       }
       return ch;
     };
-    /* the nearest empty box in reach of the bar gets its content */
-    this.hydrate = function () {
-      if (!shells.length) return false;
-      var y = W.scrollY || 0, v = W.innerHeight, best = null, bd = v * .95, i, e, r, d, seen = 0;
+    /* One small piece of work, nearest to the bar first: draw a photo, or fill an empty box.
+       Returns a promise-free 1 (did something), 2 (a photo is being unpacked) or 0 (nothing left in reach). */
+    var waiting = null;
+    function gap(r) { return r.top > midY ? r.top - midY : r.bottom < midY ? midY - r.bottom : 0; }
+    this.step = function (dir) {
+      if (waiting) return 2;
+      var v = W.innerHeight, best = null, bd = v * 2.6, i, e, d, r;
+      for (i = pics.length - 1; i >= 0; i--) {
+        e = pics[i]; if (!e._pic || !e.isConnected || !e._o.isConnected) { pics.splice(i, 1); continue; }
+        if (!ready(e._o)) continue; r = e.getBoundingClientRect(); if (!inView(r)) continue;
+        d = gap(r); if (d < bd) { bd = d; best = e; }
+      }
       for (i = shells.length - 1; i >= 0; i--) {
         e = shells[i]; if (!e.isConnected || !e._shell || !e._o.isConnected) { shells.splice(i, 1); continue; }
-        if (++seen > 160) break;
-        r = e._o.getBoundingClientRect(); d = r.top > midY ? r.top - midY : r.bottom < midY ? midY - r.bottom : 0;
+        r = e.getBoundingClientRect(); d = gap(r) * ((r.top > midY) === (dir >= 0) ? 1 : 1.8);     // ahead of the scroll first
         if (d < bd) { bd = d; best = e; }
       }
-      if (!best) return false;
-      best._shell = 0; var c = copy(best._o, true); best.replaceWith(c); settle(c); stats.hydrated++;
-      return true;                             // look again next frame: there may be another in reach
+      if (!best) return 0;
+      if (best._pic) {
+        /* the phone unpacks the photo in the background; only then is drawing it small quick */
+        var n = best._o, done = function () { waiting = null; try { if (best._pic && best.isConnected && !busy()) { draw(best); self.fresh = true; } } catch (e) { best._pic = 0; oops(e); } API.kick(60); };
+        waiting = best; setTimeout(function () { if (waiting === best) waiting = null; }, 1500);
+        (n.decode ? n.decode() : Promise.resolve()).then(done, function () { waiting = null; best._pic = 0; });
+        return 2;
+      }
+      best._shell = 0;
+      try { var c = copy(best._o, true); best.replaceWith(c); settle(c); stats.hydrated++; } catch (e) { oops(e); }
+      return 1;
     };
+    /* pictures far behind give their memory back */
+    this.prune = function () {
+      for (var i = drawn.length - 1, c; i >= 0; i--) {
+        c = drawn[i]; if (!c.isConnected) { drawn.splice(i, 1); c.width = c.height = 1; continue; }
+        if (gap(c.getBoundingClientRect()) > W.innerHeight * 4) { drawn.splice(i, 1); c.width = c.height = 1; c._pic = 1; pics.push(c); }
+      }
+    };
+    /* Which parts of the page can't be shown yet, as [from, to] down the page. Worked out while the page is
+       still (or when a card changed height), so that while it moves the question costs a few comparisons. */
+    var holes = [], stale = true;
+    this.map = function () {
+      var H = host.getBoundingClientRect().top, i, e, r; holes = []; stale = false;
+      for (i = 0; i < shells.length; i++) { e = shells[i]; if (!e._shell || !e.isConnected) continue; r = e.getBoundingClientRect(); if (r.height > 0) holes.push([r.top - H, r.bottom - H]); }
+      for (i = 0; i < pics.length; i++) { e = pics[i]; if (!e._pic || !e.isConnected || !ready(e._o)) continue; r = e.getBoundingClientRect(); if (r.height > 0 && inView(r) && +e.style.opacity > .05) holes.push([r.top - H, r.bottom - H]); }
+    };
+    this.gaps = function (top, bot) {
+      if (stale) self.map();
+      for (var i = 0; i < holes.length; i++) if (holes[i][0] < bot && holes[i][1] > top) return true;
+      return false;
+    };
+    this.moved = function () { stale = true; };
     /* one thing on the page changed: redo just that */
     this.patch = function (n) {
       if (!html) return; var c = map.get(n);
@@ -256,15 +328,16 @@
     this.attr = function (n, name) {
       if (n === root) { if (html) html.className = root.className; scene(); return false; }
       var c = map.get(n); if (!c || c.nodeType !== 1) return false;
-      if (n.namespaceURI === NS || n.tagName === 'IMG') return true;
+      if (n.namespaceURI === NS) return true;
+      if (n.tagName === 'IMG') return name === 'src';      // its own classes only fade it in
       if (c._st || (n !== D.body && getComputedStyle(n).display === 'none')) return true;      // shown or hidden: needs a real copy
       if (name === 'class') c.className = n.className;
       else if (name === 'style') { if (c._shell) return false; if (c._h || c._s || c.style.overflow || c.style.position) return true; c.style.cssText = n.style.cssText; }      // sizes of its own: copy it again at rest
       else return false;
       return !!(name === 'class' && c.querySelector && n.childElementCount && n.childElementCount < 40);   // children may show or hide with it: look again at rest
     };
-    this.image = function (n) { var c = map.get(n); if (c && c.tagName === 'IMG') { c.src = n.currentSrc || n.src; if (n.offsetWidth) { c.style.width = n.offsetWidth + 'px'; c.style.height = n.offsetHeight + 'px'; } } };
-    this.scrolled = function (n) { var c = map.get(n); if (c && !c._shell && !c._st) { c.scrollLeft = n.scrollLeft; c.scrollTop = n.scrollTop; return true; } };
+    this.image = function (n) { var c = map.get(n); if (c && c.tagName === 'CANVAS') { if (!c._pic) { c._pic = 1; pics.push(c); } stale = true; } };
+    this.scrolled = function (n) { var c = map.get(n); if (c && !c._shell && !c._st) { c.scrollLeft = n.scrollLeft; c.scrollTop = n.scrollTop; } };
     this.count = function () { return count; };
 
     this.line = function (cx, cy, w, h) {      // measured from the middle, so a pressed, swollen bar magnifies instead of sliding
@@ -297,7 +370,7 @@
   function add(el, o) {
     var g = { el: el, o: o, lens: new Lens(o), copy: null, dirty: true, was: false };
     all.push(g);
-    if (mode === 'copy') loadCss().then(function () { if (shared && !g.off) { g.copy = new Copy(el, o); g.copy.pane.style.webkitFilter = g.copy.pane.style.filter = g.lens.url; kick(600); } });
+    if (mode === 'copy') loadCss().then(function () { if (shared && !g.off) { g.copy = new Copy(el, o); g.copy.pane.style.webkitFilter = g.copy.pane.style.filter = g.lens.url; pump(700); } });
     else { el.style.setProperty('--yl', g.lens.url); el.classList.add('yl-on'); }
     kick(600); return g;
   }
@@ -315,17 +388,13 @@
     if (g.o.drop && g.o.drop.on()) { var q = g.o.drop.el.getBoundingClientRect(); if (q.width) dr = [q.left - r.left, q.top - r.top, q.width, q.height]; }
     var key = dr ? Math.round(dr[0] * 2) + ',' + Math.round(dr[2]) : ''; if (key !== g.key) { g.key = key; if (dr) { g.el.style.setProperty('--dx', dr[0].toFixed(1) + 'px'); g.el.style.setProperty('--dw', dr[2].toFixed(1) + 'px'); } g.el.classList.toggle('yl-drop', !!dr); }
     g.lens.size(w, h, dr);
-    if (!g.copy) return false;
-    g.lens.fine(resting);
-    if (g.dirty && (resting || !g.copy.ready)) { g.dirty = false; g.copy.fill(); g.lens.nudge(); }
-    if (g.copy.ready) {
-      var redo = g.copy.heights();
-      for (var n = 0; n < (resting ? 4 : 2) && g.copy.hydrate(); n++) redo = true;
-      if (redo) { moving = true; g.lens.nudge(); }
-      if (g.copy.line((r.left + r.right) / 2, (r.top + r.bottom) / 2, w, h)) moving = true;
-      if (!g.was) { g.was = true; g.lens.nudge(); }
-      if (!g.shown) { g.shown = true; g.el.classList.add('yl-on'); }
-    }
+    if (!g.copy || !g.copy.ready) return false;
+    var redo = g.copy.heights() || g.copy.fresh; g.copy.fresh = false; if (redo) g.copy.moved();
+    if (g.copy.line((r.left + r.right) / 2, (r.top + r.bottom) / 2, w, h)) moving = true;
+    var at = (W.scrollY || 0) + r.top, out = sliding() || g.copy.gaps(at - 40, at + r.height + 40);
+    if (out !== g.out) { g.out = out; g.el.classList.toggle('yl-out', out); if (!out) redo = true; }
+    if (redo || !g.was) { g.was = true; g.lens.nudge(); }
+    if (!g.shown) { g.shown = true; g.el.classList.add('yl-on'); }
     return moving;
   }
 
@@ -335,32 +404,71 @@
     on = false; if (D.hidden) return; stats.frames++;
     var a = performance.now(), rest = !busy(), more = false;
     for (var i = 0; i < all.length; i++) if (draw(all[i], rest)) more = true;
-    var b = performance.now(); slow += (b - a - slow) * .05; stats.ms = +slow.toFixed(2); stats.peak = Math.max(stats.peak || 0, +(b - a).toFixed(1));
+    var b = performance.now(); if (!rest) { slow += (b - a - slow) * .05; stats.ms = +slow.toFixed(2); stats.peak = Math.max(stats.peak || 0, +(b - a).toFixed(1)); stats.moving = (stats.moving || 0) + 1; }   // only what it costs while the page moves counts
     /* too much for this phone? the script's share over 9 ms a frame, or scrolling below ~24 frames a second
        (Low Power Mode holds every page to 30, which is fine) */
     if (mode === 'copy' && !KEEP) {
-      if (!rest && lastT && a - lastT < 200) { gaps += (a - lastT - gaps) * .04; cnt++; } lastT = a;
-      if ((slow > 9 && stats.frames > 60) || (cnt > 90 && gaps > 42)) { stepDown(); slow = gaps = cnt = 0; }
+      if (!rest && lastT && a - lastT < 400) { gaps += (a - lastT - gaps) * .04; cnt++; } lastT = a;
+      if ((slow > 7 && stats.moving > 60) || (cnt > 90 && gaps > 42)) { stepDown(); slow = gaps = cnt = 0; }
     }
     if (more || performance.now() < until || !rest) go();
   }
-  function stepDown() { var g = all.filter(function (x) { return x.o.first; }); (g.length ? g : all.slice()).forEach(drop); try { sessionStorage.setItem('ya_lens_step', all.length ? '1' : '2'); } catch (e) {} }
+  function stepDown() { all.slice().forEach(drop); try { sessionStorage.setItem('ya_lens_step', '2'); } catch (e) {} }
+
+  /* ── the slow work, one small step at a time and only while nothing moves ── */
+  var pumpT = 0, dirY = 1, touchT = -1e4;
+  function held() { return performance.now() - touchT < 4000; }             // a finger is down (or its lift was never reported)
+  function pump(ms) {
+    if (mode !== 'copy' || pumpT || !all.length) return;
+    pumpT = setTimeout(function () {
+      pumpT = 0; if (D.hidden) return;
+      if (busy() || held()) { pump(180); return; }
+      var more = false;
+      all.forEach(function (g) {
+        if (!g.copy || !g.el.isConnected || !g.el.offsetWidth || (g.o.on && !g.o.on())) return;
+        try {
+          if (g.dirty || !g.copy.ready) { g.dirty = false; g.copy.fill(); g.copy.fresh = more = true; return; }
+          var k = g.copy.step(dirY); if (k) more = true; if (k === 1) g.copy.fresh = true; else if (!k) g.copy.prune();
+        } catch (e) { oops(e); }
+      });
+      kick(60); if (more) pump(30);
+    }, ms || 0);
+  }
+
+  /* While Safari's own bars slide away the page moves under a fixed bar without telling scripts by how much
+     (13 px off in his recording), so the copy can't be lined up: plain clear glass until they have settled. */
+  var tab = /iPhone|iPad|iPod/.test(ua) && !navigator.standalone && !mq('(display-mode: standalone)');
+  var hMin = W.innerHeight, hMax = W.innerHeight, atY = 0, atH = W.innerHeight, runs = 0, lastY = W.scrollY || 0;
+  function sliding() {
+    if (!tab || !busy()) return false;
+    var y = W.scrollY || 0, h = W.innerHeight, known = hMax > hMin + 20;
+    if (h !== atH || !(known || runs < 2)) return false;                    // they have moved already, or this browser's bars never do
+    return dirY > 0 ? h <= hMin + 2 && y - atY < 260 : known && h >= hMax - 2 && (y < 140 || atY - y < 160);
+  }
   function go() { if (!on) { on = true; requestAnimationFrame(tick); } }
   function kick(ms) { until = Math.max(until, performance.now() + (ms || 0)); go(); }
-  W.addEventListener('scroll', function () { kick(280); }, { passive: true });
+  W.addEventListener('scroll', function () {
+    var y = W.scrollY || 0;
+    if (!busy()) { atY = lastY; atH = W.innerHeight; runs++; }               // a new scroll starts here
+    if (y !== lastY) dirY = y > lastY ? 1 : -1; lastY = y; moved = performance.now();
+    kick(280); pump(220);
+  }, { passive: true });
+  D.addEventListener('touchstart', function () { touchT = performance.now(); }, { passive: true, capture: true });
+  ['touchend', 'touchcancel'].forEach(function (t) { D.addEventListener(t, function (e) { if (!e.touches.length) touchT = -1e4; pump(200); }, { passive: true, capture: true }); });
   /* the browser's own bars sliding in and out also count as a resize: only a new width needs a new copy */
   var wide = root.clientWidth;
-  W.addEventListener('resize', function () { if (root.clientWidth !== wide) { wide = root.clientWidth; refresh(); } kick(400); });
+  W.addEventListener('resize', function () { var h = W.innerHeight; if (root.clientWidth !== wide) { hMin = hMax = h; } hMin = Math.min(hMin, h); hMax = Math.max(hMax, h);
+    if (root.clientWidth !== wide) { wide = root.clientWidth; refresh(); } kick(400); });
   if (W.visualViewport) visualViewport.addEventListener('resize', function () { kick(400); });
   D.addEventListener('visibilitychange', function () { if (!D.hidden) kick(300); });
 
   /* ── keeping the copy true ── */
   var dirty = new Set(), tm = 0, lastPatch = 0;
-  function refresh() { if (mode !== 'copy') return; all.forEach(function (g) { g.dirty = true; }); loadCss(); kick(200); }
+  function refresh() { if (mode !== 'copy') return; all.forEach(function (g) { g.dirty = true; }); loadCss(); pump(120); }
   function later(ms) {
     if (tm) return;
     tm = setTimeout(function wait() {
-      if (busy()) { tm = setTimeout(wait, 120); return; }        // never in the middle of a scroll
+      if (busy() || held()) { tm = setTimeout(wait, 120); return; }        // never in the middle of a scroll
       tm = 0; lastPatch = performance.now(); flush();
     }, Math.max(ms, 160 - (performance.now() - lastPatch)));
   }
@@ -371,10 +479,10 @@
     all.forEach(function (g) {
       if (!g.copy || !g.copy.ready || g.dirty) return;
       if (l.length > 60 || g.copy.count() > 3500 || (g.o.on && !g.o.on())) { g.dirty = true; return; }      // a new page, a long scroll, or a tile that is folded away: start clean when it is next needed
-      l.forEach(function (n) { try { g.copy.patch(n); } catch (e) { g.dirty = true; } });
-      g.lens.nudge();
+      l.forEach(function (n) { try { g.copy.patch(n); } catch (e) { g.dirty = true; oops(e); } });
+      g.copy.fresh = true;
     });
-    kick(120);
+    kick(120); pump(40);
   }
   if (mode === 'copy') {
     new MutationObserver(function (rs) {
@@ -393,11 +501,10 @@
     var bodyKids = function (m) {
       dirty.delete(D.body);
       var hit = Array.prototype.some.call(m.addedNodes, function (n) { return n.nodeType === 1 && !SKIP[n.tagName] && !n.hasAttribute('data-glass') && n.id !== 'lgDock' && n.id !== 'lgTop' && !/^(fixed|absolute)$/.test(getComputedStyle(n).position) && n.offsetHeight > 0; });
-      if (hit) all.forEach(function (g) { g.dirty = true; });
+      if (hit) { all.forEach(function (g) { g.dirty = true; }); pump(200); }
     };
-    D.addEventListener('load', function (e) { var n = e.target; if (n && n.tagName === 'IMG') { all.forEach(function (g) { if (g.copy) { g.copy.image(n); } }); kick(80); } }, true);
-    D.addEventListener('scroll', function (e) { var n = e.target; if (n === D || !n.tagName) return; all.forEach(function (g) { if (g.copy) g.copy.scrolled(n); }); kick(120); }, { passive: true, capture: true });
-    D.addEventListener('input', function (e) { if (e.target && e.target.nodeType === 1) { dirty.add(e.target); later(70); } }, true);
+    D.addEventListener('load', function (e) { var n = e.target; if (n && n.tagName === 'IMG') { all.forEach(function (g) { if (g.copy) { g.copy.image(n); } }); pump(120); } }, true);
+    D.addEventListener('scroll', function (e) { var n = e.target; if (n === D || !n.tagName) return; all.forEach(function (g) { if (g.copy) { g.copy.scrolled(n); g.copy.moved(); } }); kick(120); pump(260); }, { passive: true, capture: true });
     if (D.fonts && D.fonts.ready) D.fonts.ready.then(refresh);
     W.addEventListener('load', function () { setTimeout(refresh, 400); });
   }

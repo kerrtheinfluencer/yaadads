@@ -147,7 +147,7 @@ html.lg-ui {
     background: rgba(255,255,255,.14); color: #FFD27A; font: 700 13px 'Outfit', sans-serif; box-shadow: inset 0 1px 1px rgba(255,255,255,.35); }
 
   /* category rings */
-  .lg-rail { display: flex; gap: 14px; overflow-x: auto; padding: 2px 20px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+  .lg-rail { display: flex; gap: 14px; overflow-x: auto; padding: 2px 20px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; scroll-padding: 0 20px; }
   .lg-rail::-webkit-scrollbar { display: none; }
   .lg-cat { flex: none; width: 70px; display: flex; flex-direction: column; align-items: center; gap: 7px; border: 0; padding: 0; background: none; cursor: pointer; color: #fff; font: 600 12px 'Outfit', sans-serif; scroll-snap-align: start; }
   .lg-cat-r { width: 68px; height: 68px; border-radius: 50%; padding: 2.5px; background: rgba(255,255,255,.28); transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
@@ -180,7 +180,7 @@ html.lg-ui {
   .lg-sec-h { padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .lg-sec-h h2 { margin: 0; font: 800 22px/1.2 'Outfit', sans-serif; letter-spacing: -.01em; color: #fff; }
   .lg-sec-h .lg-more { border: 0; background: none; padding: 6px 0; color: #FFD27A; font: 700 14px 'Outfit', sans-serif; cursor: pointer; }
-  .lg-tiles { display: flex; gap: 12px; overflow-x: auto; padding: 0 20px 4px; scrollbar-width: none; scroll-snap-type: x mandatory; }
+  .lg-tiles { display: flex; gap: 12px; overflow-x: auto; padding: 0 20px 4px; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding: 0 20px; }
   .lg-tiles::-webkit-scrollbar { display: none; }
   .lg-tile { flex: none; width: 168px; border: 0; padding: 0; background: none; color: #fff; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 8px; scroll-snap-align: start; }
   .lg-tile-p { position: relative; height: 168px; border-radius: 20px; overflow: hidden; display: block; background: #0B2A33; box-shadow: 0 12px 28px rgba(0,0,0,.4); }
@@ -573,6 +573,7 @@ html.lg-ui {
   html.lg-ui body #homeGrid .ad-card .ad-card-img:has(.fresh-badge) .trending-badge { top: 12px; }
   html.lg-ui body #homeGrid .ad-card .fresh-badge, html.lg-ui body #homeGrid .ad-card .trending-badge { height: 28px; padding: 0 11px; display: inline-flex; align-items: center; font: 700 12.5px 'Outfit', sans-serif; color: #fff;
     background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04)), rgba(5,18,23,.42) !important; box-shadow: inset 0 0 0 .75px rgba(255,255,255,.3) !important; text-shadow: 0 1px 2px rgba(0,0,0,.55); animation: none !important; }
+  html.lg-ui body #homeGrid .ad-card .fresh-badge::after, html.lg-ui body #homeGrid .ad-card .trending-badge::after { display: none !important; }      /* no breathing glow round a glass label */
   html.lg-ui body #homeGrid .ad-card .fav-btn { width: 40px; height: 40px; }
   html.lg-ui body #homeGrid .ad-card .ad-meta { gap: 6px; }
 
@@ -621,9 +622,10 @@ html.lg-ui {
     --lgx-body: blur(1.6px) saturate(150%) brightness(1.04);
     --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), rgba(5,18,23,.2);
     --lgx-ring: blur(.4px) saturate(145%) brightness(1.2);
-    /* the hairline: light from the top left, a softer one bottom right, a breath of colour between */
-    --lgx-line: rgba(255,255,255,.95), rgba(255,255,255,.7) 14%, rgba(190,215,255,.34) 30%, rgba(255,255,255,.14) 46%, rgba(255,255,255,.14) 56%, rgba(255,220,180,.34) 72%, rgba(255,255,255,.62) 88%, rgba(255,255,255,.88);
-    --lgx-in: inset 0 1px 1px rgba(255,255,255,.26), inset 0 -1px 1px rgba(255,255,255,.12), inset 0 10px 16px -12px rgba(255,255,255,.26), inset 0 -10px 16px -13px rgba(0,0,0,.42);
+    /* the edge line, measured from the iPhone dock: about 1px, half-bright along the top and bottom, almost
+       gone down the sides, and always tinted by what is behind it (so it never reads as a white outline) */
+    --lgx-line: rgba(255,255,255,.58), rgba(255,255,255,.4) 16%, rgba(205,225,255,.17) 34%, rgba(255,255,255,.1) 50%, rgba(255,230,205,.17) 66%, rgba(255,255,255,.34) 84%, rgba(255,255,255,.5);
+    --lgx-in: inset 0 1px 2px rgba(255,255,255,.1), inset 0 9px 14px -13px rgba(255,255,255,.3), inset 0 -10px 16px -14px rgba(0,0,0,.34);
   }
   html.lg-ui.lg-tinted {
     --lgx-body: blur(10px) saturate(180%) brightness(1.06);
@@ -646,7 +648,9 @@ html.lg-ui {
   .lgx-b { z-index: -2; -webkit-backdrop-filter: var(--lgx-body); backdrop-filter: var(--lgx-body); }
   .lgx-t { z-index: -2; background: rgba(5,18,23,.34); -webkit-backdrop-filter: blur(7px) saturate(130%) brightness(.82); backdrop-filter: blur(7px) saturate(130%) brightness(.82); transition: opacity .3s ease; }
   .lgx-e { z-index: -1; }
-  .lgx-e::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.1px; background: linear-gradient(128deg, var(--lgx-line));
+  /* the floating pieces also lift the colour behind the line, like the dock */
+  html.lg-ui .lgx-own > .lgx-e::before { -webkit-backdrop-filter: brightness(1.55) saturate(1.5); backdrop-filter: brightness(1.55) saturate(1.5); }
+  .lgx-e::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.1px; background: linear-gradient(164deg, var(--lgx-line));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
             mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
   /* the layers keep their shape whatever the piece does to its children
@@ -673,18 +677,18 @@ html.lg-ui {
   html.lg-ui #lgDock .lgd-mini { transform: scale(.88); transition: transform .4s cubic-bezier(.3,1.2,.5,1), opacity .16s ease; }
   html.lg-ui #lgDock.merged .lgd-mini { transform: none; transition-delay: .1s; }
   html.lg-ui .lgd-mini .lgd-mgas, html.lg-ui .lgd-mini .lgd-mask { background: none !important; }
-  html.lg-ui .lgd-mini .lgd-cur { background: rgba(255,255,255,.14) !important; box-shadow: none; }
+  html.lg-ui .lgd-mini .lgd-cur { background: rgba(255,255,255,.1) !important; box-shadow: inset 0 .75px 0 rgba(255,255,255,.3), inset 0 -.75px 0 rgba(255,255,255,.16); }
   html.lg-ui .lgd-mini .lgd-mgas b { color: #FFD27A; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
   #lgDock.merged .lgd-plus { box-shadow: 0 0 0 1px rgba(255,255,255,.3), 0 6px 14px rgba(0,0,0,.35), inset 0 1px 1px rgba(255,255,255,.8); }
 
   /* resting, the open tab sits on a soft patch of light; under your finger it lifts into a clear lens */
-  html.lg-ui .lgd-lens { border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.17), rgba(255,255,255,.1)), rgba(5,18,23,.32); box-shadow: inset 0 .5px 0 rgba(255,255,255,.3); }
-  html.lg-ui .lgd-lens.lift { background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.02)); -webkit-backdrop-filter: none; backdrop-filter: none;
-    box-shadow: inset 0 1.5px 1px rgba(255,255,255,.85), inset 0 -1px 1px rgba(255,255,255,.4), inset 0 0 0 .75px rgba(255,255,255,.34), inset 0 0 14px rgba(255,255,255,.12), 0 8px 22px rgba(0,0,0,.32); }
+  html.lg-ui .lgd-lens { border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.15), rgba(255,255,255,.09)), rgba(5,18,23,.24); box-shadow: inset 0 .5px 0 rgba(255,255,255,.22); }
+  html.lg-ui .lgd-lens.lift { background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.01)); -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.6), inset 0 -1px 1px rgba(255,255,255,.38), inset 0 0 0 .6px rgba(255,255,255,.22), 0 8px 22px rgba(0,0,0,.32); }
 
   /* the tiles carry the most text: a bit more veil so a price or place name behind never fights the label */
-  html.lg-ui .lgd-tile { --lgx-body: blur(1.6px) saturate(150%) brightness(1.02); --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)), rgba(5,18,23,.4); }
-  html.lg-ui .lgd-pane { --lgx-body: blur(1px) saturate(150%) brightness(1.02); --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.01)), rgba(5,18,23,.38); }
+  html.lg-ui .lgd-tile { --lgx-body: blur(.6px) saturate(145%) brightness(1.02); --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)), rgba(5,18,23,.4); }
+  html.lg-ui .lgd-pane { --lgx-body: saturate(130%); --lgx-fill: linear-gradient(180deg, rgba(5,18,23,.2), rgba(5,18,23,.3)); }
   html.lg-ui.lg-tinted .lgd-tile, html.lg-ui.lg-tinted .lgd-pane { --lgx-body: blur(10px) saturate(180%) brightness(1.06); --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.02)), rgba(8,20,26,.4); }
 
   /* the ad page's bar: always over writing, so always a little frosted in the middle */
@@ -696,14 +700,18 @@ html.lg-ui {
   html.lg-ui .yl { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; z-index: -3; pointer-events: none; -webkit-user-select: none; user-select: none; transform: translateZ(0); opacity: 0; transition: opacity .3s ease; text-align: initial; }
   html.lg-ui .yl-on > .yl { opacity: 1; }
   html.lg-ui .yl-on > i.lgx-r { transition: opacity .3s ease; }
-  html.lg-ui .yl-on.over-words > .yl, html.lg-ui .yl-on.over-words > i.lgx-r { opacity: .4; }      /* words folded upside down in the rim are noise */
+  /* over words the frost takes the whole piece, edge to edge: bits of folded letters in the rim are noise */
+  html.lg-ui .yl-on.over-words > .yl, html.lg-ui .yl-on.over-words > i.lgx-r { opacity: 0; }
+  html.lg-ui .yl-on.over-words > i.lgx-t { -webkit-mask: none; mask: none; }
+  /* nothing true to show in the rim just now: plain clear glass (js/liquid-lens.js) */
+  html.lg-ui .yl-out > .yl { opacity: 0; transition-duration: .12s; }
   html.lg-ui .yl-p { position: absolute; inset: 0; }
   html.lg-ui .yl-w { position: absolute; inset: 0; overflow: hidden; contain: strict; background: var(--lg-bg); }
   html.lg-ui .yl-g { position: absolute; left: 0; top: 0; }
   html.lg-ui .yl-h { all: initial; position: absolute; left: 0; top: 0; display: block; }
   html.lg-ui .yl, html.lg-ui .yl-on > i.lgx-r {
-    --m1: linear-gradient(180deg, #000 0, #000 12px, transparent 18px, transparent calc(100% - 18px), #000 calc(100% - 12px));
-    --m2: linear-gradient(90deg, #000 0, #000 16px, transparent 24px, transparent calc(100% - 24px), #000 calc(100% - 16px));
+    --m1: linear-gradient(180deg, #000 0, #000 14px, transparent 20px, transparent calc(100% - 20px), #000 calc(100% - 14px));
+    --m2: linear-gradient(90deg, #000 0, #000 18px, transparent 26px, transparent calc(100% - 26px), #000 calc(100% - 18px));
     -webkit-mask: var(--m1), var(--m2); -webkit-mask-composite: source-over; mask: var(--m1), var(--m2); mask-composite: add; }
   html.lg-ui .yl-drop > .yl, html.lg-ui .yl-drop > i.lgx-r {
     --m3: linear-gradient(90deg, transparent calc(var(--dx) - 1px), #000 var(--dx), #000 calc(var(--dx) + var(--dw)), transparent calc(var(--dx) + var(--dw) + 1px));
