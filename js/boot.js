@@ -10,7 +10,7 @@ init();
   // ── Pull-to-refresh ──────────────────────────────────────
   var ptrBar = document.createElement('div');
   ptrBar.className = 'ptr-bar';
-  ptrBar.textContent = '↓ Release to refresh';
+  ptrBar.textContent = 'Pull to refresh';
   document.body.appendChild(ptrBar);
 
   var startY = 0, startX = 0, pulling = false, pulledFar = false, refreshing = false, lastRefresh = 0;
@@ -36,7 +36,7 @@ init();
     if (document.body.classList.contains('ai-sheet-open')) return false;
     // Don't hijack gestures inside open sheets, modals, lightbox or
     // scrollable carousels/detail galleries.
-    if (document.querySelector('.overlay.open, .lightbox.open, .ai-sheet.open, .modal.open')) return false;
+    if (document.querySelector('.overlay.open, .lightbox.open, .ai-sheet.open, .modal.open, .v5-sheet, .v5-view, .su-overlay, html.v5-searching')) return false;
     var ae = document.activeElement;
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return false;
     return true;
@@ -49,7 +49,8 @@ init();
      too, not just the ones named here. */
   function ptrBlockedTarget(el) {
     if (!el || !el.closest) return false;
-    if (el.closest('.cat-row, .rail-start, .rail-end, .recent-search-row, .results-header, .gallery-track, .lg-rail, .lg-tiles, #lgDock, #lgTop')) return true;
+    if (el.closest('.cat-row, .rail-start, .rail-end, .recent-search-row, .results-header, .gallery-track, .lg-rail, .lg-tiles, #lgDock, #lgTop, .v5-tabs, .v5-filters, #v5Dock')) return true;
+    if (el.closest('.v5-track')) return false;       // the big photos fill the top of the phone: a straight pull there is a pull
     var n = el;
     while (n && n !== document.body) {
       var ox = getComputedStyle(n).overflowX;
@@ -119,7 +120,7 @@ init();
       pulling = false;
       pulledFar = false;
       ptrBar.classList.remove('show', 'ready');
-      ptrBar.textContent = '↓ Pull to refresh';
+      ptrBar.textContent = 'Pull to refresh';
       return;
     }
     if (dy < 0) { if (!pulling) { startY = 0; startX = 0; } return; }
@@ -127,7 +128,7 @@ init();
     if (dy > PTR_ACTIVATE) {
       pulling = true;
       pulledFar = dy > PTR_THRESHOLD;
-      ptrBar.textContent = pulledFar ? 'Release to refresh' : '↓ Pull to refresh';
+      ptrBar.textContent = pulledFar ? 'Let go to refresh' : 'Pull to refresh';
       ptrBar.classList.add('show');
       ptrBar.classList.toggle('ready', pulledFar);
       // Safety: auto-hide after 4 seconds if stuck
@@ -144,14 +145,14 @@ init();
     if (shouldRefresh && !refreshing) {
       refreshing = true;
       lastRefresh = Date.now();
-      ptrBar.textContent = '⟳ Refreshing…';
+      ptrBar.textContent = 'Refreshing…';
       ptrBar.classList.add('show', 'loading');
       // Reload listings from Supabase
       var done = function(){
         refreshing = false;
         ptrBar.classList.remove('show', 'ready', 'loading');
       };
-      if (window._ads !== undefined) {
+      if (typeof _ads !== 'undefined') {          // (it asked window._ads, which a `let` never is, so every pull reloaded the whole site)
         setTimeout(function(){
           try {
             if (typeof loadAds === 'function') {

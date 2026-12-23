@@ -12,7 +12,8 @@ on:
       - 'js/**'
       - 'tools/**'
       - 'CHANGELOG.md'
-      - 'style.css'
+      - '*.css'
+      - 'generate-pages.js'
       - 'manifest.json'
       - 'logo.svg'
       - 'gas-prices.html'
@@ -23,7 +24,9 @@ on:
     paths:
       - 'js/**'
       - 'tools/**'
-      - 'style.css'
+      - '*.css'
+      - 'index.html'
+      - 'generate-pages.js'
       - 'package.json'
       - '.github/workflows/smoke-test.yml'
   workflow_dispatch:
@@ -106,7 +109,8 @@ jobs:
 
       - name: Verify service worker precache files exist
         run: |
-          test -f style.css
+          test -f v5.css
+          test -f v5-gas.css
           test -f offline.html
           test -f ship-to-jamaica.html
           test -f shipping-rates.json
@@ -192,12 +196,8 @@ jobs:
         timeout-minutes: 5
         run: npm run test:ptr
 
-      # Responsive layout gate: hero height, 44px category tap targets, the live
-      # counters, the search collapse and — the one that used to fail on every
-      # run — a sustained horizontal overflow check at 390px. The results bar's
-      # control cluster was ~379px of non-wrapping flex, so a 390px phone gained
-      # a stray sideways scroll and a 320px phone could not reach the layout
-      # switch at all. It is green now, so it belongs in the gate.
+      # The first screen at nine sizes, from a small phone to a big monitor: nothing scrolls sideways,
+      # buttons are big enough for a thumb, and the first ads are in view.
       - name: Run responsive hero layout tests
         timeout-minutes: 5
         run: npm run test:hero
@@ -211,6 +211,12 @@ jobs:
       - name: Run home-navigation / logo reset tests
         timeout-minutes: 5
         run: npm run test:home
+
+      # The design itself, used the way people use it: search in plain words, filter, compare, night,
+      # read an ad, post one, edit one, and a seller whose every field is an attack.
+      - name: Run the v5 browser tests
+        timeout-minutes: 5
+        run: npm run test:v5
 
       - name: Run AI chat regression tests (pure core + wiring)
         run: |
@@ -227,20 +233,21 @@ jobs:
       - name: Run the full regression suite (npm test)
         run: npm test
 
-      - name: Check v2 onboarding + recents are wired up
+      # ?ui=classic still opens the design from before v5, with its own scripts.
+      - name: Check both designs are wired up
         run: |
-          grep -q 'js/onboarding.js' index.html || { echo "::error::onboarding.js is not included in index.html"; exit 1; }
-          grep -q 'js/recent.js' index.html || { echo "::error::recent.js is not included in index.html"; exit 1; }
-          grep -q 'startOnboarding' index.html || { echo "::error::Replay Tour link missing from footer"; exit 1; }
-          echo "Onboarding tour + recently-viewed wired up"
+          for f in v5.css js/v5-kit.js js/v5-ad.js js/v5.js js/v5-app.js js/onboarding.js js/recent.js; do
+            grep -q "$f" index.html || { echo "::error::$f is not included in index.html"; exit 1; }
+          done
+          echo "v5 and the older design are both wired up"
 
       - name: Check manifest.json is valid and has shortcuts
         run: |
           node -e "const m=require('./manifest.json'); if(!m.shortcuts||!m.shortcuts.length){console.error('manifest.json missing shortcuts');process.exit(1)}; if(!m.icons.some(i=>(i.purpose||'').includes('maskable'))){console.error('manifest.json missing maskable icon');process.exit(1)}; console.log('manifest.json valid - '+m.shortcuts.length+' shortcuts, maskable icons present')"
 
-      - name: Check style.css braces are balanced
+      - name: Check the stylesheets' braces are balanced
         run: |
-          node -e "const c=require('fs').readFileSync('style.css','utf8'); const o=(c.match(/{/g)||[]).length, cl=(c.match(/}/g)||[]).length; if(o!==cl){console.error('Unbalanced braces: '+o+' open vs '+cl+' close');process.exit(1)} console.log('style.css balanced ('+o+' rule blocks)')"
+          node -e "for(const f of ['style.css','v5.css','v5-gas.css']){const c=require('fs').readFileSync(f,'utf8'); const o=(c.match(/{/g)||[]).length, cl=(c.match(/}/g)||[]).length; if(o!==cl){console.error(f+' has unbalanced braces: '+o+' open vs '+cl+' close');process.exit(1)} console.log(f+' balanced ('+o+' rule blocks)')}"
 
       - name: Check logo.svg exists and index.html references it
         run: |

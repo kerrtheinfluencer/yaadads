@@ -1,12 +1,16 @@
 {
   "schema": 1,
-  "build": 181,
-  "release": "v4.5",
-  "package": "4.4.0",
+  "build": 182,
+  "release": "v5.0",
+  "package": "5.0.0",
   "ledgerIds": [
     "ad-feedback-no-markup-strings",
     "ad-trust-strip",
+    "address-read-before-written",
+    "ads-before-the-database",
+    "an-ad-has-its-own-address",
     "ask-bubble-not-orb",
+    "back-goes-where-you-came-from",
     "bell-unread-badge",
     "buyer-signup-google-first",
     "card-photo-foot-softened",
@@ -14,12 +18,14 @@
     "chat-xss-escaped",
     "dock-active-pill-fits",
     "dock-columns-animate",
+    "gas-news-ignores-a-misread",
     "glass-keeps-up-with-scroll",
     "glass-layers-immune-to-child-rules",
     "google-first-sign-in",
     "home-tab-scrolls-top",
     "iphone-not-budget-tier",
     "keyboard-hides-nav",
+    "leaving-ads-drops-every-entry",
     "lens-never-blocks-scroll",
     "lens-never-judges-by-frame-rate",
     "liquid-glass-computer-layout",
@@ -36,6 +42,7 @@
     "notification-popup-to-bell",
     "old-files-never-mix-with-a-new-page",
     "one-footer-on-phone",
+    "one-voice-in-messages",
     "password-only-in-sign-in-system",
     "recent-strip-and-dock-overlap",
     "reduced-motion-respected",
@@ -75,7 +82,8 @@
     "v4-2-search-alerts",
     "v4-3-trust",
     "v4-4-liquid-glass",
-    "v4-5-clear-glass"
+    "v4-5-clear-glass",
+    "v5-new-yaad-adz"
   ],
   "updated": "2026-12-23"
 }

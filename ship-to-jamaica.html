@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-JM">
+<html lang="en-JM" class="v5 v5-page v5-inner" data-mode="day" data-page="ship">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yaadadz.com/ship-to-jamaica.html">
 <meta property="og:image" content="https://yaadadz.com/og-image.jpg">
-<meta name="theme-color" content="#0c1e14">
+<meta name="theme-color" content="#cbd3d7">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-KE3X5BMY63"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-KE3X5BMY63');</script>
 <script type="application/ld+json">
@@ -25,77 +25,102 @@
 {"@type":"Question","name":"Is this calculator exact?","acceptedAnswer":{"@type":"Answer","text":"No. It is an estimate. Duty bands, freight and fees change, and Customs decides the final value. Use it to budget, then confirm with a licensed customs broker."}}
 ]}]}
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>/* day or night, before the first paint */
+(function(){var m=null;try{m=localStorage.getItem('ya_mode')}catch(e){}var d=!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-mode',m==='day'||m==='night'?m:d?'night':'day')})();</script>
+<link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/v5.css?v=bd7098f7">
 <style>
-:root{--bg:#0c1e14;--card:rgba(10,22,16,.52);--line:rgba(255,255,255,.12);--green:#005c35;--gold:#f4c300;--tx:#eef5f0;--tx2:#9fb5a7}
-*{box-sizing:border-box}html{overflow-x:hidden;scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 Outfit,system-ui,sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
-.w{max-width:760px;margin:0 auto;padding:16px}
-a{color:var(--gold)}.top{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
-h1{font:800 clamp(26px,6vw,38px)/1.15 Fraunces,serif;margin:12px 0 6px}h1 em{color:var(--gold)}
-h2{font:800 20px Fraunces,serif;margin:28px 0 8px}
-.sub{color:var(--tx2);margin:0 0 16px}
-.card{background:var(--card);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
-label{display:block;font-size:12px;font-weight:600;color:var(--tx2);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em}
-input,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--tx);font:inherit}
-select option{color:#111}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-button{cursor:pointer;border:0;border-radius:12px;padding:12px 16px;font:600 15px Outfit,sans-serif}
-.b1{background:linear-gradient(#ffe45e,#c89a00);color:#2a2100}
-.go{width:100%;margin-top:14px;padding:14px;font-size:16px}
-#msg{font-size:13px;color:var(--tx2);margin-top:8px;min-height:18px}#msg.err{color:#ffb4a8}
-#res{display:none}.tot{font:800 34px Fraunces,serif;background:linear-gradient(#ffe45e,#c89a00);-webkit-background-clip:text;background-clip:text;color:transparent;margin:0}
-.rng{color:var(--tx2);font-size:13px;margin:0 0 10px}
-table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;white-space:nowrap}.jv{display:block;font-size:12px;color:var(--tx2)}
-tr.sum td{font-weight:700;border-bottom:2px solid var(--line)}.warn{background:rgba(244,195,0,.1);border:1px solid rgba(244,195,0,.35);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px}
-.dis{font-size:12px;color:var(--tx2);margin-top:12px}.hint{font-size:12px;color:var(--tx2);margin:4px 0 0}details{border-bottom:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:600}
+/* §V5-SHIP — the import cost page. Colours, type, fields and buttons come from v5.css */
+.sh{padding:92px var(--side) 40px}
+.sh-h{max-width:70ch;margin-bottom:26px}.sh-h p{margin-top:9px;font-size:18px;line-height:1.5;color:var(--mute)}
+.sh-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:30px 48px;align-items:start}
+.sh-c{padding:26px 28px 28px;border-radius:28px;background:var(--card)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.sh-c label{display:block;margin:0 0 7px;font-size:14.5px;font-weight:500;color:var(--mute)}
+.sh-c .row>div,.sh-c .one{margin-bottom:17px}
+.hint{margin-top:7px;font-size:14.5px;color:var(--mute)}
+#msg{margin-bottom:14px;font-weight:500}#msg:empty{display:none}#msg.err{padding:12px 16px;border-radius:14px;background:var(--badfill);color:var(--bad)}
+.go{width:100%}
+.sh-r{position:sticky;top:92px}
+#res{display:none}
+.wait{color:var(--mute);font-size:16.5px;line-height:1.5}.wait b{display:block;margin-bottom:6px;font:700 26px/1.2 var(--serif);color:var(--fg);letter-spacing:-.4px}
+.lab{color:var(--mute)}
+.tot{font:700 clamp(40px,4.6vw,60px)/1 var(--serif);letter-spacing:-1.8px;font-variant-numeric:lining-nums}
+.rng{margin:9px 0 18px;color:var(--mute);font-size:15.5px}
+table{width:100%;border-collapse:collapse}td{padding:10px 0;border-bottom:1px solid var(--line);vertical-align:top}td:last-child{text-align:right;white-space:nowrap;font-weight:500;font-variant-numeric:tabular-nums}
+.jv{display:block;font-size:14px;font-weight:400;color:var(--mute)}
+tr.sum td{font-weight:600}tr:last-child td{border-bottom:0;font-size:17px}
+.warn{margin-top:12px;padding:13px 16px;border-radius:16px;background:var(--fill);font-size:15px;line-height:1.45;color:var(--fg)}
+.dis{margin-top:14px;font-size:14.5px;line-height:1.5;color:var(--mute)}
+.here{display:flex;width:100%;margin-top:16px}
+.sh-m{max-width:74ch;margin-top:44px}.sh-m h2{font:700 28px/1.2 var(--serif);letter-spacing:-.4px;margin:0 0 10px}.sh-m h2+p{color:var(--mute);font-size:16.5px;line-height:1.6;margin-bottom:34px}
+details{border-top:1px solid var(--line)}details:last-of-type{border-bottom:1px solid var(--line)}summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;font-weight:600;font-size:16.5px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"";flex:none;width:9px;height:9px;margin-right:6px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg)}details[open] summary::after{transform:rotate(-135deg)}details p{padding:0 40px 18px 0;color:var(--mute);line-height:1.55}
+@media (max-width:999px){.sh{padding:10px var(--side) 20px}.sh-h p{font-size:16.5px}.sh-g{display:block}.sh-c{padding:20px 18px 22px;border-radius:24px}.sh-r{position:static;margin-top:16px}.sh-r .wait{display:none}#res{scroll-margin-top:16px}}
 </style>
-<link rel="stylesheet" href="/v3-ship.css?v=2b1449b7">
+<script src="/js/v5-kit.js?v=8ec2e07b" defer></script>
+<script src="/js/v5-page.js?v=80065bb7" defer></script>
 </head>
 <body>
-<div class="w">
-<div class="top"><a href="/" style="text-decoration:none">← Yaad Adz</a><a href="/?cat=vehicles" style="text-decoration:none">🚗 Cars for sale</a></div>
-<h1>Ship a Car to <em>Jamaica</em></h1>
-<p class="sub">Enter the details. Get a close estimate of freight, duty, taxes and fees, all in one number.</p>
+<div id="v5Glow" aria-hidden="true"></div>
+<header class="v5-top" id="v5Top"><div class="v5-back" aria-hidden="true"><i></i></div><div class="v5-bar">
+<div class="v5-l"><a class="v5-logo" href="/">Yaad Adz</a><a class="v5-lk v5-only-d" href="/gas-prices.html#prices"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V6a1.500 1.500 0 0 1 1.500-1.500h6A1.500 1.500 0 0 1 14 6v14M4 20h11M7.500 8h4v3h-4zM14 12h1.500a1.500 1.500 0 0 1 1.500 1.500V17a1.500 1.500 0 0 0 3 0V9l-3-3"/></svg><span data-gas>Gas J$214.47</span></a><a class="v5-lk v5-only-d" href="/ship-to-jamaica.html">Import costs</a></div>
+<form class="v5-search" role="search" action="/" method="get"><div class="v5-field"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg><input name="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search Yaad Adz" placeholder="Search cars, phones, homes, or just ask"><button type="submit" class="v5-ask">Search</button></div></form>
+<nav class="v5-r" aria-label="You"><button type="button" class="v5-ib v5-row" data-v5-mode aria-label="Day or night"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/></svg></button><a class="v5-ib v5-row v5-only-p" href="/" aria-label="Search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg></a><a class="v5-ib v5-row v5-only-d" href="/?page=saved" aria-label="Saved" title="Saved"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.300a4.300 4.300 0 0 1 7.500 2.500C19.500 15.400 12 20 12 20z"/></svg></a><a class="v5-ib v5-row v5-only-d" href="/?page=msgs" aria-label="Chats" title="Chats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1.500 1.500 0 0 1 1.500 1.500v8A1.500 1.500 0 0 1 19 16h-7l-4.500 4V16H5a1.500 1.500 0 0 1-1.500-1.500v-8A1.500 1.500 0 0 1 5 5z"/></svg></a><a class="v5-btn gold" href="/?post=1">Post an ad</a></nav>
+</div></header>
+<main class="sh">
+<div class="sh-h"><h1>What it costs to bring a car to Jamaica</h1><p>Put in the car’s details and get freight, duty, taxes and fees in one number.</p></div>
+<div class="sh-g">
+<div class="sh-c">
+<div id="msg" role="status"></div>
+<div class="row">
+<div><label for="year">Year</label><input class="form-inp" id="year" type="number" inputmode="numeric" placeholder="2020"></div>
+<div><label for="model">Make and model</label><input class="form-inp" id="model" type="text" placeholder="Honda Civic"></div>
+</div>
+<div class="row">
+<div><label for="price">Price at auction or FOB, US$</label><input class="form-inp" id="price" type="number" inputmode="decimal" placeholder="9500" required></div>
+<div><label for="fees">Auction or dealer fees, US$</label><input class="form-inp" id="fees" type="number" inputmode="decimal" placeholder="0"></div>
+</div>
+<div class="one"><label for="cif">Total price (CIF) from the seller, US$</label><input class="form-inp" id="cif" type="number" inputmode="decimal" placeholder="12500" required><p class="hint">It’s on the seller’s site as Total Price or CIF. Duty is worked out from it.</p></div>
+<div class="row">
+<div><label for="cc">Engine size in cc</label><input class="form-inp" id="cc" type="number" inputmode="numeric" placeholder="1800"></div>
+<div><label for="fuel">Fuel</label><select class="form-inp" id="fuel"><option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="hybrid">Hybrid</option><option value="electric">Electric</option></select></div>
+</div>
+<div class="row">
+<div><label for="origin">Shipping from</label><select class="form-inp" id="origin"></select></div>
+<div><label for="body">Kind of vehicle</label><select class="form-inp" id="body"></select></div>
+</div>
+<button class="v5-btn strong lg go" id="go" type="button">Work out the total</button>
+</div>
 
-<div class="card">
-<div id="msg"></div>
-<div class="row">
-<div><label for="year">Year</label><input id="year" type="number" inputmode="numeric" placeholder="2020"></div>
-<div><label for="model">Make &amp; model</label><input id="model" type="text" placeholder="Honda Civic"></div>
-</div>
-<div class="row">
-<div><label for="price">Car price (Auction/FOB) (USD) *</label><input id="price" type="number" inputmode="decimal" placeholder="9500" required></div>
-<div><label for="fees">Auction / dealer fees (USD)</label><input id="fees" type="number" inputmode="decimal" placeholder="0"></div>
-</div>
-<div><label for="cif">Total Price / CIF from seller (USD) *</label><input id="cif" type="number" inputmode="decimal" placeholder="e.g. 12500" required><p class="hint">Use the Total Price (CIF) shown on the seller's website for the most accurate estimate.</p></div>
-<div class="row">
-<div><label for="cc">Engine size (cc)</label><input id="cc" type="number" inputmode="numeric" placeholder="1800"></div>
-<div><label for="fuel">Fuel</label><select id="fuel"><option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="hybrid">Hybrid</option><option value="electric">Electric</option></select></div>
-</div>
-<div class="row">
-<div><label for="origin">Shipping from</label><select id="origin"></select></div>
-<div><label for="body">Vehicle type</label><select id="body"></select></div>
-</div>
-<button class="b1 go" id="go" type="button">Calculate total cost</button>
-</div>
-
-<div class="card" id="res" aria-live="polite">
-<p class="tot" id="tot"></p><p class="rng" id="rng"></p>
+<div class="sh-c sh-r">
+<div class="wait" id="wait"><b>Your total shows here</b>With every step on the way to it: freight, insurance, duty, SCT, GCT, the environmental levy, and customs, broker and port fees.</div>
+<div id="res" aria-live="polite">
+<p class="lab">About what it will cost, landed</p><p class="tot" id="tot"></p><p class="rng" id="rng"></p>
 <table id="tbl"></table>
+<a class="v5-btn lg here" id="here" href="/?cat=vehicles">See cars already here for that money</a>
 <div id="warns"></div>
 <p class="dis" id="dis"></p>
 </div>
+</div>
+</div>
 
+<div class="sh-m">
 <h2>How Jamaica car import costs work</h2>
 <p class="sub">Customs charges start from the <strong>CIF value</strong>: the higher of the seller's Total Price or your car price + shipping + insurance estimate. Import duty is added first, then Special Consumption Tax (SCT), then 15% GCT is charged on the running total. An environmental levy, a customs admin fee, broker fees and port charges come on top. Import licence rules and age limits apply, so check with the Trade Board before you buy.</p>
 
-<h2>FAQ</h2>
+<h2>Questions people ask</h2>
 <details><summary>How is the cost of importing a car to Jamaica calculated?</summary><p class="sub">Duty, SCT and GCT are compounded on the CIF value, then local fees are added. The table above shows each step for your car.</p></details>
 <details><summary>How old can an imported car be?</summary><p class="sub">Published guidance says standard cars should generally be 6 years old or newer, and an import licence is needed before shipping. Confirm the current rule with the Trade Board.</p></details>
 <details><summary>Is this exact?</summary><p class="sub">No. It is a budgeting estimate. Rates, freight and exchange rates change, and Customs sets the final value. Confirm with a licensed customs broker.</p></details>
-<p class="dis">Looking for a car already in Jamaica? <a href="/?cat=vehicles">Browse cars on Yaad Adz</a>.</p>
 </div>
+</main>
+<footer class="v5-foot" id="v5Foot"><div class="in"><div class="a"><span class="v5-logo">Yaad Adz</span><p>Free classifieds for Jamaica. Find cars for sale, houses for rent, phones, furniture, jobs and services in all 14 parishes, or post your own ad for free.</p></div>
+<nav aria-label="Shop"><b>Shop</b><a href="/category/vehicles.html" data-s="cars">Cars</a><a href="/category/electronics.html" data-s="tech">Phones and tech</a><a href="/category/property.html" data-s="homes">Homes</a><a href="/category/services.html" data-s="services">Services</a><a href="/sitemap.html">Every ad, listed</a></nav>
+<nav aria-label="By parish"><b>By parish</b><a href="/?parish=Kingston">Kingston</a><a href="/?parish=St.%20Andrew">St. Andrew</a><a href="/?parish=St.%20Catherine">St. Catherine</a><a href="/?parish=St.%20James">St. James</a><a href="/?parish=Manchester">Manchester</a><a href="/?parish=Clarendon">Clarendon</a></nav>
+<nav aria-label="Useful"><b>Useful</b><a href="/gas-prices.html">Gas prices</a><a href="/ship-to-jamaica.html">Import costs</a><a href="/?info=how">How it works</a><a href="/?info=safety">Staying safe</a></nav>
+<nav aria-label="Yaad Adz"><b>Yaad Adz</b><a href="/?info=about">About us</a><a href="/?info=contact">Contact</a><a href="/?info=terms">Terms</a><a href="/?info=privacy">Privacy</a></nav></div>
+<p class="z">Made in Jamaica.</p></footer>
 
 <script>
 var R=null,$=function(i){return document.getElementById(i)};
@@ -116,7 +141,8 @@ function calc(){
   var tot=fob+fr+ins+duty+sct+gct+env+loc,lo=tot-fr*R.rangePct-loc*R.rangePct,hi=tot+fr*R.rangePct*2+loc*R.rangePct;
   var rows=[['Car price (Auction/FOB)',fob],['Shipping (est.)',fr],['Insurance (est.)',ins],['Seller Total Price / CIF',cifIn],['CIF used for taxes ('+cifNote+')',cifUsed,1],['Import duty '+Math.round(dr*100)+'%',duty],['SCT '+Math.round(sr*100)+'%',sct],['GCT '+Math.round(R.gctPct*100)+'%',gct],['Environmental levy',env],['Customs admin, broker, port',loc]];
   $('tbl').innerHTML=rows.map(function(r){return '<tr'+(r[2]?' class="sum"':'')+'><td>'+r[0]+'</td><td>'+usd(r[1])+'<span class="jv">'+jmd(r[1]*R.fxJmdPerUsd)+'</span></td></tr>'}).join('')+'<tr class="sum"><td>Estimated total landed cost</td><td>'+usd(tot)+'<span class="jv">'+jmd(tot*R.fxJmdPerUsd)+'</span></td></tr>';
-  $('tot').textContent=jmd(tot*R.fxJmdPerUsd);$('rng').textContent='≈ '+usd(tot)+'  ·  likely range '+usd(lo)+' – '+usd(hi)+'  ·  J$ range '+jmd(lo*R.fxJmdPerUsd)+' – '+jmd(hi*R.fxJmdPerUsd);
+  $('tot').textContent=jmd(tot*R.fxJmdPerUsd);$('rng').textContent=usd(tot)+'. Most likely between '+jmd(lo*R.fxJmdPerUsd)+' and '+jmd(hi*R.fxJmdPerUsd)+'.';
+  var cap=Math.ceil(tot*R.fxJmdPerUsd/1e5)*1e5;$('here').href='/?q='+encodeURIComponent('cars under '+(cap/1e6)+' million');$('here').textContent='See cars already here under J$'+(cap/1e6)+'M';$('wait').style.display='none';
   var w=[],age=new Date().getFullYear()-yr;
   if(yr&&age>R.maxVehicleAgeYears)w.push('This car is about '+age+' years old. Published guidance limits standard car imports to '+R.maxVehicleAgeYears+' years, so you may not be allowed to import it.');
   if($('fuel').value!=='petrol'&&$('fuel').value!=='diesel')w.push('Hybrid and electric concessions are not modelled here. A broker can tell you if you qualify for lower rates.');

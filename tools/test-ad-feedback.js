@@ -13,11 +13,13 @@ for (const file of files) {
   const html = fs.readFileSync(path.join('ad', file), 'utf8');
   assert.equal((html.match(/data-ad-feedback/g) || []).length, 1, file);
   assert(html.includes('/js/ad-feedback.js'), file);
-  assert(html.includes('/ad-feedback.css'), file);
-  const id = html.match(/var adId\s*=\s*['"]([^'"]+)['"]/)[1];
+  assert(html.includes('/v5.css'), file);                                   // since v5.0 its styles are part of v5.css
+  const id = JSON.parse(html.match(/id="v5AdData">([\s\S]*?)<\/script>/)[1]).id;
   assert(html.includes('data-ad-id="' + id + '"'), file);
 }
-assert(fs.readFileSync('generate-pages.js', 'utf8').includes("require('./tools/ad-feedback-markup')(ad)"));
+assert(fs.readFileSync('tools/v5-page.js', 'utf8').includes("require('./ad-feedback-markup')"));
+assert(fs.readFileSync('js/v5-app.js', 'utf8').includes('AdFeedback.mount(rv, _db)'));
+assert(fs.readFileSync('v5.css', 'utf8').includes('.ad-feedback form'));
 assert(fs.readFileSync('js/ad-social.js', 'utf8').includes('window.AdFeedback.mount(feedback, _db)'));
 const src = fs.readFileSync('js/ad-feedback.js', 'utf8');
 assert(!src.includes('innerHTML'));

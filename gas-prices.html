@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-JM" class="v5 v5-page v5-inner" data-mode="day" data-page="gas">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,8 +12,6 @@
 <meta property="og:url" content="https://yaadadz.com/gas-prices.html">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://yaadadz.com/gas-prices.html">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,700;0,800;1,400&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="">
@@ -21,464 +19,40 @@
 <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
-<style>
-:root {
---green: #005c35; --green-mid: #00703f; --green-light: #e6f4ec;
---gold: #f4c300; --gold-dark: #c9a000; --gold-pale: #fffbe6;
---nav-bg: #0c1e14; --bg: #f6f4ef; --surface: #ffffff; --surface-2: #f0ede5;
---border: #e2ddd4; --text-1: #111111; --text-2: #555555; --text-3: #999999;
---red: #e63946; --blue: #1a73e8; --orange: #f97316; --purple: #7c3aed;
---shadow-sm: 0 1px 8px rgba(0,0,0,.07); --shadow-md: 0 4px 24px rgba(0,0,0,.1);
---shadow-lg: 0 16px 48px rgba(0,0,0,.16); --r: 16px; --r-sm: 10px; --r-lg: 24px;
---font-d: 'Fraunces', Georgia, serif; --font-b: 'Outfit', system-ui, sans-serif;
-}
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
-body { font-family: var(--font-b); background: var(--bg); color: var(--text-1); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
-img { display: block; max-width: 100%; }
-a { text-decoration: none; color: inherit; }
-/* ═══ NAV ═══ */
-nav { background: var(--nav-bg); height: 64px; display: flex; align-items: center; padding: 0 28px; gap: 18px; position: sticky; top: 0; z-index: 200; box-shadow: 0 2px 16px rgba(0,0,0,.28); }
-.nav-logo { font-family: var(--font-d); font-size: 22px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 9px; cursor: pointer; white-space: nowrap; }
-.nav-logo em { font-style: italic; color: var(--gold); }
-.nav-spacer { flex: 1; }
-.nav-link { color: rgba(255,255,255,.6); font-size: 14px; font-weight: 500; transition: color .2s; }
-.nav-link:hover { color: #fff; }
-/* ═══ HERO ═══ */
-.hero { background: var(--nav-bg); position: relative; overflow: hidden; padding: 48px 24px 56px; text-align: center; }
-.hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 60% at 20% 80%, rgba(0,112,63,.45) 0%, transparent 60%), radial-gradient(ellipse 50% 50% at 80% 20%, rgba(244,195,0,.14) 0%, transparent 55%); pointer-events: none; }
-.hero-content { position: relative; max-width: 780px; margin: 0 auto; }
-.hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(244,195,0,.12); border: 1px solid rgba(244,195,0,.3); color: var(--gold); padding: 7px 16px; border-radius: 24px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 20px; }
-.hero h1 { font-family: var(--font-d); font-size: clamp(32px, 5vw, 56px); font-weight: 800; color: #fff; line-height: 1.05; margin-bottom: 12px; letter-spacing: -1px; }
-.hero h1 em { font-style: italic; color: var(--gold); }
-.hero-sub { color: rgba(255,255,255,.52); font-size: 16px; line-height: 1.6; margin-bottom: 24px; max-width: 520px; margin-left: auto; margin-right: auto; }
-.last-updated { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); color: rgba(255,255,255,.6); padding: 8px 18px; border-radius: 24px; font-size: 13px; }
-.last-updated .dot { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; animation: pulse 2s ease-in-out infinite; }
-@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.2)} }
-/* ═══ WRAP ═══ */
-.wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
-/* ═══ PRICE CARDS GRID ═══ */
-.price-section { padding: 40px 0 20px; }
-.section-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
-.section-title { font-family: var(--font-d); font-size: 24px; font-weight: 700; letter-spacing: -.3px; }
-.section-sub { color: var(--text-3); font-size: 14px; }
-.price-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-.price-card {
-background: var(--surface); border-radius: var(--r); padding: 24px;
-box-shadow: var(--shadow-sm); border: 1px solid var(--border);
-transition: transform .25s, box-shadow .25s; position: relative; overflow: hidden;
-}
-.price-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
-.price-card::before {
-content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
-background: linear-gradient(90deg, var(--green), var(--gold));
-}
-.price-card.gasoline-87::before { background: linear-gradient(90deg, #22c55e, #16a34a); }
-.price-card.gasoline-90::before { background: linear-gradient(90deg, #3b82f6, #2563eb); }
-.price-card.diesel::before { background: linear-gradient(90deg, #f97316, #ea580c); }
-.price-card.ulsd::before { background: linear-gradient(90deg, #7c3aed, #6d28d9); }
-.price-card.kerosene::before { background: linear-gradient(90deg, #ec4899, #db2777); }
-.price-card.propane::before { background: linear-gradient(90deg, #06b6d4, #0891b2); }
-.price-card.butane::before { background: linear-gradient(90deg, #f59e0b, #d97706); }
-.fuel-icon { font-size: 32px; margin-bottom: 12px; }
-.fuel-name { font-size: 13px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 4px; }
-.fuel-price { font-family: var(--font-d); font-size: 36px; font-weight: 800; color: var(--text-1); line-height: 1; margin-bottom: 6px; }
-.fuel-price .currency { font-size: 18px; color: var(--text-3); font-weight: 600; }
-.fuel-pump { font-size: 13px; color: var(--text-2); margin-bottom: 8px; }
-.fuel-pump strong { color: var(--green); font-weight: 700; }
-.fuel-ex { font-size: 12px; color: var(--text-3); }
-.fuel-ex strong { color: var(--text-2); }
-.fuel-tank { font-size: 12px; color: var(--text-3); margin-top: 2px; }
-.fuel-tank strong { color: var(--text-2); }
-.change-badge {
-display: inline-flex; align-items: center; gap: 4px;
-padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 700;
-margin-top: 10px;
-}
-.change-badge.up { background: #fef2f2; color: var(--red); }
-.change-badge.down { background: #f0fdf4; color: #16a34a; }
-.change-badge.same { background: var(--surface-2); color: var(--text-3); }
-/* ═══ TABS & TOGGLES ═══ */
-.tank-toggle, .price-tabs, .chart-toggle {
-display: inline-flex; background: var(--surface-2); border: 1px solid var(--border);
-border-radius: 999px; padding: 3px; gap: 2px;
-}
-.tank-btn, .price-tab, .chart-tab {
-border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600;
-color: var(--text-2); padding: 7px 14px; border-radius: 999px; cursor: pointer;
-transition: background .18s, color .18s;
-}
-.tank-btn.active, .price-tab.active, .chart-tab.active { background: var(--green); color: #fff; }
-.price-tabs { margin-bottom: 20px; }
-/* ═══ SHARE BUTTON (v2) ═══ */
-.hero-share-btn {
-  margin-top: 14px;
-  display: inline-flex; align-items: center; gap: 8px;
-  background: rgba(255,255,255,.12);
-  border: 1px solid rgba(255,255,255,.35);
-  color: #fff;
-  font: inherit; font-size: 13px; font-weight: 600;
-  padding: 9px 18px;
-  border-radius: 50px;
-  cursor: pointer;
-  transition: background .2s, transform .2s;
-  min-height: 44px;
-}
-.hero-share-btn:hover { background: rgba(255,255,255,.22); transform: translateY(-1px); }
-/* ═══ TAKEAWAY BANNER ═══ */
-.takeaway-section { padding: 8px 0 40px; }
-.takeaway-card {
-display: flex; align-items: center; gap: 16px;
-background: linear-gradient(135deg, var(--nav-bg) 0%, #1a3d28 100%);
-border-radius: var(--r-lg); padding: 22px 28px; color: #fff;
-}
-.takeaway-icon { font-size: 28px; flex-shrink: 0; }
-.takeaway-text { font-size: 15px; line-height: 1.55; color: rgba(255,255,255,.88); }
-.takeaway-text strong { color: var(--gold); }
-/* ═══ MARKUP CALCULATOR (legacy, unused in v2 layout) ═══ */
-.calc-section { padding: 32px 0; }
-.calc-card {
-background: linear-gradient(135deg, var(--nav-bg) 0%, #1a3d28 100%);
-border-radius: var(--r-lg); padding: 32px; color: #fff; position: relative; overflow: hidden;
-}
-.calc-card::before {
-content: ''; position: absolute; top: -60px; right: -60px; width: 200px; height: 200px;
-background: radial-gradient(circle, rgba(244,195,0,.1) 0%, transparent 70%); pointer-events: none;
-}
-.calc-title { font-family: var(--font-d); font-size: 22px; font-weight: 700; margin-bottom: 8px; }
-.calc-sub { color: rgba(255,255,255,.5); font-size: 14px; margin-bottom: 24px; }
-.calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; position: relative; z-index: 1; }
-.calc-item { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: var(--r-sm); padding: 16px; }
-.calc-label { font-size: 12px; color: rgba(255,255,255,.5); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 6px; }
-.calc-value { font-family: var(--font-d); font-size: 28px; font-weight: 800; }
-.calc-value .currency { font-size: 16px; color: rgba(255,255,255,.5); }
-.calc-note { font-size: 12px; color: rgba(255,255,255,.4); margin-top: 4px; }
-/* ═══ CHARTS ═══ */
-.chart-section { padding: 32px 0; }
-.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(500px, 1fr)); gap: 20px; }
-@media (max-width: 640px) { .chart-grid { grid-template-columns: 1fr; } }
-.chart-card {
-background: var(--surface); border-radius: var(--r); padding: 24px;
-box-shadow: var(--shadow-sm); border: 1px solid var(--border);
-}
-.chart-title { font-family: var(--font-d); font-size: 18px; font-weight: 700; margin-bottom: 4px; }
-.chart-sub { font-size: 13px; color: var(--text-3); margin-bottom: 16px; }
-.chart-wrap { position: relative; height: 300px; }
-/* ═══ COMPARISON TABLE ═══ */
-.table-section { padding: 32px 0; }
-.table-card { background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow-sm); border: 1px solid var(--border); overflow: hidden; }
-.table-header { background: var(--green-light); padding: 16px 24px; display: flex; align-items: center; gap: 10px; }
-.table-header h3 { font-family: var(--font-d); font-size: 18px; font-weight: 700; }
-.comparison-table { width: 100%; border-collapse: collapse; }
-.comparison-table th { text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .6px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
-.comparison-table td { padding: 16px 24px; font-size: 14px; border-bottom: 1px solid var(--border); }
-.comparison-table tr:last-child td { border-bottom: none; }
-.comparison-table tr:hover td { background: var(--green-light); }
-.fuel-cell { display: flex; align-items: center; gap: 10px; }
-.fuel-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-.price-cell { font-family: var(--font-d); font-weight: 700; font-size: 16px; }
-.trend-cell { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
-.trend-up { color: var(--red); }
-.trend-down { color: #16a34a; }
-.trend-same { color: var(--text-3); }
-/* ═══ INSIGHTS ═══ */
-.insights-section { padding: 32px 0 48px; }
-.insights-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-.insight-card {
-background: var(--surface); border-radius: var(--r); padding: 24px;
-box-shadow: var(--shadow-sm); border: 1px solid var(--border);
-}
-.insight-icon { font-size: 28px; margin-bottom: 12px; }
-.insight-title { font-family: var(--font-d); font-size: 16px; font-weight: 700; margin-bottom: 6px; }
-.insight-text { font-size: 14px; color: var(--text-2); line-height: 1.6; }
-/* GAS STATION LOCATOR */
-.locator-section { padding: 24px 0 12px; }
-.locator-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .65fr); gap: 16px; align-items: start; }
-.map-card, .report-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); }
-.map-frame { position: relative; }
-#stationMap { height: 440px; width: 100%; background: #dce8e0; border-radius: var(--r) var(--r) 0 0; overflow: hidden; }
-.map-overlay-search { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 450; }
-.map-locate-btn {
-position: absolute; bottom: 14px; right: 12px; z-index: 450;
-width: 44px; height: 44px; border-radius: 50%; border: 0;
-background: #fff; box-shadow: var(--shadow-md); font-size: 18px; cursor: pointer;
-display: flex; align-items: center; justify-content: center;
-}
-.map-locate-btn:active { transform: scale(.94); }
-.map-cheapest-btn { right: 66px; font-size: 17px; }
-.map-status-bar { padding: 9px 16px; font-size: 12px; color: var(--text-3); border-top: 1px solid var(--border); }
-.cheapest-panel { padding: 12px 16px; border-top: 1px solid var(--border); font-size: 13px; }
-.cheapest-header { display: flex; align-items: center; justify-content: space-between; font-weight: 700; margin-bottom: 8px; color: var(--text-1); }
-.cheapest-close { border: 0; background: none; color: var(--text-3); font-size: 16px; cursor: pointer; padding: 2px 6px; line-height: 1; }
-.cheapest-note { font-size: 11px; color: var(--text-3); margin: -4px 0 8px; }
-.cheapest-fuels { display: flex; gap: 6px; margin-bottom: 10px; }
-.cheapest-fuel-pill { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600; color: var(--text-2); cursor: pointer; }
-.cheapest-fuel-pill.active { background: var(--green); color: #fff; border-color: var(--green); }
-.cheapest-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
-.cheapest-row:last-child { border-bottom: none; }
-.cr-rank { width: 20px; height: 20px; border-radius: 50%; background: var(--green-light); color: var(--green); font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.cr-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.cr-name { font-weight: 600; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cr-meta { font-size: 11px; color: var(--text-3); }
-.cr-price { font-weight: 800; color: var(--green); white-space: nowrap; }
-.cheapest-empty { color: var(--text-3); padding: 8px 0; line-height: 1.5; }
-.report-submit, .map-button { border: 0; border-radius: 9px; background: var(--green); color: #fff; font: inherit; font-weight: 700; padding: 12px 14px; cursor: pointer; }
-.report-submit:hover, .map-button:hover { background: var(--green-mid); }
-.report-submit:disabled { background: var(--surface-2); color: var(--text-3); cursor: not-allowed; }
-.report-card { padding: 20px; }
-.report-title { font-family: var(--font-d); font-size: 18px; font-weight: 700; margin-bottom: 12px; }
-.selected-station {
-display: flex; align-items: center; gap: 10px; padding: 12px;
-background: var(--green-light); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 14px;
-}
-.selected-station .ss-icon { font-size: 20px; flex-shrink: 0; }
-.selected-station .ss-text { font-size: 13px; color: var(--text-2); line-height: 1.4; }
-.selected-station.picked .ss-text { color: var(--text-1); font-weight: 600; }
-.selected-station .ss-change { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; color: var(--green); cursor: pointer; }
-.report-form { display: grid; gap: 12px; }
-.report-form label { display: grid; gap: 5px; font-size: 12px; color: var(--text-2); font-weight: 600; }
-.report-form input, .report-form select { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px 11px; background: #fff; color: var(--text-1); font: inherit; }
-.report-note { min-height: 40px; font-size: 12px; color: var(--text-3); line-height: 1.5; }
-.report-note.success { color: #16a34a; font-weight: 600; }
-.report-note.error { color: var(--red); font-weight: 600; }
-.report-note.info { color: var(--text-2); }
-.last-report {
-margin-top: 14px; padding: 10px 12px; background: rgba(255,255,255,.5);
-border: 1px solid rgba(255,255,255,.6); border-radius: 10px; font-size: 12px; color: var(--text-2);
-align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-}
-.edit-report-btn {
-border: 1px solid var(--green); background: none; color: var(--green); font: inherit; font-weight: 700;
-font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap;
-}
-.edit-report-btn:hover { background: var(--green-light); }
-.station-popup h3 { font: 700 16px var(--font-d); margin-bottom: 3px; }
-.station-popup p { margin: 0 0 8px; color: var(--text-2); }
-.station-popup a { color: var(--green); font-weight: 700; }
-/* ═══ STATION SEARCH (combobox, list-only selection) — floats over the map ═══ */
-.station-search { position: relative; }
-.station-search input {
-width: 100%; border: 1px solid var(--border); border-radius: 10px;
-padding: 11px 36px 11px 14px; background: rgba(255,255,255,.96); color: var(--text-1); font: inherit;
-box-shadow: var(--shadow-md);
-}
-.station-search input:focus { outline: 2px solid var(--green); outline-offset: -1px; }
-.station-search-clear {
-position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-border: 0; background: none; color: var(--text-3); font-size: 16px; cursor: pointer;
-padding: 4px; line-height: 1; display: none;
-}
-.station-search-clear.show { display: block; }
-.station-search-results {
-display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0;
-background: #fff; border: 1px solid var(--border); border-radius: 10px;
-box-shadow: var(--shadow-md); max-height: 260px; overflow-y: auto; z-index: 500;
-}
-.station-search-results.show { display: block; }
-.station-search-item { padding: 10px 14px; cursor: pointer; font-size: 13px; border-bottom: 1px solid var(--border); }
-.station-search-item:last-child { border-bottom: none; }
-.station-search-item:hover, .station-search-item.active { background: var(--green-light); }
-.station-search-item .ssi-name { font-weight: 600; color: var(--text-1); }
-.station-search-item .ssi-meta { color: var(--text-3); font-size: 12px; margin-top: 2px; }
-.station-search-empty { padding: 12px 14px; color: var(--text-3); font-size: 13px; }
-@media (max-width: 800px) {
-.locator-grid { grid-template-columns: 1fr; }
-#stationMap { height: 340px; }
-.report-card { padding: 16px; }
-}
-/* ═══ FOOTER ═══ */
-footer { background: var(--nav-bg); color: rgba(255,255,255,.42); text-align: center; padding: 40px 24px 32px; margin-top: 40px; font-size: 13px; }
-.footer-logo { font-family: var(--font-d); font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 8px; }
-.footer-logo em { font-style: italic; color: var(--gold); }
-.footer-links { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin: 14px 0 10px; }
-.footer-links a { color: rgba(255,255,255,.4); font-size: 13px; transition: color .2s; }
-.footer-links a:hover { color: #fff; }
-/* ═══ RESPONSIVE ═══ */
-@media (max-width: 640px) {
-nav { padding: 0 16px; height: 56px; }
-.nav-logo { font-size: 18px; }
-.hero { padding: 36px 16px 44px; }
-.hero h1 { font-size: clamp(28px, 8vw, 38px); }
-.wrap { padding: 0 16px; }
-.price-grid { grid-template-columns: 1fr; }
-.chart-grid { grid-template-columns: 1fr; }
-.calc-grid { grid-template-columns: 1fr; }
-.comparison-table th, .comparison-table td { padding: 12px 16px; font-size: 13px; }
-.chart-wrap { height: 240px; }
-.section-hd { align-items: flex-start; }
-.tank-toggle, .price-tabs, .chart-toggle { width: 100%; }
-.tank-btn, .price-tab, .chart-tab { flex: 1; text-align: center; }
-.takeaway-card { flex-direction: column; align-items: flex-start; text-align: left; }
-}
-/* ═══ SCROLL PROGRESS ═══ */
-.scroll-progress { position: fixed; top: 0; left: 0; height: 3px; width: 100%; transform: scaleX(0); transform-origin: 0 50%; will-change: transform; background: linear-gradient(90deg, var(--green), var(--gold)); z-index: 201; pointer-events: none; }
-/* ═══ LIQUID CLEAR GLASS UI ═══ */
-:root {
---bg: #eef7f2;
---surface: rgba(255,255,255,.58);
---surface-2: rgba(255,255,255,.34);
---border: rgba(255,255,255,.56);
---glass-shadow: 0 18px 55px rgba(0,32,22,.16), inset 0 1px 0 rgba(255,255,255,.68);
---glass-shadow-strong: 0 28px 80px rgba(0,32,22,.24), inset 0 1px 0 rgba(255,255,255,.78);
-}
-html {
-background:
-radial-gradient(circle at 14% 12%, rgba(244,195,0,.24), transparent 28rem),
-radial-gradient(circle at 84% 4%, rgba(0,112,63,.22), transparent 28rem),
-linear-gradient(135deg, #f8fbf8 0%, #e8f5ef 48%, #f7f0d7 100%);
-}
-body {
-background:
-linear-gradient(180deg, rgba(255,255,255,.44), rgba(255,255,255,0) 28rem),
-radial-gradient(circle at 6% 8%, rgba(244,195,0,.22), transparent 23rem),
-radial-gradient(circle at 92% 10%, rgba(0,112,63,.2), transparent 25rem),
-#eef7f2;
-background-attachment: fixed;
-}
-nav {
-top: 12px;
-width: min(calc(100% - 24px), 1180px);
-margin: 12px auto 0;
-border-radius: 28px;
-background: rgba(7,30,21,.64);
-border: 1px solid rgba(255,255,255,.16);
-box-shadow: 0 18px 55px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.15);
--webkit-backdrop-filter: saturate(170%) blur(28px);
-backdrop-filter: saturate(170%) blur(28px);
-}
-.hero {
-margin-top: -88px;
-padding-top: 136px;
-background:
-linear-gradient(145deg, rgba(8,31,22,.78), rgba(0,92,53,.58)),
-radial-gradient(circle at 22% 24%, rgba(244,195,0,.28), transparent 28rem),
-radial-gradient(circle at 86% 10%, rgba(255,255,255,.16), transparent 20rem);
-isolation: isolate;
-}
-.hero::before {
-background:
-linear-gradient(115deg, rgba(255,255,255,.14), rgba(255,255,255,0) 34%, rgba(244,195,0,.1) 70%, rgba(255,255,255,.08)),
-radial-gradient(ellipse 60% 48% at 18% 74%, rgba(0,112,63,.42) 0%, transparent 64%),
-radial-gradient(ellipse 42% 36% at 78% 22%, rgba(255,255,255,.16) 0%, transparent 60%);
-}
-.hero-eyebrow,
-.last-updated,
-.calc-item {
-background: rgba(255,255,255,.18);
-border: 1px solid rgba(255,255,255,.42);
-box-shadow: inset 0 1px 0 rgba(255,255,255,.36), 0 8px 26px rgba(0,32,22,.08);
--webkit-backdrop-filter: saturate(160%) blur(18px);
-backdrop-filter: saturate(160%) blur(18px);
-}
-.price-card,
-.chart-card,
-.table-card,
-.insight-card,
-.report-card {
-background: rgba(255,255,255,.62);
-border: 1px solid rgba(255,255,255,.62);
-box-shadow: var(--glass-shadow);
--webkit-backdrop-filter: saturate(175%) blur(26px);
-backdrop-filter: saturate(175%) blur(26px);
-}
-/* .map-card intentionally has NO backdrop-filter — blur ancestors over a
-   Leaflet tile layer trigger a known WebKit/Safari compositing bug where
-   tiles/markers don't paint until an interaction forces a repaint. */
-.map-card {
-background: rgba(255,255,255,.9);
-border: 1px solid rgba(255,255,255,.7);
-box-shadow: var(--glass-shadow);
-}
-.price-card:hover,
-.chart-card:hover,
-.insight-card:hover {
-transform: translateY(-5px) scale(1.01);
-box-shadow: var(--glass-shadow-strong);
-}
-.price-card::after,
-.chart-card::after,
-.table-card::after,
-.insight-card::after,
-.calc-card::after {
-content: "";
-position: absolute;
-inset: 0;
-border-radius: inherit;
-background: linear-gradient(135deg, rgba(255,255,255,.78), rgba(255,255,255,.18) 38%, rgba(255,255,255,.05) 62%, rgba(255,255,255,.42));
-opacity: .18;
-pointer-events: none;
-}
-.price-card,
-.chart-card,
-.table-card,
-.insight-card,
-.calc-card,
-.report-card {
-position: relative;
-overflow: hidden;
-}
-.map-card { position: relative; }
-.map-frame { position: relative; }
-.selected-station {
-background: rgba(255,255,255,.5);
-border: 1px solid rgba(255,255,255,.6);
--webkit-backdrop-filter: blur(10px);
-backdrop-filter: blur(10px);
-}
-.calc-card,
-footer {
-background:
-linear-gradient(145deg, rgba(7,30,21,.84), rgba(0,92,53,.62)),
-radial-gradient(circle at 50% 0%, rgba(244,195,0,.16), transparent 28rem);
-border: 1px solid rgba(255,255,255,.14);
-box-shadow: var(--glass-shadow);
-}
-.table-header,
-.comparison-table th,
-.comparison-table tr:hover td {
-background: rgba(255,255,255,.36);
-}
-.change-badge,
-.fuel-dot {
-box-shadow: inset 0 1px 0 rgba(255,255,255,.36);
-}
-.scroll-progress {
-height: 2px;
-background: linear-gradient(90deg, rgba(255,255,255,.85), var(--gold), #54d68c);
-}
-@media (max-width: 640px) {
-nav {
-top: 8px;
-width: calc(100% - 16px);
-margin-top: 8px;
-border-radius: 24px;
-}
-.hero {
-margin-top: -72px;
-padding-top: 108px;
-}
-}
-</style>
-<link rel="stylesheet" href="/v3-gas.css?v=3713bbf1">
-<link rel="stylesheet" href="/hybrid-gas.css?v=2b11a0cc">
+<script>/* day or night, before the first paint */
+(function(){var m=null;try{m=localStorage.getItem('ya_mode')}catch(e){}var d=!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-mode',m==='day'||m==='night'?m:d?'night':'day')})();</script>
+<link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#cbd3d7">
+<link rel="stylesheet" href="/v5.css?v=bd7098f7">
+<link rel="stylesheet" href="/v5-gas.css?v=899860c3">
+<script src="/js/v5-kit.js?v=8ec2e07b" defer></script>
+<script src="/js/v5-page.js?v=80065bb7" defer></script>
 <script src="/js/gas-est.js?v=9fa42b6f"></script>
 <script src="/js/gas-ai.js?v=55bb941f" defer></script>
 <script src="/js/live-visits.js?v=93c0347d" defer></script>
-<script src="/js/gas-float-chat.js?v=e66a8917" defer></script>
 <base target="_blank">
 </head>
 <body>
+<!-- §V5-TOP: the same bar as every other page (tools/v5-page.js top()) -->
+<div id="v5Glow" aria-hidden="true"></div>
+<header class="v5-top" id="v5Top"><div class="v5-back" aria-hidden="true"><i></i></div><div class="v5-bar">
+<div class="v5-l"><a class="v5-logo" href="/">Yaad Adz</a><a class="v5-lk v5-only-d" href="/gas-prices.html#prices"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V6a1.500 1.500 0 0 1 1.500-1.500h6A1.500 1.500 0 0 1 14 6v14M4 20h11M7.500 8h4v3h-4zM14 12h1.500a1.500 1.500 0 0 1 1.500 1.500V17a1.500 1.500 0 0 0 3 0V9l-3-3"/></svg><span data-gas>Gas J$214.47</span></a><a class="v5-lk v5-only-d" href="/ship-to-jamaica.html">Import costs</a></div>
+<form class="v5-search" role="search" action="/" method="get"><div class="v5-field"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg><input name="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search Yaad Adz" placeholder="Search cars, phones, homes, or just ask"><button type="submit" class="v5-ask">Search</button></div></form>
+<nav class="v5-r" aria-label="You"><button type="button" class="v5-ib v5-row" data-v5-mode aria-label="Day or night"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/></svg></button><a class="v5-ib v5-row v5-only-p" href="/" aria-label="Search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg></a><a class="v5-ib v5-row v5-only-d" href="/?page=saved" aria-label="Saved" title="Saved"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.300a4.300 4.300 0 0 1 7.500 2.500C19.500 15.400 12 20 12 20z"/></svg></a><a class="v5-ib v5-row v5-only-d" href="/?page=msgs" aria-label="Chats" title="Chats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1.500 1.500 0 0 1 1.500 1.500v8A1.500 1.500 0 0 1 19 16h-7l-4.500 4V16H5a1.500 1.500 0 0 1-1.500-1.500v-8A1.500 1.500 0 0 1 5 5z"/></svg></a><a class="v5-btn gold" href="/?post=1">Post an ad</a></nav>
+</div></header>
+<div class="g-page" role="main">
 <div class="scroll-progress" id="scrollProgress"></div>
 
 <!-- ═══ HEADER: slim, so the numbers are on screen immediately ═══ -->
-<header class="g-top">
+<div class="g-top">
 <a class="g-back" href="/" aria-label="Back to Yaad Adz"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
 <div class="g-top-t">
-<h1>Jamaica <em>Fuel</em> Prices</h1>
+<h1>Gas prices in Jamaica</h1>
 <div class="last-updated"><span class="dot" id="lastUpdatedDot"></span><span id="lastUpdated">Loading...</span></div>
 </div>
-<button class="hero-share-btn g-share" id="shareBtn" type="button" aria-label="Share gas prices"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5"/></svg></button>
-</header>
+<button class="hero-share-btn g-share" id="shareBtn" type="button" aria-label="Share gas prices"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5"/></svg><span>Share</span></button>
+</div>
 <p class="g-sub">Official Petrojam prices, estimated pump prices, and what drivers are reporting at the pump — updated weekly.</p>
 <div class="live-strip g-live" data-live-strip hidden><i class="live-dot" aria-hidden="true"></i><b data-live-now>1</b> live now<span class="live-sep">·</span><b data-live-today>0</b> visits today</div>
 <div id="staleWarning" class="g-stale" style="display:none"></div>
@@ -500,7 +74,7 @@ padding-top: 108px;
 
 <div class="g-card g-calc" id="fillCalc">
 <div class="g-card-hd"><h2>What will it cost?</h2>
-<div class="g-seg" id="calcMode" role="tablist" aria-label="Calculator mode"><button type="button" class="active" data-mode="fill">Litres</button><button type="button" data-mode="gal">Gallons</button><button type="button" data-mode="budget">J$</button></div></div>
+<div class="g-seg" id="calcMode" role="group" aria-label="Calculator mode"><button type="button" class="active" data-mode="fill">Litres</button><button type="button" data-mode="gal">Gallons</button><button type="button" data-mode="budget">J$</button></div></div>
 <div class="g-calc-in">
 <div class="g-chips" id="calcChips" role="group" aria-label="Litres"></div>
 <label class="g-calc-field"><span id="calcLabel">Litres</span><input id="calcInput" type="number" inputmode="decimal" min="0" step="any" value="40" placeholder="Type any amount" aria-label="Amount"></label>
@@ -510,13 +84,13 @@ padding-top: 108px;
 
 <div class="g-card g-ask" id="gAsk">
 <div class="g-card-hd"><h2>Ask Yaad Brain</h2></div>
-<form class="g-ask-form" id="gAskForm"><input id="gAskInput" type="text" enterkeyhint="send" autocomplete="off" placeholder="Ask anything about gas…" aria-label="Ask a gas question"><button type="submit" aria-label="Ask">➤</button></form>
+<form class="g-ask-form" id="gAskForm"><input id="gAskInput" type="text" enterkeyhint="send" autocomplete="off" placeholder="Ask anything about gas…" aria-label="Ask a gas question"><button type="submit" aria-label="Ask"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4L10.5 13.500M20 4l-6 16-3.500-6.500L4 10z"/></svg></button></form>
 <div class="g-chips g-ask-chips" id="gAskChips"><button type="button" class="g-chip" data-q="Will gas prices go up or down?">Going up or down?</button><button type="button" class="g-chip" data-q="Cheapest fuel right now">Cheapest fuel</button><button type="button" class="g-chip" data-q="How much is 35 litres of 90?">35 L of 90?</button><button type="button" class="g-chip" data-q="What does J$7000 of gas buy?">What does J$7000 buy?</button></div>
 </div>
 
 <div class="g-card g-all">
 <div class="g-card-hd"><h2>All fuels</h2>
-<div class="price-tabs g-seg" role="tablist"><button type="button" class="price-tab active" data-tab="official">Official</button><button type="button" class="price-tab" data-tab="community">Reported at pump</button></div></div>
+<div class="price-tabs g-seg" role="group" aria-label="Whose prices"><button type="button" class="price-tab active" data-tab="official">Official</button><button type="button" class="price-tab" data-tab="community">Reported at pump</button></div></div>
 <div class="g-list" id="priceCards" data-panel="official"><!-- Injected by JS --></div>
 <div class="price-grid g-community" id="communityPrices" data-panel="community" style="display:none"><!-- Injected by JS --></div>
 <p class="g-foot">Pump price = ex-refinery + about J$25/L typical margin. Stations vary.</p>
@@ -527,7 +101,7 @@ padding-top: 108px;
 <section class="g-panel" id="gpanel-stations" role="tabpanel" aria-labelledby="gtab-stations">
 <div class="locator-section" id="station-locator">
 <div class="g-actions">
-<button class="map-locate-btn g-act" type="button" id="locateMe" aria-label="Use my location"><span aria-hidden="true">📍</span> Near me</button>
+<button class="map-locate-btn g-act" type="button" id="locateMe"><span aria-hidden="true">📍</span> Near me</button>
 <button class="map-locate-btn map-cheapest-btn g-act g-act-gold" type="button" id="cheapestBtn" aria-label="Find cheapest gas near me"><span aria-hidden="true">💰</span> Cheapest</button>
 </div>
 <div class="map-card">
@@ -545,7 +119,7 @@ padding-top: 108px;
 <div class="cheapest-panel" id="cheapestPanel" style="display:none"></div>
 </div>
 <section class="g-stcard" id="stationCard" hidden aria-live="polite"></section>
-<button type="button" class="g-report-open" id="reportOpen"><span aria-hidden="true">✍️</span> Report a price<small>Help other drivers — takes 10 seconds</small></button>
+<button type="button" class="g-report-open" id="reportOpen"><span aria-hidden="true">✍️</span> Report a price<small>It helps other drivers, and takes ten seconds</small></button>
 <div class="last-report" id="lastReportPanel" style="display:none"></div>
 </div>
 
@@ -580,7 +154,7 @@ padding-top: 108px;
 <div class="g-trendchips" id="trendChips" aria-live="polite"></div>
 <div class="chart-section g-card">
 <div class="g-card-hd"><h2>Last 12 weeks</h2>
-<div class="chart-toggle g-seg" id="chartToggle" role="tablist" aria-label="Chart view"><button type="button" class="chart-tab active" data-chart="mainChart">By fuel</button><button type="button" class="chart-tab" data-chart="comparisonChart">Compare all</button></div></div>
+<div class="chart-toggle g-seg" id="chartToggle" role="group" aria-label="Chart view"><button type="button" class="chart-tab active" data-chart="mainChart">By fuel</button><button type="button" class="chart-tab" data-chart="comparisonChart">Compare all</button></div></div>
 <div class="chart-card g-chart">
 <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
 <div class="chart-wrap" style="display:none"><canvas id="comparisonChart"></canvas></div>
@@ -590,17 +164,13 @@ padding-top: 108px;
 
 </div>
 
-<!-- ═══ FOOTER ═══ -->
-<footer>
-<div class="footer-logo">Yaad<em>Adz</em></div>
-<p>Jamaica's free marketplace · Prices sourced from Petrojam Ltd.</p>
-<div class="footer-links">
-<a href="/">Marketplace</a>
-<a href="/gas-prices.html">Gas Prices</a>
-<a href="/sitemap.html">Sitemap</a>
 </div>
-<p style="margin-top:12px;font-size:12px;color:rgba(255,255,255,.25)">Prices updated weekly. Pump estimates are approximate. Actual prices vary by station.</p>
-</footer>
+<footer class="v5-foot" id="v5Foot"><div class="in"><div class="a"><span class="v5-logo">Yaad Adz</span><p>Free classifieds for Jamaica. Find cars for sale, houses for rent, phones, furniture, jobs and services in all 14 parishes, or post your own ad for free.</p></div>
+<nav aria-label="Shop"><b>Shop</b><a href="/category/vehicles.html" data-s="cars">Cars</a><a href="/category/electronics.html" data-s="tech">Phones and tech</a><a href="/category/property.html" data-s="homes">Homes</a><a href="/category/services.html" data-s="services">Services</a><a href="/sitemap.html">Every ad, listed</a></nav>
+<nav aria-label="By parish"><b>By parish</b><a href="/?parish=Kingston">Kingston</a><a href="/?parish=St.%20Andrew">St. Andrew</a><a href="/?parish=St.%20Catherine">St. Catherine</a><a href="/?parish=St.%20James">St. James</a><a href="/?parish=Manchester">Manchester</a><a href="/?parish=Clarendon">Clarendon</a></nav>
+<nav aria-label="Useful"><b>Useful</b><a href="/gas-prices.html">Gas prices</a><a href="/ship-to-jamaica.html">Import costs</a><a href="/?info=how">How it works</a><a href="/?info=safety">Staying safe</a></nav>
+<nav aria-label="Yaad Adz"><b>Yaad Adz</b><a href="/?info=about">About us</a><a href="/?info=contact">Contact</a><a href="/?info=terms">Terms</a><a href="/?info=privacy">Privacy</a></nav></div>
+<p class="z">Made in Jamaica.</p></footer>
 
 <script>
 // ═══════════════════════════════════════════════════════════
@@ -659,7 +229,7 @@ function showLoadError(msg) {
   document.getElementById('priceCards').innerHTML =
     '<div class="price-card" style="grid-column:1/-1;padding:32px;text-align:center">' +
     '<p style="color:var(--text-2);margin-bottom:12px">' + msg + '</p>' +
-    '<p style="font-size:13px;color:var(--text-3)">Run <code>npm run gas:scrape</code> or check the <a href="https://www.petrojam.com/price/" target="_blank" rel="noopener">Petrojam archive</a>.</p></div>';
+    '<p style="font-size:14.5px">The official list is on <a href="https://www.petrojam.com/price/" target="_blank" rel="noopener">Petrojam’s site</a>.</p></div>';
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -668,7 +238,8 @@ function showLoadError(msg) {
 function fmtPrice(n) { return 'J$' + n.toFixed(2); }
 function fmtPriceInt(n) { return 'J$' + Math.round(n).toLocaleString(); }
 function calcChange(current, previous) {
-  if (previous == null || isNaN(previous)) {
+  /* a figure less than half, or more than double, last week's is a slip in the source list (propane once read 0.35), not news */
+  if (previous == null || isNaN(previous) || !(previous > 0) || current / previous > 2 || current / previous < 0.5) {
     return { text: 'Comparison unavailable', class: 'same', diff: 0, pct: '0.00', unavailable: true };
   }
   const diff = current - previous;
@@ -726,7 +297,7 @@ function renderFuelHero() {
   box.innerHTML =
     '<div class="g-picker" role="group" aria-label="Choose a fuel">' + picker + '</div>' +
     '<div class="g-hero-card price-card ' + p.class + '">' +
-      '<div class="g-hero-lab">' + escapeHtml(p.name) + ' · estimated at the pump</div>' +
+      '<div class="g-hero-lab">' + escapeHtml(p.name) + ', estimated at the pump</div>' +
       '<div class="g-hero-price"><span class="currency">J$</span>' + pump.toFixed(0) + '<small>/ litre</small></div>' +
       arrow +
       '<div class="g-hero-meta"><span>Ex-refinery <b>' + fmtPrice(p.exRefinery) + '</b></span>' + (asOf ? '<span>as of ' + escapeHtml(asOf) + '</span>' : '') + (!w4.unavailable ? '<span>4 wk: <b class="' + w4.class + '">' + (w4.diff > 0 ? '+' : w4.diff < 0 ? '−' : '') + 'J$' + Math.abs(w4.diff).toFixed(2) + '</b></span>' : '') + '</div>' +
@@ -922,7 +493,8 @@ function initChartToggle() {
 // ═══════════════════════════════════════════════════════════
 function initCharts() {
   Chart.defaults.font.family = 'Outfit';
-  Chart.defaults.color = 'rgba(255,255,255,.85)';
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();   // §V5: readable by day and by night
+  Chart.defaults.color = css('--mute') || '#42575d'; Chart.defaults.font.family = 'Outfit, sans-serif'; Chart.defaults.font.size = 13;
 
   const ctx1 = document.getElementById('mainChart').getContext('2d');
   chartInstances.mainChart = new Chart(ctx1, {
@@ -942,15 +514,14 @@ function initCharts() {
       plugins: {
         legend: { position: 'top', align: 'end', labels: { usePointStyle: true, boxWidth: 8, padding: 16 } },
         tooltip: {
-          backgroundColor: '#0c1e14', titleColor: '#f4c300', bodyColor: '#fff',
-          borderColor: 'rgba(244,195,0,.3)', borderWidth: 1, padding: 12,
+          backgroundColor: '#0b2229', titleColor: '#ffcf6b', bodyColor: '#fff', padding: 12, cornerRadius: 12,
           callbacks: { label: (ctx) => `${ctx.dataset.label}: J$${ctx.parsed.y.toFixed(2)}` }
         }
       },
       scales: {
         y: {
           beginAtZero: false,
-          grid: { color: 'rgba(255,255,255,.12)' },
+          grid: { color: css('--line') || 'rgba(11,34,41,.14)' },
           ticks: { callback: (v) => 'J$' + v.toFixed(0) }
         },
         x: { grid: { display: false } }
@@ -974,14 +545,13 @@ function initCharts() {
       plugins: {
         legend: { position: 'top', align: 'end', labels: { usePointStyle: true, boxWidth: 8 } },
         tooltip: {
-          backgroundColor: '#0c1e14', titleColor: '#f4c300', bodyColor: '#fff',
-          borderColor: 'rgba(244,195,0,.3)', borderWidth: 1, padding: 12,
+          backgroundColor: '#0b2229', titleColor: '#ffcf6b', bodyColor: '#fff', padding: 12, cornerRadius: 12,
           callbacks: { label: (ctx) => `${ctx.dataset.label}: J$${ctx.parsed.y.toFixed(2)}` }
         }
       },
       scales: {
         y: {
-          grid: { color: 'rgba(255,255,255,.12)' },
+          grid: { color: css('--line') || 'rgba(11,34,41,.14)' },
           ticks: { callback: (v) => 'J$' + v.toFixed(0) }
         },
         x: { grid: { display: false } }
@@ -997,29 +567,28 @@ function renderInsights() {
   const gas90 = PRICES.find(p => p.key === '90');
   const fillUpCost = gas90 ? fmtPriceInt((gas90.exRefinery + MARKUP_DEFAULT) * 40) : null;
 
-  const withPrev = PRICES.filter(p => PREV_WEEK[p.key] != null);
-  const n = withPrev.length || 1;
-  const totalChange = withPrev.reduce((sum, p) => sum + (p.exRefinery - PREV_WEEK[p.key]), 0);
-  const avgChange = totalChange / n;
+  /* what drivers pay for: cooking gas and kerosene move on their own and would drown out the news at the pump */
+  const road = PRICES.filter(p => ['87', '90', 'diesel', 'ulsd'].includes(p.key)).map(p => calcChange(p.exRefinery, PREV_WEEK[p.key])).filter(c => !c.unavailable);
+  const avgChange = road.reduce((sum, c) => sum + c.diff, 0) / (road.length || 1), by = 'J$' + Math.abs(avgChange).toFixed(2);
 
   const icon = document.getElementById('takeawayIcon');
   const text = document.getElementById('takeawayText');
   if (!icon || !text) return;
 
-  const fillUpClause = fillUpCost ? ` A 40L fill-up of 90 octane runs about <strong>${fillUpCost}</strong> right now.` : '';
+  const fillUpClause = fillUpCost ? ` Filling a 40 litre tank with 90 costs about <strong>${fillUpCost}</strong>.` : '';
 
-  if (!withPrev.length) {
+  if (!road.length) {
     icon.textContent = '💡';
-    text.innerHTML = `No prior-week data to compare yet.${fillUpClause}`;
+    text.innerHTML = `There is no earlier week to compare with yet.${fillUpClause}`;
   } else if (avgChange > 0.5) {
     icon.textContent = '📈';
-    text.innerHTML = `Prices are <strong>trending up</strong> this week — average increase of about <strong>J$${avgChange.toFixed(2)}/L</strong> across fuel types. Worth filling up sooner rather than later.${fillUpClause}`;
+    text.innerHTML = `Gas is <strong>going up</strong>. Petrol and diesel rose about <strong>${by} a litre</strong> this week, so filling up sooner beats waiting.${fillUpClause}`;
   } else if (avgChange < -0.5) {
     icon.textContent = '📉';
-    text.innerHTML = `Good news — prices are <strong>trending down</strong> this week, averaging about <strong>J$${Math.abs(avgChange).toFixed(2)}/L</strong> cheaper. Good time to top up.${fillUpClause}`;
+    text.innerHTML = `Gas is <strong>coming down</strong>. Petrol and diesel fell about <strong>${by} a litre</strong> this week.${fillUpClause}`;
   } else {
     icon.textContent = '➖';
-    text.innerHTML = `Prices are <strong>holding steady</strong> this week with no major shifts.${fillUpClause}`;
+    text.innerHTML = `Gas is <strong>holding steady</strong>. Petrol and diesel moved ${Math.abs(avgChange) < 0.01 ? 'not at all' : 'only ' + by + ' a litre ' + (avgChange > 0 ? 'up' : 'down')} this week.${fillUpClause}`;
   }
 }
 
@@ -1519,7 +1088,7 @@ function renderCommunityPrices(agg) {
     return `
       <div class="price-card ${p.class}">
         <div class="fuel-icon">${p.icon}</div>
-        <div class="fuel-name">${p.name} · Community avg</div>
+        <div class="fuel-name">${p.name}</div>
         <div class="fuel-price">${avg != null ? `<span class="currency">J$</span>${avg.toFixed(2)}` : '<span style="font-size:18px;color:var(--text-3)">No reports yet</span>'}</div>
         <div class="fuel-pump">${n} report${n === 1 ? '' : 's'} in the last ${COMMUNITY_RECENT_DAYS} days</div>
         <div class="fuel-ex" style="${fresh.stale ? 'color:var(--text-3)' : ''}">${fresh.text}</div>

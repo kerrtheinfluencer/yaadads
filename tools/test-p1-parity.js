@@ -62,23 +62,19 @@ check('realtime full row still indexes (dbToAd+buildHay)', q(
   "(function(){ var rt = dbToAd({id:'r1',title:'Honda Accord',category:'vehicles',parish:'K',price:1,description:'honda',phone:'',image_url:'',negotiable:false,seller_name:'',seller_init:'',seller_id:'',created_at:'2025-01-01T00:00:00Z',status:'active',views:0,extra_col:1}); buildHay(rt); return !!rt._hay && rt._ts > 0 && rt.title.indexOf('Accord') !== -1; })()"
 ) === true);
 
-// 5. template ships zero prod console output unless opted in
-check('generate-pages template dbg is opt-in (no bare console.log)', (function() {
-  var src = fs.readFileSync('generate-pages.js', 'utf8');
-  var i = src.indexOf('function dbg(msg)');
-  if (i === -1) return false;
-  var line = src.slice(i, src.indexOf('\n', i) + 1);
-  return line.indexOf('yaDebugOn') !== -1 && line.indexOf('console.log') !== -1;
-})() === true);
-check('generated ad pages stay silent by default (ya_debug gate present)', (function() {
-  var src = fs.readFileSync('generate-pages.js', 'utf8');
-  return src.indexOf('ya_debug') !== -1 && src.indexOf('debug=1') !== -1;
+// 5. the generated pages print nothing to a visitor's console (the v5 page has no debug switch to forget on)
+check('generated pages and the scripts they load never write to the console', ['tools/v5-page.js', 'js/v5-page.js', 'js/v5-ad.js', 'js/v5-kit.js'].every(function(f) {
+  return !/console\.(log|info|debug)\(/.test(fs.readFileSync(f, 'utf8'));
+}) === true);
+check('and a generated ad page carries no inline debugging', (function() {
+  var one = fs.readdirSync('ad').filter(function(f) { return /\.html$/.test(f); })[0];
+  return !one || !/console\.log\(/.test(fs.readFileSync('ad/' + one, 'utf8'));
 })() === true);
 
 // 6. SW precache covers the whole app shell + v44 bump (offline first visit works)
 check('sw.js precaches full app shell', (function() {
   var sw = fs.readFileSync('sw.js', 'utf8');
-  var need = ['/js/core.js', '/js/ui-nav.js', '/js/listings.js', '/js/search-ai.js', '/js/auth-account.js', '/js/ad-social.js', '/js/widgets-pwa.js', '/js/post-pro.js'];
+  var need = ['/js/core.js', '/js/ui-nav.js', '/js/listings.js', '/js/search-ai.js', '/js/auth-account.js', '/js/ad-social.js', '/js/widgets-pwa.js', '/js/post-pro.js', '/v5.css', '/js/v5-kit.js', '/js/v5-ad.js', '/js/v5.js', '/js/v5-app.js', '/js/v5-page.js', '/fonts/outfit.woff2', '/fonts/fraunces.woff2'];
   return need.every(function(u) { return sw.indexOf("'" + u + "'") !== -1; });
 })() === true);
 check('sw.js cache bumped (v44+)', Number((fs.readFileSync('sw.js', 'utf8').match(/yaadadz-v(\d+)/) || [])[1]) >= 44);

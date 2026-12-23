@@ -93,8 +93,9 @@ check('no innerHTML anywhere in the report client or admin queue',
 
 /* ── 3. generated ad pages carry the report markup ──────────────────────── */
 
-check('generate-pages.js injects the report markup',
-  /require\('\.\/tools\/ad-report-markup'\)\(ad\)/.test(genJs));
+const pageJs = read('tools/v5-page.js');   // draws the generated pages since v5.0
+check('the generated ad page injects the report markup',
+  /require\('\.\/tools\/v5-page'\)/.test(genJs) && /require\('\.\/ad-report-markup'\)/.test(pageJs));
 check('the markup helper loads the client, the stylesheet and a Supabase client',
   /asset\('js\/ad-report\.js'\)/.test(markJs) && /asset\('ad-report\.css'\)/.test(markJs) &&
   /supabase-js@2/.test(markJs));
@@ -337,9 +338,9 @@ async function browser() {
     'var was=b.disabled;o.click();' +
     'return was===true && b.disabled===false && o.classList.contains("selected");})()');
   check('picking a reason enables Submit and nothing is sent yet', armed.ok, armed.detail);
-  const css = await isTrue('Array.prototype.slice.call(document.styleSheets).some(function(x){' +
-    'return (x.href||"").indexOf("ad-report.css")!==-1;})');
-  check('the report stylesheet is loaded on the app', css.ok, css.detail);
+  const css = await isTrue('(function(){var o=document.querySelector("#ovReport"),b=o&&o.querySelector(".report-opt"),r=o&&o.querySelector(".modal").getBoundingClientRect();' +
+    'if(!b)return "no window";return getComputedStyle(o).position==="fixed"&&r.width>280&&r.right<=innerWidth+1&&b.getBoundingClientRect().height>=44;})()');
+  check('the report window is styled, on the screen, and its choices are big enough to tap', css.ok, css.detail);
 }
 
 /* ── run ─────────────────────────────────────────────────────────────────── */

@@ -1,0 +1,60 @@
+/* ── test-v5-browser.js (run: npm run test:v5) — the v5 design in a real browser ──
+   What people do on the site, with made-up ads: search the way they talk, filter, compare, look by day and by night,
+   save, read an ad, post one, edit one. And a seller whose every field is an attack, on every screen that shows it. */
+'use strict';
+const B = require('./lib/browser');
+const EVIL = '"><img src=x onerror="window.__pwned=(window.__pwned||0)+1"><b class=evil>';
+const bad = i => ({ id: 'evil' + i, title: '2016 Honda Fit ' + EVIL, category: 'vehicles', parish: 'Kingston' + EVIL, price: '15000' + i + '0', description: EVIL + '\n✅ ' + EVIL, phone: EVIL, image_url: JSON.stringify(['/icon-512.png', '/icon-192.png']), negotiable: true, seller_name: EVIL, seller_init: EVIL, seller_id: 'seller-9', created_at: new Date().toISOString(), status: 'active', views: 1 });
+const ME = "CU={id:'me',name:'Ann Brown',email:'ann@example.com',parish:'Kingston'};renderNav();";
+B.run('v5 in a browser', async t => {
+  t.say('a hostile seller');
+  for (const [w, h, phone] of [[1366, 768, false], [390, 844, true]]) {
+    const p = await t.page({ w, h, phone, ads: Array.from({ length: 9 }, (_, i) => bad(i)) }); await p.go('/'); await p.eval(ME);
+    const steps = ["V5Home.find('honda')", "(document.getElementById('navSearchInput').focus(),document.getElementById('navSearchInput').value='hon',document.getElementById('navSearchInput').dispatchEvent(new Event('input',{bubbles:true})))", "V5Home.compare(['evil1','evil2'])", 'V5Home.closeSheet()', "openDetail('evil1')", "V5App.talk(findAd('evil1'),'hi')", "(closeOverlay('ovChat'),goPage('msgs'))", "(V5Home.fav('evil1'),V5Home.fav('evil2'),v3ShowSaved())", "openProfile('seller-9')", "(closeOverlay('ovProfile'),_ads.forEach(a=>a.sellerId='me'),goPage('myads'))", "openEditAd('evil1')", "(closeOverlay('ovEditAd'),showToast(findAd('evil1').title))", "ppPostSuccess(findAd('evil1'))"];
+    let where = ''; for (const s of steps) { await p.eval('void ' + (s.startsWith('(') ? s : '(' + s + ')')); await p.sleep(140); if (!where && await p.eval("!!window.__pwned||!!document.querySelector('.evil')")) where = s; }
+    t.ok(!where, 'stays words on every screen, ' + (phone ? 'phone' : 'computer'), where); p.close();
+  }
+
+  t.say('finding something, on a computer');
+  const p = await t.page({ w: 1366, h: 768 }); await p.go('/');
+  const tiles = () => p.eval("[...document.querySelectorAll('#v5Wall .v5-tile')].map(x=>x.querySelector('.v5-t').textContent)"), note = () => p.eval("(document.getElementById('v5Note')||{}).textContent||''");
+  await p.eval("document.getElementById('navSearchInput').focus()"); await p.type('voxy under 2.8 million'); await p.key('Enter'); await p.sleep(200); let l = await tiles();
+  t.ok(/Voxy/.test(l[0]) && /^1 result/.test(await note()), '"voxy under 2.8 million" finds the one that fits', [l.slice(0, 2), await note()]);
+  await p.eval("V5Home.find('seven seater in portland')"); await p.sleep(120); t.ok(/Voxy/.test((await tiles())[0]) && await p.eval("V5Home.S.parish[0]==='Portland'"), '"seven seater in portland" does too');
+  await p.eval("V5Home.find('zzzz')"); await p.sleep(120); t.ok(/0 results/.test(await note()) && (await tiles()).length > 0, 'nothing found says so and shows others');
+  await p.eval('goHome()'); await p.sleep(120); await p.eval("document.querySelector('[data-f=price]').click()"); await p.sleep(120); t.ok(await p.eval("!!document.querySelector('.v5-panel input[type=range]')"), 'the price filter opens'); await p.key('Escape'); await p.sleep(80); t.ok(await p.eval("!document.querySelector('.v5-panel')&&document.activeElement.matches('[data-f=price]')"), 'Escape closes it and puts you back on its button');
+  await p.eval('document.activeElement.blur()'); const show = () => p.eval("document.querySelector('.v5-stage .v5-say').textContent"), one = await show(); await p.key('ArrowRight'); await p.sleep(200); const two = await show(); await p.key('ArrowLeft'); await p.sleep(200); t.ok(two !== one && await show() === one, 'the arrow keys walk through the list, and back', [one, two].map(x => x.slice(0, 60)));
+  await p.eval("V5Home.compare(['testad0001','testad0003'])"); await p.sleep(200); const cmp = await p.eval("document.querySelector('.v5-cmp').textContent"); t.ok(/Lowest of these/.test(cmp) && /J\$490,000 more/.test(cmp) && !/Mileage/.test(cmp), 'side by side: who is cheaper, by how much, and no empty rows', cmp.slice(0, 160)); await p.key('Escape');
+  await p.eval("document.querySelector('[data-v5-mode]').click()"); await p.sleep(60); t.ok(await p.eval("document.documentElement.getAttribute('data-mode')==='night'&&localStorage.getItem('ya_mode')==='night'"), 'night, remembered'); await p.go('/'); t.ok(await p.eval("document.documentElement.getAttribute('data-mode')==='night'"), 'and still night on the next visit'); await p.eval("V5Home.setLook('auto')"); t.ok(await p.eval("document.documentElement.getAttribute('data-mode')==='day'&&!localStorage.getItem('ya_mode')"), 'Auto follows the device again');
+
+  t.say('an ad');
+  await p.eval("openDetail('testad0001')"); await p.sleep(250); t.ok(await p.eval("/J\\$2,500,000/.test(document.querySelector('.v5-ad-p').textContent)&&!!document.querySelector('.v5-ad svg[aria-label^=\"Code to scan\"]')"), 'price and the code to scan');
+  await p.eval("document.querySelector('#detailPage [data-ccy=USD]').click()"); t.ok(await p.eval("/US\\$15,924/.test(document.querySelector('.v5-ad-p').textContent)"), 'US dollars at the rate it states'); await p.eval("document.querySelector('#detailPage [data-ccy=JMD]').click()");
+  await p.eval("document.querySelector('#detailPage [data-ad-save],#detailPage [data-fav]').click()"); await p.sleep(80); t.ok(await p.eval("isFav('testad0001')"), 'saved'); t.ok(await p.eval("document.querySelector('.v5-like .go')&&!document.querySelector('.v5-like [data-ad=testad0001]')"), 'more like it, never itself');
+  await p.eval("document.querySelector('#detailPage [data-ad-msg]').click()"); await p.sleep(200); t.ok(await p.eval("document.getElementById('ovAuth').classList.contains('open')&&/testad0001/.test(sessionStorage.getItem('ya_v5_then'))"), 'Message asks a stranger to sign in, and remembers why');
+  await p.eval(ME + "closeOverlay('ovAuth')"); await p.sleep(250); t.ok(await p.eval("document.getElementById('ovChat').classList.contains('open')&&document.body.style.overflow!=='hidden'"), 'once signed in the chat opens beside the ad, and the page still scrolls'); await p.eval("closeOverlay('ovChat')");
+
+  t.say('Back goes where you came from');
+  const here = () => p.eval("[...document.querySelectorAll('.page.active')].map(x=>x.id.slice(5)).join('+')+' '+location.pathname+location.search");
+  await p.eval("closeOverlay('ovChat');goHome()"); await p.sleep(300); await p.eval("V5Home.find('honda')"); await p.sleep(150); const q = await here(), n = (await tiles()).length;
+  for (const id of ['testad0002', 'testad0005', 'testad0003']) { await p.eval("openDetail('" + id + "')"); await p.sleep(300); }
+  await p.eval('history.back()'); await p.sleep(300); t.ok(await p.eval("/2013 Honda Fit/.test(document.querySelector('#detailPage h1').textContent)"), 'from ad to ad to ad, Back goes one ad back'); await p.eval('history.back()'); await p.sleep(300); await p.eval('history.back()'); await p.sleep(300);
+  t.ok(await here() === q && /q=honda/.test(q) && (await tiles()).length === n, 'and in the end to your search, as you left it', [q, await here()]);
+  for (const id of ['testad0002', 'testad0005']) { await p.eval("openDetail('" + id + "')"); await p.sleep(300); }
+  await p.eval('goHome()'); await p.sleep(450); t.ok(await here() === 'home /', 'the logo goes home from the second ad too', await here());
+  for (const id of ['testad0002', 'testad0005']) { await p.eval("openDetail('" + id + "')"); await p.sleep(300); }
+  await p.eval("goPage('msgs')"); await p.sleep(450); t.ok(await here() === 'msgs /', 'and so does Chats', await here()); await p.eval('goHome()'); await p.sleep(200);
+  const at = () => p.eval("(document.querySelector('.page.active')||{}).id+' '+document.querySelectorAll('#page-saved .v3s-sc').length+' '+document.getElementById('ovChat').classList.contains('open')");
+  await p.eval("goHome();L.favs=[];['testad0002','testad0003','testad0004'].forEach(V5Home.fav);v3ShowSaved()"); await p.sleep(250); await p.eval("document.querySelector('#page-saved .v3s-sc').click()"); await p.sleep(400);
+  t.ok(await p.eval("document.querySelector('.v5-ad').textContent.includes('Back to saved')"), 'an ad opened from Saved says so'); await p.eval("V5Home.fav('testad0002');history.back()"); await p.sleep(400); t.ok(await at() === 'page-saved 2 false', 'Back returns to Saved, without the one you took off', await at());
+  await p.eval("_msgs.c1={adId:'testad0001',adTitle:'2018 Toyota Voxy ZS',sellerName:'Bob',sellerInit:'B',sellerId:'seller-1',buyerId:'me',buyerName:'Ann',buyerInit:'A',messages:[{from:'seller-1',text:'hi',ts:Date.now(),read:true}]};goPage('msgs')"); await p.sleep(200); await p.eval("openChatFromInbox('c1')"); await p.sleep(250); await p.eval("document.querySelector('[data-chat-ad]').click()"); await p.sleep(400);
+  t.ok(/^page-detail/.test(await at()), 'the picture in a chat opens its ad'); await p.eval('history.back()'); await p.sleep(500); t.ok(/^page-msgs \d+ true$/.test(await at()), 'and Back opens that chat again', await at()); await p.eval("closeOverlay('ovChat');goHome()"); await p.sleep(150);
+
+  t.say('selling, on a computer and on a phone');
+  await p.eval("openPostAd()"); await p.sleep(250); await p.eval("(()=>{const f=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))};f('aTitle','2015 Honda Fit');f('aPrice','1.8');f('aCat','vehicles');f('aParish','Kingston')})()"); await p.sleep(200);
+  t.ok(await p.eval("/2015 Honda Fit/.test(document.querySelector('.v5-pv').textContent)"), 'the preview follows what you type'); t.ok(await p.eval("/looks like a slip/.test(document.querySelector('.v5-ck').textContent)"), 'J$1.8 for a car is caught'); await p.eval("document.querySelector('[data-pp=fix]').click()"); await p.sleep(150); t.ok(await p.eval("document.getElementById('aPrice').value==='1800000'"), 'and put right with one press'); await p.eval("closeOverlay('ovPost')");
+  await p.eval("window.sbUpdateAd=async()=>{};_ads.find(a=>a.id==='testad0002').sellerId='me';openDetail('testad0002');openEditAd('testad0002');document.getElementById('eaTitle').value='2016 Honda Fit RS';document.getElementById('eaPrice').value='1500000';"); await p.eval('saveEditAd()'); await p.sleep(250); t.ok(await p.eval("/2016 Honda Fit RS/.test(document.querySelector('#detailPage h1').textContent)&&/1,500,000/.test(document.querySelector('.v5-ad-p').textContent)"), 'an edit shows on the open ad at once');
+  const m = await t.page({ w: 390, h: 844, phone: true }); await m.go('/'); await m.eval(ME + 'openPostAd()'); await m.sleep(300); t.ok(await m.eval("/Step 1 of 3/.test(document.querySelector('.v5-pp-h').textContent)&&document.getElementById('sp1').offsetParent&&!document.getElementById('sp2').offsetParent"), 'a phone gets three short steps'); await m.eval("closeOverlay('ovPost')");
+  await m.eval('scrollTo(0,900)'); await m.sleep(120); await m.eval('scrollTo(0,1300)'); await m.sleep(350); t.ok(await m.eval("document.getElementById('v5Dock').classList.contains('merged')"), 'the tab bar folds away while you scroll down'); await m.eval('scrollTo(0,1000)'); await m.sleep(350); t.ok(await m.eval("!document.getElementById('v5Dock').classList.contains('merged')"), 'and comes back when you scroll up');
+  await m.eval("document.querySelector('.v5-filters [data-f=all]').click()"); await m.sleep(250); t.ok(await m.eval("!!document.querySelector('.v5-sheet')"), 'filters open in a sheet'); const g = await m.box('.v5-sheet-c'); await m.touch([[195, g.y + 14], [195, g.y + 60], [196, g.y + 140], [196, g.y + 230]], 20); await m.sleep(500); t.ok(await m.eval("!document.querySelector('.v5-sheet')"), 'and pull down to close');
+});

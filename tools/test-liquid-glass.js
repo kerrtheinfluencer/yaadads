@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* tools/test-liquid-glass.js — §LIQUID-GLASS v4.4 preview (opt-in skin)
    Run: node tools/test-liquid-glass.js
-   Liquid Glass is the default; ?ui=classic must still get the untouched classic design. */
+   v5 is what everyone sees since v5.0. This design stays available at ?ui=classic and must keep working there. */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -46,30 +46,29 @@ ok(leaks.length === 0, 'no rule touches the classic design outside html.lg-ui' +
 ok(/#lgHome\s*\{\s*display:\s*none/.test(css), '#lgHome is hidden unless the preview is on');
 ok(/prefers-reduced-transparency/.test(css), 'reduced-transparency gets solid surfaces');
 
-console.log('\n§LIQUID-GLASS — the switch');
-const sw1 = html.match(/<script>\/\* §LIQUID-GLASS switch[\s\S]*?<\/script>/);
+console.log('\n§LIQUID-GLASS — the switch (v5 for everyone, this design for ?ui=classic)');
+const sw1 = html.match(/<script>\/\* §V5 switch[\s\S]*?<\/script>/);
 ok(!!sw1, 'inline switch present in <head>');
-ok(html.indexOf('§LIQUID-GLASS switch') < html.indexOf('<body'), 'switch runs before first paint');
-function runSwitch(search, stored) {
-  const store = Object.assign({}, stored);
-  const cls = new Set();
-  const g = {
-    location: { search },
-    URLSearchParams,
-    localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
-    document: { documentElement: { classList: { add: c => cls.add(c) } } }
-  };
+ok(html.indexOf('§V5 switch') < html.indexOf('<body'), 'switch runs before first paint');
+function runSwitch(search, stored, dark) {
+  const store = Object.assign({}, stored), cls = new Set(['v5']), attr = {}, win = { matchMedia: () => ({ matches: !!dark }) };
   const code = sw1[0].replace(/^<script>/, '').replace(/<\/script>$/, '');
-  new Function('location', 'URLSearchParams', 'localStorage', 'document', code)(g.location, g.URLSearchParams, g.localStorage, g.document);
-  return { on: cls.has('lg-ui'), store };
+  new Function('window', 'matchMedia', 'location', 'URLSearchParams', 'localStorage', 'document', code)(win, win.matchMedia, { search }, URLSearchParams,
+    { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
+    { documentElement: { classList: { add: c => cls.add(c), remove: c => cls.delete(c) }, setAttribute: (k, v) => { attr[k] = v; } } });
+  return { v5: cls.has('v5'), old: cls.has('lg-ui'), flag: win.YA_OLD, mode: attr['data-mode'], store };
 }
-ok(runSwitch('', {}).on, 'plain visit → Liquid Glass (the default)');
+ok(runSwitch('', {}).v5 && !runSwitch('', {}).old, 'plain visit → v5');
 const off = runSwitch('?ui=classic', {});
-ok(!off.on && off.store.ya_ui === 'classic', '?ui=classic → classic design, remembered');
-ok(!runSwitch('', { ya_ui: 'classic' }).on, 'classic stays on the next visit');
-const back = runSwitch('?ui=glass', { ya_ui: 'classic' });
-ok(back.on && !('ya_ui' in back.store), '?ui=glass → back to Liquid Glass');
-ok(runSwitch('?ui=<script>', {}).on && runSwitch('', { ya_ui: 'glass' }).on, 'any other value → default');
+ok(off.old && !off.v5 && off.flag === true && off.store.ya_look === 'old', '?ui=classic → this design, remembered');
+ok(runSwitch('', { ya_look: 'old' }).old, 'it stays on the next visit');
+const back = runSwitch('?ui=v5', { ya_look: 'old' });
+ok(back.v5 && !back.old && !('ya_look' in back.store), '?ui=v5 → back to v5');
+ok(runSwitch('?ui=<script>', {}).v5 && runSwitch('', { ya_ui: 'classic' }).v5, 'any other value, or a choice made before v5 → v5');
+ok(runSwitch('', {}, true).mode === 'night' && runSwitch('', {}).mode === 'day' && runSwitch('', { ya_mode: 'day' }, true).mode === 'day', 'day and night follow the device until someone chooses');
+const written = (html.match(/if\(window\.YA_OLD\)[^\n]*/g) || []).join('\n'), plainTags = html.split('\n').filter(l => !l.includes('YA_OLD')).join('\n');
+['style.css', 'v3-glass.css', 'motion.css', 'liquid-glass.css', 'js/liquid-glass.js', 'js/v3-home.js', 'js/dock.js', 'js/recent.js'].forEach(f => ok(written.includes('"' + f + '"') && !plainTags.includes('"' + f + '"'), f + ' is loaded only for the people who chose this design'));
+ok(/\['v5Glow','v5Top','v5H1','v5Home'\]\.forEach/.test(html), 'and the v5 parts of the page are taken out for them (two search boxes with one id is what broke it)');
 
 console.log('\n§LIQUID-GLASS — the script');
 ok(/if \(!root\.classList\.contains\('lg-ui'\)\) return;/.test(js), 'script exits at once when the preview is off');
@@ -83,7 +82,7 @@ const cleanTitle = new Function(js.match(/function cleanTitle\(t\) \{[^\n]*\}/)[
 ok(cleanTitle('🚙 **2004 NISSAN X-TRAIL – FOR SALE**') === '🚙 2004 NISSAN X-TRAIL – FOR SALE', 'WhatsApp **bold** markers are taken out of titles');
 const fetches = js.match(/fetch\(([^)]*)\)/g) || [];
 ok(!/XMLHttpRequest|supabase/.test(js) && fetches.length === 1 && fetches[0] === "fetch('/gas-prices-data.json')", 'only network call is the same-origin gas file (ads come from what is already loaded)');
-ok(/location\.replace\(location\.pathname \+ '\?ui=classic'\)/.test(js), '"classic design" link at the end of the feed switches over');
+ok(/location\.replace\(location\.pathname \+ '\?ui=v5'\)/.test(js), 'the link at the end of the feed goes to the new design');
 
 /* headline helper: run it in isolation */
 const hSrc = js.slice(js.indexOf('  var EVERYDAY'), js.indexOf('  function catCounts'));      // headline() and the check that the sentence reads like one
@@ -192,7 +191,7 @@ console.log('\n§LIQUID-GLASS — wiring');
 const iL = html.indexOf('src="js/liquid-glass.js"'), iB = html.indexOf('src="js/boot.js"'), iD = html.indexOf('src="js/dock.js"');
 ok(iL > iD && iL < iB, 'loads after dock.js and before boot.js (so the renderHome hook is in place)');
 ok(html.indexOf('href="liquid-glass.css"') > html.indexOf('href="motion.css"'), 'stylesheet loads after motion.css');
-ok(sw.includes("'/liquid-glass.css'") && sw.includes("'/js/liquid-glass.js'"), 'both files precached');
+ok(!sw.includes("'/liquid-glass.css'") && !sw.includes("'/js/liquid-glass.js'"), 'neither file is downloaded by people who do not use this design');
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

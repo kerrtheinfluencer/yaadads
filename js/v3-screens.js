@@ -87,6 +87,7 @@
   function renderListings() {
     var ads = favAds();
     if (!ads.length) return empty('🤍', 'Nothing saved yet', 'Tap the heart on any listing and it will wait for you here.');
+    if (window.V5App && V5App.saved) return V5App.saved(ads, editing);   // §V5 draws its own tiles
     var cards = ads.map(function (a, i) {
       var sold = a.status === 'sold';
       var cat = (typeof catById === 'function') ? catById(a.category) : {};
@@ -183,6 +184,7 @@
     if (eb) { eb.textContent = editing ? 'Done' : 'Edit'; eb.setAttribute('aria-pressed', editing ? 'true' : 'false'); }
   }
 
+  window.v3SavedAgain = function () { safe(renderSaved); };        // back from an ad: same tab, fresh hearts
   window.v3ShowSaved = function () {
     safe(function () {
       if (typeof goPage === 'function') goPage('saved');

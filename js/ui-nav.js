@@ -522,10 +522,12 @@ function goPage(p, keepScroll) {
   const current = document.querySelector('.page.active');
   const next = document.getElementById('page-'+p);
   if (!next || next === current) return;
-  // §SMOOTH — leaving an in-app listing view by any route other than the browser
-  // Back button (logo tap, etc.): drop its history entry so Back never needs a dead extra press.
+  // §SMOOTH — leaving an ad by any route other than the browser's Back button (logo, tab bar): drop the history
+  // entry of EVERY ad opened on the way, so Back never needs a dead extra press. Dropping only the last one
+  // put people who had gone from ad to ad back on the ad before, instead of on the page they asked for.
   if (current && current.id === 'page-detail' && p !== 'detail' && history.state && history.state.yaDetail) {
-    try { history.back(); } catch (e) {}
+    window._yaUnwind = Date.now();
+    try { history.go(-(history.state.yaN || 1)); } catch (e) { window._yaUnwind = 0; }
   }
   // Fade out current, then swap
   if (current) current.classList.remove('active');

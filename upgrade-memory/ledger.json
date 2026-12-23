@@ -64,8 +64,9 @@
           "text": "--m-out:   cubic-bezier(.22, 1, .36, 1);"
         },
         {
-          "type": "in-precache",
-          "file": "motion.css"
+          "type": "regex",
+          "file": "index.html",
+          "pattern": "\"motion\\.css\\?v=[0-9a-f]{8}\""
         },
         {
           "type": "load-order",
@@ -369,8 +370,9 @@
           "text": "hyAsk"
         },
         {
-          "type": "in-precache",
-          "file": "js/dock.js"
+          "type": "regex",
+          "file": "index.html",
+          "pattern": "\"js/dock\\.js\\?v=[0-9a-f]{8}\""
         }
       ]
     },
@@ -425,20 +427,24 @@
       "area": "Offline",
       "title": "New CSS/JS not available offline",
       "problem": "Files not added to sw.js precache were missing for offline/PWA users.",
-      "fix": "hybrid.css, motion.css, js/dock.js and js/build.js are precached.",
-      "rule": "Every new CSS/JS file must be added to the sw.js precache list and CACHE_VERSION bumped.",
+      "fix": "Everything the current design loads is precached (v5.css, v5-gas.css, both fonts, js/v5*.js and the shared scripts). The v4.5 design's own files are left out since v5.0: only ?ui=classic asks for them, and they were 188 KB of every first visit.",
+      "rule": "Every new CSS/JS file that the page everyone sees loads must be added to the sw.js precache list and CACHE_VERSION bumped. A file only an opt-in design uses stays out.",
       "guards": [
         {
           "type": "in-precache",
-          "file": "hybrid.css"
+          "file": "v5.css"
         },
         {
           "type": "in-precache",
-          "file": "motion.css"
+          "file": "v5-gas.css"
         },
         {
           "type": "in-precache",
-          "file": "js/dock.js"
+          "file": "fonts/outfit.woff2"
+        },
+        {
+          "type": "in-precache",
+          "file": "fonts/fraunces.woff2"
         },
         {
           "type": "in-precache",
@@ -446,7 +452,28 @@
         },
         {
           "type": "in-precache",
-          "file": "hybrid-admin.css"
+          "file": "js/v5-kit.js"
+        },
+        {
+          "type": "in-precache",
+          "file": "js/v5-ad.js"
+        },
+        {
+          "type": "in-precache",
+          "file": "js/v5.js"
+        },
+        {
+          "type": "in-precache",
+          "file": "js/v5-app.js"
+        },
+        {
+          "type": "in-precache",
+          "file": "js/v5-page.js"
+        },
+        {
+          "type": "contains",
+          "file": "package.json",
+          "text": "tools/test-v5.js"
         }
       ]
     },
@@ -581,22 +608,33 @@
       "area": "Trust",
       "title": "Ad pages had no trust or currency help",
       "problem": "Buyers had no way to judge a seller's history, no USD view for diaspora buyers, and no safety tip on the listing itself.",
-      "fix": "js/ad-trust.js enhances both the generated /ad/ page and the in-app detail view: JMD/USD switch, seller-history line from the public ads table, category meetup tip, and an import-cost link on vehicles.",
-      "rule": "Trust info must be real data (no invented badges or counts). Listing text goes through textContent only. Both ad surfaces carry data-ad-trust.",
+      "fix": "v5: js/v5-ad.js draws one ad for the app and for the generated /ad/ pages alike, with the J$/US$ switch, how long the seller has been here (from the public ads table), the \"See it before you pay\" tip and the import-cost link. js/ad-trust.js still does it for ?ui=classic.",
+      "rule": "Trust info must be real data (no invented badges or counts). Listing text is always escaped. The app and the ad pages use the same js/v5-ad.js.",
       "guards": [
         {
           "type": "contains",
-          "file": "generate-pages.js",
-          "text": "<script src=\"${asset('js/ad-trust.js')}\" defer></script>"
+          "file": "tools/v5-page.js",
+          "text": "asset('js/v5-ad.js')"
+        },
+        {
+          "type": "contains",
+          "file": "js/v5-ad.js",
+          "text": "data-ccy"
+        },
+        {
+          "type": "contains",
+          "file": "js/v5-ad.js",
+          "text": "data-since"
+        },
+        {
+          "type": "contains",
+          "file": "js/v5-ad.js",
+          "text": "See it before you pay"
         },
         {
           "type": "contains",
           "file": "js/ad-social.js",
           "text": "YaadAdTrust.scan(el)"
-        },
-        {
-          "type": "in-precache",
-          "file": "js/ad-trust.js"
         },
         {
           "type": "contains",
@@ -637,15 +675,15 @@
       "status": "active",
       "since": "v4.4",
       "area": "Design",
-      "title": "Liquid Glass went live only after it was reviewed in a preview",
+      "title": "Big redesigns are looked at in a preview before everyone gets them",
       "problem": "A full visual redesign shipped straight to everyone can't be reviewed on a real phone first, and a bad look reaches every visitor at once.",
-      "fix": "liquid-glass.css + js/liquid-glass.js only act when html.lg-ui is set. The inline switch in <head> sets it after yaadadz.com/?ui=glass (remembered in localStorage ya_ui); ?ui=classic turns it off. Refraction (SVG backdrop filters) is Chromium-only and skipped on perf-lite phones. The preview's tab bar is \"Tiles on home\" (#lgDock): it passes every tap to the real, hidden #mobNav buttons and folds into a small capsule while scrolling down. Approved and turned on for everyone in v4.4: the switch now defaults to Liquid Glass; ?ui=classic keeps the previous design (localStorage ya_ui='classic').",
+      "fix": "The inline switch in <head> picks the design before the first paint: v5 for everyone, v4.5 (Liquid Glass) for a browser that opened yaadadz.com/?ui=classic (localStorage ya_look=old, js/liquid-glass.js + html.lg-ui); ?ui=v5 goes back. v5 was shown to him first as pictures of the real pages with his own ads (phone and computer, day and night), and went live when he said to go ahead.",
       "rule": "Every rule in liquid-glass.css stays scoped to html.lg-ui (tools/test-liquid-glass.js fails on a leak), so ?ui=classic keeps working. Big visual changes go behind a preview first and only become the default after Renardo approves them on his iPhone.",
       "guards": [
         {
           "type": "contains",
           "file": "index.html",
-          "text": "if(localStorage.getItem('ya_ui')!=='classic')r.classList.add('lg-ui')"
+          "text": "if(old){r.classList.remove('v5');r.classList.add('lg-ui');}"
         },
         {
           "type": "contains",
@@ -653,12 +691,14 @@
           "text": "if (!root.classList.contains('lg-ui')) return;"
         },
         {
-          "type": "in-precache",
-          "file": "js/liquid-glass.js"
+          "type": "regex",
+          "file": "index.html",
+          "pattern": "\"js/liquid-glass\\.js\\?v=[0-9a-f]{8}\""
         },
         {
-          "type": "in-precache",
-          "file": "liquid-glass.css"
+          "type": "regex",
+          "file": "index.html",
+          "pattern": "\"liquid-glass\\.css\\?v=[0-9a-f]{8}\""
         },
         {
           "type": "load-order",
@@ -1140,8 +1180,8 @@
         },
         {
           "type": "contains",
-          "file": "generate-pages.js",
-          "text": "asset('v3-pages.css')"
+          "file": "tools/v5-page.js",
+          "text": "asset('v5.css')"
         }
       ]
     },
@@ -1169,6 +1209,185 @@
           "type": "absent-regex",
           "file": "js/ad-trust.js",
           "pattern": "from\\('profiles'\\)"
+        }
+      ]
+    },
+    {
+      "id": "address-read-before-written",
+      "status": "active",
+      "since": "v5.0",
+      "area": "Loading",
+      "title": "Links into the app were wiped before they were read",
+      "problem": "While v5 was being built, the first draw of home tidied the address bar before the app had read it, so /?q=, /?ad=, /?post=1 and the app-icon shortcuts all just opened home.",
+      "fix": "js/v5.js keeps its hands off the address until checkUrlAdParam has run (addressRead).",
+      "rule": "Nothing may call pushSearchState or replaceState before the address someone arrived on has been acted on.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/v5.js",
+          "text": "if (addressRead && typeof pushSearchState"
+        },
+        {
+          "type": "contains",
+          "file": "js/v5.js",
+          "text": "addressRead = true; if (window.V5App"
+        }
+      ]
+    },
+    {
+      "id": "ads-before-the-database",
+      "status": "active",
+      "since": "v5.0",
+      "area": "Loading",
+      "title": "Home was empty until the database answered",
+      "problem": "On a weak signal home showed grey boxes for seconds, and when the database was down it showed made-up demo ads with a technical error.",
+      "fix": "generate-pages.js puts the newest ads into index.html (#v5Seed) and plain links to them for browsers without JavaScript (#v5NoJs). js/v5.js draws those at once and swaps in the live list when it comes. If it never comes, one plain line says so with Try again.",
+      "rule": "The first screen never waits for the network, visitors never see demo ads, and an error message never names our tools.",
+      "guards": [
+        {
+          "type": "regex",
+          "file": "index.html",
+          "pattern": "id=\"v5Seed\">\\{\"n\":\\{\"cars\":"
+        },
+        {
+          "type": "regex",
+          "file": "index.html",
+          "pattern": "<noscript id=\"v5NoJs\"><style>"
+        },
+        {
+          "type": "contains",
+          "file": "js/v5-app.js",
+          "text": "We can’t reach Yaad Adz right now."
+        },
+        {
+          "type": "contains",
+          "file": "v5.css",
+          "text": ".setup-banner{display:none!important}"
+        }
+      ]
+    },
+    {
+      "id": "an-ad-has-its-own-address",
+      "status": "active",
+      "since": "v5.0",
+      "area": "Sharing",
+      "title": "Copying the address of an ad gave the front page",
+      "problem": "An ad opened inside the app left \"/\" in the address bar, so a copied or refreshed address lost the ad.",
+      "fix": "js/v5-app.js puts /ad/<slug>.html in the address bar while an ad is open and takes it out when it closes. js/v5-page.js reloads when Back leads from a refreshed ad page to the app. Sign-in always returns to the front door (_authHome in js/core.js), because the ad page cannot finish it.",
+      "rule": "Anything that opens an ad in the app keeps its address right, and sign-in links never point at /ad/.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/v5-app.js",
+          "text": "address(adPath(a), s)"
+        },
+        {
+          "type": "contains",
+          "file": "js/v5-page.js",
+          "text": "if (location.pathname !== here) location.reload();"
+        },
+        {
+          "type": "contains",
+          "file": "js/core.js",
+          "text": "function _authHome()"
+        },
+        {
+          "type": "absent-regex",
+          "file": "js/core.js",
+          "pattern": "edirectTo: window\\.location\\.origin"
+        }
+      ]
+    },
+    {
+      "id": "gas-news-ignores-a-misread",
+      "status": "active",
+      "since": "v5.0",
+      "area": "Gas prices",
+      "title": "The gas page said prices were climbing because of one misread figure",
+      "problem": "One propane figure in the source list was read as 0.35 instead of about 100, and the headline averaged it with petrol: \"trending up, J$11.88 a litre\" in a week when petrol moved 25 cents.",
+      "fix": "The headline only uses 87, 90, diesel and ULSD, and drops a figure that is less than half or more than double the week before.",
+      "rule": "A headline about prices never rests on a single figure nobody checked.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "gas-prices.html",
+          "text": "a figure less than half, or more than double, last week's is a slip in the source list"
+        }
+      ]
+    },
+    {
+      "id": "one-voice-in-messages",
+      "status": "active",
+      "since": "v5.0",
+      "area": "Words",
+      "title": "Messages cheered, guessed and used three different styles",
+      "problem": "Pop-up lines said things nobody could back up (\"Vehicles buyers are active\") and mixed emoji, jargon and exclamation marks.",
+      "fix": "showToast in js/v5-app.js passes every line through SAY, which keeps them short and plain and drops the empty ones. First-time visitors get no welcome slides or guided tour over the page.",
+      "rule": "No claim we cannot back up. Say what happened in a few plain words, and what to do if it went wrong.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/v5-app.js",
+          "text": "function voice(m)"
+        },
+        {
+          "type": "contains",
+          "file": "js/v5.js",
+          "text": "['ya_onboarded_v2', 'ya_tour_done_v2'"
+        }
+      ]
+    },
+    {
+      "id": "leaving-ads-drops-every-entry",
+      "status": "active",
+      "since": "v5.0",
+      "area": "Navigation",
+      "title": "Home and the tab bar landed on the ad before",
+      "problem": "After going from one ad to a similar one, tapping the logo, Home or Chats showed the first ad again (on phones both pages at once). goPage() dropped only the newest ad from the browser history, and the one under it opened itself.",
+      "fix": "Each ad knows how many were opened on the way (yaN in js/ad-social.js). goPage() drops them all in one go, and the popstate listener in js/widgets-pwa.js leaves the page that was asked for alone.",
+      "rule": "Leaving the ads by any button always ends on the page that button names, with \"/\" in the address bar. Test with two or more ads opened in a row.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/ad-social.js",
+          "text": "yaN: before + 1"
+        },
+        {
+          "type": "contains",
+          "file": "js/ui-nav.js",
+          "text": "history.go(-(history.state.yaN || 1))"
+        },
+        {
+          "type": "contains",
+          "file": "js/widgets-pwa.js",
+          "text": "window._yaUnwind && Date.now()"
+        }
+      ]
+    },
+    {
+      "id": "back-goes-where-you-came-from",
+      "status": "active",
+      "since": "v5.0",
+      "area": "Navigation",
+      "title": "Back from an ad always went to the front page",
+      "problem": "An ad opened from Saved, a chat or the account page went back to Home, so people lost their place.",
+      "fix": "js/v5-app.js remembers the page, the scroll position and the open chat an ad was opened from, and Back returns there. The link on the ad says where it goes.",
+      "rule": "Back returns people to where they were, at the same spot.",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/v5-app.js",
+          "text": "WAY = { saved: 'Back to saved'"
+        },
+        {
+          "type": "contains",
+          "file": "js/v5-app.js",
+          "text": "window.event.type === 'popstate' && p === 'home' && WAY[came.p]"
+        },
+        {
+          "type": "contains",
+          "file": "js/v3-screens.js",
+          "text": "window.v3SavedAgain"
         }
       ]
     }

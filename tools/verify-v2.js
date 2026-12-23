@@ -11,9 +11,12 @@ function check(name, ok, extra) {
 // 1. index.html wiring
 const html = fs.readFileSync('index.html', 'utf8').replace(/\?v=[0-9a-f]{8}(?=")/g, '');   // links without their fingerprints
 // defer-agnostic: matches <script src="js/onboarding.js"></script> or with defer
-check('onboarding.js included in index.html', /<script src="js\/onboarding\.js"( defer)?><\/script>/.test(html));
+/* since v5.0 the older design's own scripts are written into the page only for people who opened ?ui=classic */
+const onlyOld = f => html.split('\n').some(l => l.includes('window.YA_OLD') && l.includes('<script src="' + f + '" defer><\\/script>'));
+check('onboarding.js included in index.html (older design only)', onlyOld('js/onboarding.js'));
   check('site-updates.js included in index.html', /<script src="js\/site-updates\.js"( defer)?><\/script>/.test(html));
-check('recent.js included in index.html', /<script src="js\/recent\.js"( defer)?><\/script>/.test(html));
+check('recent.js included in index.html (older design only)', onlyOld('js/recent.js'));
+check('v5 scripts are loaded in order: helpers, the ad, home, the other screens, boot', ['js/v5-kit.js', 'js/v5-ad.js', 'js/v5.js', 'js/v5-app.js', 'js/boot.js'].every((f, i, a) => html.includes('<script src="' + f + '" defer></script>') && (!i || html.indexOf(a[i - 1]) < html.indexOf('src="' + f + '"'))));
 check('script order: onboarding before boot.js',
   html.indexOf('js/onboarding.js') < html.indexOf('js/boot.js') && html.indexOf('js/recent.js') < html.indexOf('js/boot.js'));
 check('Replay Tour link present', html.includes('startOnboarding();return false'));
@@ -31,8 +34,9 @@ check('member stat starts as a neutral placeholder, not zero',
   /id="uStat"[^>]*>—<\/div>/.test(html));
 
 // 2. script tag balance in index.html
-const opens = (html.match(/<script\b/g) || []).length;
-const closes = (html.match(/<\/script>/g) || []).length;
+const tags = html.replace(/document\.write\('[^\n]*?'\)/g, '');   // tags inside a string are not tags of the page
+const opens = (tags.match(/<script\b/g) || []).length;
+const closes = (tags.match(/<\/script>/g) || []).length;
 check('script tags balanced', opens === closes, opens + ' vs ' + closes);
 
 // 3. inline script blocks parse
@@ -52,8 +56,8 @@ check('manifest has maskable icons', manifest.icons.some(i => (i.purpose || '').
 // 5. sw.js
 const sw = fs.readFileSync('sw.js', 'utf8');
 check('SW cache bumped to v41+', Number((sw.match(/yaadadz-v(\d+)/) || [])[1]) >= 41, (sw.match(/yaadadz-v\d+/) || [])[0]);
-check('SW precaches app shell (core + listings + search + auth + social + widgets + v2)',
-  sw.includes("'/js/core.js'") && sw.includes("'/js/ui-nav.js'") && sw.includes("'/js/listings.js'") && sw.includes("'/js/search-ai.js'") && sw.includes("'/js/auth-account.js'") && sw.includes("'/js/ad-social.js'") && sw.includes("'/js/widgets-pwa.js'") && sw.includes("'/js/onboarding.js'") && sw.includes("'/js/recent.js'") && sw.includes("'/js/site-updates.js'") && sw.includes("'/logo.svg'") && sw.includes("'/js/caption-parse.js'") && sw.includes("'/js/ai-chat-v2.js'") && sw.includes("'/js/post-pro.js'"));
+check('SW precaches app shell (core, listings, search, sign-in, widgets, v5)',
+  ['/js/core.js', '/js/ui-nav.js', '/js/listings.js', '/js/search-ai.js', '/js/auth-account.js', '/js/ad-social.js', '/js/widgets-pwa.js', '/v5.css', '/js/v5-kit.js', '/js/v5-ad.js', '/js/v5.js', '/js/v5-app.js', '/js/v5-page.js'].every(f => sw.includes("'" + f + "'")));
 check('SW precache list parses (no stray indent breaking the const)',
   /const PRECACHE_URLS = \[/.test(sw));
 
@@ -239,7 +243,7 @@ check('SITE_UPDATES.current names a real entry', (() => {
 // tells a member someone will look when nobody will.
 check('v2.16 report client is loaded by the app and by generated ad pages',
   /js\/ad-report\.js/.test(fs.readFileSync('index.html', 'utf8')) &&
-  /ad-report-markup/.test(fs.readFileSync('generate-pages.js', 'utf8')) &&
+  /ad-report-markup/.test(fs.readFileSync('tools/v5-page.js', 'utf8')) &&
   /create table if not exists public\.ad_reports/.test(
     fs.readFileSync('supabase-migration-ad-reports.sql', 'utf8')));
 check('v2.10 post-pro entry shipped', suSrc.includes("'post-pro'"));
@@ -366,7 +370,7 @@ check('core.js still has CFG (single source)', fs.readFileSync('js/core.js', 'ut
 // 9. generate-pages template
 const gp = fs.readFileSync('generate-pages.js', 'utf8');
 check('generate-pages: fetchpriority on featured img', gp.includes('fetchpriority="high"'));
-check('generate-pages: gas link in landing footer', gp.includes('/gas-prices.html'));
+check('generate-pages: gas link in the footer of every page it makes', fs.readFileSync('tools/v5-page.js', 'utf8').includes('<a href="/gas-prices.html">Gas prices</a>'));
 
 // 10. gas-prices page
 const gas = fs.readFileSync('gas-prices.html', 'utf8');

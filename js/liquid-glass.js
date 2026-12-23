@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   §LIQUID-GLASS — v4.4 default design (?ui=classic keeps the previous one). Styles: liquid-glass.css.
+   §LIQUID-GLASS — the v4.4–v4.5 design, for people who open ?ui=classic (v5 is what everyone else sees). Styles: liquid-glass.css.
    ───────────────────────────────────────────────────────────────────────────
    Does nothing unless html.lg-ui is set (by the inline switch in index.html; on by default).
    When it is on, it:
@@ -29,7 +29,7 @@
 
   function off() {
     try { localStorage.removeItem(KEY); } catch (e) {}
-    location.replace(location.pathname + '?ui=classic');
+    location.replace(location.pathname + '?ui=v5');
   }
   window.YaadLiquidGlass = { on: root.classList.contains('lg-ui'), off: off, render: function () {} };
   if (!root.classList.contains('lg-ui')) return;
@@ -929,7 +929,7 @@
       if (grid && !$('lgOff')) {
         var b = document.createElement('button');
         b.type = 'button'; b.id = 'lgOff'; b.className = 'lg-off'; b.setAttribute('data-lg', 'off');
-        b.textContent = 'Prefer the previous look? Switch to the classic design';
+        b.textContent = 'This is the older design. Go to the new Yaad Adz';
         b.addEventListener('click', off);
         grid.parentNode.insertBefore(b, grid.nextSibling);
         b.style.display = 'block'; b.style.margin = '18px auto 190px';

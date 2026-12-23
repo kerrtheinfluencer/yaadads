@@ -13,11 +13,21 @@ on:
   # Run manually from GitHub Actions tab whenever you want
   workflow_dispatch:
 
-  # Also run whenever you push changes to index.html or the generator
+  # Also run whenever you push changes to index.html, the generator, or a file the ad pages load:
+  # every page carries those files' fingerprints, so it has to be written again when one changes
   push:
+    branches: [main]
     paths:
       - 'generate-pages.js'
       - 'index.html'
+      - 'v5.css'
+      - 'js/v5-kit.js'
+      - 'js/v5-ad.js'
+      - 'js/v5-page.js'
+      - 'js/ad-report.js'
+      - 'js/ad-feedback.js'
+      - 'tools/v5-page.js'
+      - 'tools/ad-*-markup.js'
 
 # If ads get posted close together, queue the runs instead of letting
 # them race each other on the final git push.

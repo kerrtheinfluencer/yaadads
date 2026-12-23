@@ -320,6 +320,13 @@ function checkUrlAdParam() {
 
 // Browser back/forward button support
 window.addEventListener('popstate', function(e) {
+  // goPage() is leaving the ads: the page asked for is already showing, only the address is left to put right
+  var leaving = window._yaUnwind && Date.now() - window._yaUnwind < 3000; window._yaUnwind = 0;
+  if (leaving) {
+    try { if (window._yaHomeTitle) document.title = window._yaHomeTitle; SEO.resetOG(); SEO.setCanonical('/'); } catch (err) {}
+    setTimeout(function () { if (document.querySelector('#page-home.active')) pushSearchState(); }, 80);
+    return;
+  }
   const params = new URLSearchParams(location.search);
 
   // §SMOOTH — in-app listing views are history entries on this same document.

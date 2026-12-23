@@ -16,7 +16,7 @@ const { dbToAd, buildPage, slugify, jsonForScript, SAFE_ID } = m.exports;
 const EVIL = '</script><script>window.__pwned=1</script>';
 const row = {
   id: 'a123', title: 'Car ' + EVIL, description: 'desc ' + EVIL + '  "quoted" \'single\'', phone: '8765551234',
-  seller_name: 'Bob ' + EVIL, seller_init: '<img src=x onerror=alert(1)>', seller_id: "x');alert(1);//", parish: 'Kingston',
+  seller_name: 'Bob ' + EVIL, seller_init: '<img src=x onerror=alert(1)>', seller_id: "x');alert(1);//", parish: 'Kingston "><img src=x onerror=alert(1)>' + EVIL,
   category: 'vehicles', price: 1000, negotiable: true, created_at: new Date().toISOString(), status: 'active',
   image_url: JSON.stringify(['https://a.example/x.jpg', "https://a/x');alert(1);//", 'javascript:alert(1)', 'https://b.example/y" onerror="alert(1)', 'https://ok.example/z.jpg'])
 };
@@ -27,6 +27,8 @@ check('hostile seller_id is dropped', ad.sellerId === '');
 const html = buildPage(ad, [ad]);
 check('no injected <script> element', !/<script>window\.__pwned/.test(html));
 check('</script> never appears inside JSON blocks', (html.match(/<\/script>/g) || []).length === (html.match(/<script\b/g) || []).length, `${(html.match(/<\/script>/g) || []).length} closes vs ${(html.match(/<script\b/g) || []).length} opens`);
+check('a hostile parish stays text, also in the link and the file name', !/<img src=x/i.test(html) && /^[a-z0-9-]*$/.test(require('./v5-page').parishSlug(row.parish)) && require('./v5-page').parishSlug('../../index') === 'index');
+['category', 'phone', 'created_at', 'price', 'status', 'views', 'id'].forEach(k => { const h = buildPage(Object.assign(dbToAd(Object.assign({}, row, k === 'id' ? {} : { [k]: '"><img src=x onerror=alert(1)>' + EVIL }))), [ad]); check('a hostile ' + k + ' stays text', !/<img src=x/i.test(h) && !/<script>window\.__pwned/.test(h)); });
 check('no inline setFeatured/copyAdLink handlers with data in them', !/onclick="setFeatured\(this,'/.test(html) && !/onclick="copyAdLink\('/.test(html));
 check('jsonForScript escapes < > & and line separators', !new RegExp('[<>&\u2028\u2029]').test(jsonForScript({ a: '<>&' + String.fromCharCode(0x2028, 0x2029) })));
 check('slug cannot contain path characters', /^[a-z0-9-]+$/.test(slugify({ title: 'x', parish: 'y', id: '/../../etc' })), slugify({ title: 'x', parish: 'y', id: '/../../etc' }));

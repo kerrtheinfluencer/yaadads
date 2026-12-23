@@ -58,7 +58,7 @@ scenario('re-adding a banned regex is caught',
 scenario('deleting a guarded file is caught',
   d => fs.rmSync(path.join(d, 'motion.css')), /REGRESSION \[sheets-never-overshoot\]/);
 scenario('dropping a file from the service-worker precache is caught',
-  d => edit(d, 'sw.js', s => s.replace("'/motion.css',", '')), /REGRESSION \[sw-precache-new-files\]/);
+  d => edit(d, 'sw.js', s => s.replace("'/v5.css',", '')), /REGRESSION \[sw-precache-new-files\]/);
 scenario('swapping the stylesheet load order is caught',
   d => edit(d, 'index.html', s => s.replace(/<link rel="stylesheet" href="motion\.css[^"]*">/, '').replace(/<link rel="stylesheet" href="hybrid\.css[^"]*">/, '<link rel="stylesheet" href="motion.css">$&')), /REGRESSION \[sheets-never-overshoot\]/);
 scenario('an older service-worker build is a downgrade',

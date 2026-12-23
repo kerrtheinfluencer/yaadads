@@ -21,10 +21,8 @@ function esc(value) {
   return String(value || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-module.exports = function reportMarkup(ad) {
-  return `<link rel="stylesheet" href="${asset('ad-report.css')}">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="${asset('js/ad-report.js')}" defer></script>
+module.exports = function reportMarkup(ad, opts) {   // bare: v5 pages style it from v5.css
+  return `${opts && opts.bare ? '' : `<link rel="stylesheet" href="${asset('ad-report.css')}">\n`}${opts && opts.bare ? '' : '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>\n'}<script src="${asset('js/ad-report.js')}" defer></script>
 <div class="ar-host" id="arHost" data-ad-id="${esc(ad.id)}" data-ad-title="${esc(ad.title)}"
      data-supabase-url="${esc(url)}" data-supabase-key="${esc(key)}"></div>
 <script>

@@ -58,15 +58,15 @@ function worker(net) {                                  // a tiny browser: cache
 (async () => {
   const file = k => fs.readFileSync(path.join(root, decodeURIComponent(new URL(k).pathname).slice(1)));
   const good = k => { try { return new Response(file(k)); } catch (e) { return new Response('no', { status: 404 }); } };
-  const pageLinks = S.links(read('index.html')).map(l => '/' + l.file + '?v=' + l.v);
+  const pageLinks = S.links(read('index.html').split('\n').filter(l => !l.includes('YA_OLD')).join('\n')).map(l => '/' + l.file + '?v=' + l.v);   // without the lines only ?ui=classic runs
 
   let w = worker(good); await w.install();
   const kept = [...[...w.stores.values()][0].keys()].map(k => k.replace('https://yaadadz.com', ''));
   const pre = pageLinks.filter(l => kept.includes(l)).length;
-  ok(pre >= 28, `keeps files under the same addresses the page uses (${pre} of the page's ${pageLinks.length})`);
+  ok(pre >= 20 && pre === pageLinks.length, `keeps files under the same addresses the page uses (${pre} of the page's ${pageLinks.length})`);
 
-  const css = pageLinks.find(l => l.includes('liquid-glass.css'));
-  w = worker(good); w.stores.set('yaadadz-v164-static', new Map([['https://yaadadz.com/liquid-glass.css', new Response('OLD')]]));
+  const css = pageLinks.find(l => l.includes('v5.css'));
+  w = worker(good); w.stores.set('yaadadz-v164-static', new Map([['https://yaadadz.com/v5.css', new Response('OLD')]]));
   ok(!/^OLD/.test(await (await w.get(css)).text()), 'a copy from an older build is never given to the new page');
 
   w = worker(good); await w.install(); w.asked.length = 0;
@@ -82,7 +82,7 @@ function worker(net) {                                  // a tiny browser: cache
   let n = 0; w = worker(k => { if (++n === 1) throw new Error('network'); return good(k); });
   ok((await w.get(css)).ok, 'one dropped connection does not leave the page without its styles: it tries again');
 
-  w = worker(() => { throw new Error('offline'); }); w.stores.set('old', new Map([['https://yaadadz.com/liquid-glass.css?v=00000000', new Response('older')]]));
+  w = worker(() => { throw new Error('offline'); }); w.stores.set('old', new Map([['https://yaadadz.com/v5.css?v=00000000', new Response('older')]]));
   ok(/older/.test(await (await w.get(css)).text()), 'with no connection at all, an older style beats no style');
 
   w = worker(good); await w.get('/index.html', 'navigate');

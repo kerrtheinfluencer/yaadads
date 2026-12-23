@@ -1,25 +1,19 @@
-/* ── §GEN-PERF — the static ad page generator had gone quadratic, quietly.
-   ───────────────────────────────────────────────────────────────────────────
-   buildSimilarHTML() scores every ad against every other ad. Inside that inner
-   loop it re-derived the SAME facts about each candidate on every single
-   comparison: titleKeywords() re-allocated a 31-entry stopword Set and re-ran
-   three regexes, a make-set was rebuilt, and the date was re-parsed. That is
-   N² parses to produce N distinct values — measured at 89–97% of a generator
-   run, scaling at 1.27 -> 4.97 ms/ad as the catalogue grew.
-
-   It now memoises those facts per ad in a WeakMap, so scoring does N² cheap
-   Set lookups over cached data instead of N² parses.
+/* ── §GEN-PERF — the static ad page generator must stay fast, and suggest sensibly.
+   ──────────────────────────────────────────────────────────────────────────
+   "More like this" compares every ad with every other ad. It once re-read every
+   title on every comparison (N² parses, 89–97% of a run, and growing). Since
+   v5.0 the comparing is V5Ad.alike() in js/v5-ad.js, shared with the app, and
+   what an ad says about itself is worked out once (V5.facts, kept on the ad).
 
    Three jobs:
-     1. WORK COUNT — deterministic. Counts how many times the title tokeniser
-        runs across a full generation pass and asserts it is ~N, not ~N².
-        Timing tests rot on shared CI runners; counting calls cannot.
-     2. BEHAVIOUR — the scorer was rewritten, so pin what it must still
-        produce: a warm second pass derives nothing, no ad suggests itself, no
-        sold ad is ever suggested, same-make still leads, and the recent-fill
-        fallback still fills an otherwise-empty block.
-     3. THE WRITE PATH — main() went from a blocking writeFileSync loop to a
-        16-worker pool, so it is driven end to end against a stubbed database.
+     1. WORK COUNT — deterministic. Counts how many times an ad is really read
+        across a full pass and asserts it is once per ad. Timing tests rot on
+        shared CI runners; counting calls cannot.
+     2. BEHAVIOUR — no ad suggests itself, no sold ad is ever suggested, every
+        link points at a real page, the same model leads, a catalogue of one has
+        no block, and two ads with identical titles never swap places.
+     3. THE WRITE PATH — main() writes with a 16-worker pool, so it is driven end
+        to end against a stubbed database.
    No network, no browser, no npm deps. Usage: node tools/test-gen-perf.js   */
 'use strict';
 const fs = require('node:fs');
@@ -32,19 +26,17 @@ function check(name, ok, detail) {
   if (!ok) failed++;
 }
 
-/* Load the generator with main() stripped (so requiring it never touches the
-   net), the title tokeniser instrumented with a call counter, and the helpers
-   the behaviour checks need exported. */
-function loadInstrumented() {
-  const src = fs.readFileSync(path.join(ROOT, 'generate-pages.js'), 'utf8')
-    .replace(/\nmain\(\)\.catch[\s\S]*$/,
-      '\nmodule.exports = { buildPage, buildSimilarHTML, slugify, count: () => TOKEN_CALLS, reset: () => { TOKEN_CALLS = 0; } };\n')
-    .replace('function titleKeywords(title) {',
-      'let TOKEN_CALLS = 0;\nfunction titleKeywords(title) {\n  TOKEN_CALLS++;');
+/* Load the generator with main() stripped, so requiring it never touches the net. */
+function load() {
+  const src = fs.readFileSync(path.join(ROOT, 'generate-pages.js'), 'utf8').replace(/\nmain\(\)\.catch[\s\S]*$/, '\nmodule.exports = { buildPage, slugify };\n');
   const tmp = path.join(ROOT, '_tmp-gen-perf.js');
   fs.writeFileSync(tmp, src, 'utf8');
   try { return require(tmp); } finally { try { fs.unlinkSync(tmp); } catch (e) {} }
 }
+/* V5.facts() keeps its answer on the ad as _v5: every write of it is one real reading of an ad */
+let READS = 0;
+const define = Object.defineProperty;
+Object.defineProperty = function (o, k, d) { if (k === '_v5') READS++; return define.call(Object, o, k, d); };
 
 /* A catalogue shaped like the real one: repeated makes, models, categories and
    parishes, so the same-category and same-make paths are genuinely exercised. */
@@ -71,87 +63,40 @@ function mkAd(i) {
   };
 }
 
-/* The slugs a similar-listings block links to, in display order. */
+/* The slugs the "More like this" block links to, in display order. */
 function linkedSlugs(html) {
-  const out = [];
-  const re = /<a class="sim-card" href="[^"]*\/ad\/([^"]+)\.html"/g;
-  let m;
-  while ((m = re.exec(html)) !== null) out.push(m[1]);
-  return out;
+  const at = html.indexOf('<section class="v5-like'); if (at < 0) return [];
+  return [...html.slice(at, html.indexOf('</section>', at)).matchAll(/href="\/ad\/([^"]+)\.html"/g)].map(m => m[1]);
 }
 
-const { buildPage, buildSimilarHTML, slugify, count, reset } = loadInstrumented();
+const { buildPage, slugify } = load();
+const { alike } = require('../js/v5-ad.js');
 
-/* ── 1. work count: linear, not quadratic ───────────────────────────────── */
+/* ── 1. work count: once per ad ───────────────────────────────── */
 const N = 240;
 const ads = Array.from({ length: N }, (_, i) => mkAd(i));
-ads.forEach(a => buildPage(a, ads));      // warm-up pass fills the memo
-reset();
-ads.forEach(a => buildPage(a, ads));      // the measured pass
-const calls = count();
+ads.forEach(a => buildPage(a, ads));
+check('a whole pass over ' + N + ' ads reads each ad once, not once per comparison (that would be ~' + (N * (N - 1)).toLocaleString('en-US') + ')', READS === N, READS + ' readings');
+READS = 0; ads.forEach(a => buildPage(a, ads));
+check('a second pass reads nothing again', READS === 0, READS + ' readings');
+ads[5].title += ' 2019'; buildPage(ads[5], ads);
+check('but an ad whose words changed is read again', READS === 1, READS + ' readings');
 
-check('a second pass over ' + N + ' ads derives nothing new (every fact already cached)',
-  calls === 0, calls + ' calls on the warm pass');
-check('title tokenising is O(N), not O(N²) — ' + calls + ' calls for ' + N +
-      ' ads (the old inner loop needed ~' + (N * (N - 1)).toLocaleString('en-US') + ')',
-  calls <= N, calls + ' calls');
-
-/* ── 2. behaviour the refactor had to preserve ───────────────────────────── */
+/* ── 2. behaviour ───────────────────────────── */
 const slugToAd = new Map(ads.map(a => [slugify(a), a]));
 const pages = ads.map(a => buildPage(a, ads));
-
-check('every page still renders a similar-listings block',
-  pages.every(p => p.includes('sim-card')));
-
+check('every page has a "More like this" block', pages.every(p => linkedSlugs(p).length > 0));
 check('no ad suggests itself', ads.every((a, i) => !linkedSlugs(pages[i]).includes(slugify(a))));
-
-check('no sold ad is ever suggested', ads.every((a, i) =>
-  linkedSlugs(pages[i]).every(s => {
-    const other = slugToAd.get(s);
-    return !other || other.id === a.id || other.status !== 'sold';
-  })));
-
-check('every suggested link points at a real ad', ads.every((a, i) =>
-  linkedSlugs(pages[i]).every(s => slugToAd.has(s))));
-
-/* Same-make must still lead: tier 1 is worth 50–100, more than any other tier.
-   Assert the LEAD is the same make, not merely the same category — with a
-   synthetic catalogue several ads share a title exactly, so the first Toyota
-   found is not necessarily the one that ranks first. */
-const toyota = ads.find(a => a.category === 'vehicles' && /^Toyota/.test(a.title));
-const otherToyota = toyota && ads.find(a => a.category === 'vehicles' && /^Toyota/.test(a.title) && a.id !== toyota.id);
-if (toyota && otherToyota) {
-  const leadSlug = linkedSlugs(buildSimilarHTML(toyota, ads))[0];
-  const leadAd = slugToAd.get(leadSlug);
-  check('the leading suggestion shares the make, not just the category',
-    leadAd && leadAd.id !== toyota.id && /^Toyota/.test(leadAd.title),
-    'lead=' + (leadAd ? leadAd.title : leadSlug));
-}
-
-/* The recent-fill fallback: a category with nothing comparable in it still gets
-   a populated block rather than an empty section. */
-const lonely = ads.filter(a => a.category === 'other');
-if (lonely.length) {
-  const filler = buildSimilarHTML(lonely[0], ads);
-  check('the recent-fill fallback fills a block that would otherwise be empty',
-    linkedSlugs(filler).length > 0);
-}
-
-/* Nothing to compare against at all => no section, not a broken one. */
-check('a catalogue of one renders no similar block',
-  buildSimilarHTML(ads[0], [ads[0]]) === '');
-
-/* The memo is keyed per ad object, not by title value. Two ads with an
-   IDENTICAL title but different ids are each other's best match — and their
-   slugs differ, so this fails loudly if one ever inherits the other's slug
-   (exactly what a value-keyed cache would do). */
-const twinA = mkAd(3), twinB = mkAd(3);
-twinB.id = 'adDIFFERENT';
-const twinHtml = buildSimilarHTML(twinA, [twinA, twinB]);
-const twinLinks = linkedSlugs(twinHtml);
-check('the memo is keyed per ad object (identical titles, different ids)',
-  twinLinks.includes(slugify(twinB)) && !twinLinks.includes(slugify(twinA)),
-  'links=' + twinLinks.join(',') + ' twinB=' + slugify(twinB));
+check('no sold ad is ever suggested', ads.every((a, i) => linkedSlugs(pages[i]).every(s => { const o = slugToAd.get(s); return o && o.status !== 'sold'; })));
+check('every suggested link points at a real ad', ads.every((a, i) => linkedSlugs(pages[i]).every(s => slugToAd.has(s))));
+const car = (id, title, price) => Object.assign(mkAd(0), { id, title, price, category: 'vehicles', status: 'active' });
+const fit = car('adfit00001', '2015 Honda Fit', 1500000), lot = [car('adaxio0001', '2015 Toyota Axio', 1500000), car('advezel001', '2016 Honda Vezel', 1500000), car('adfit00002', '2017 Honda Fit', 2100000)];
+check('the same model leads, even at another price', alike(fit, lot.concat(fit), 5)[0].id === 'adfit00002', alike(fit, lot, 5).map(a => a.title).join(', '));
+check('a catalogue of one has no block', linkedSlugs(buildPage(ads[0], [ads[0]])).length === 0);
+/* kept per ad, not per title: two ads with the same words are each other's best match and keep their own links */
+const twinA = mkAd(3), twinB = mkAd(3); twinB.id = 'adDIFFERENT';
+const twins = linkedSlugs(buildPage(twinA, [twinA, twinB]));
+check('two ads with identical titles keep their own links', twins.length === 1 && twins[0] === slugify(twinB), twins.join(','));
 
 /* ── 3. the concurrent write path, run for real ─────────────────────────────
    main() was rewritten from a blocking writeFileSync loop to a 16-worker pool,
@@ -191,7 +136,8 @@ function runMain(tmpRoot, rows) {
     fs.mkdirSync(path.join(tmpRoot, 'ad'), { recursive: true });
     fs.writeFileSync(path.join(tmpRoot, 'ad', 'stale-should-be-swept.html'), 'stale', 'utf8');
     // main() re-reads these before rewriting them, so seed them from the repo.
-    for (const f of ['index.html', 'robots.txt', 'sitemap.xml', 'sitemap.html']) {
+    fs.mkdirSync(path.join(tmpRoot, 'js'), { recursive: true });
+    for (const f of ['index.html', 'robots.txt', 'sitemap.xml', 'sitemap.html', 'js/core.js']) {
       const p = path.join(ROOT, f);
       if (fs.existsSync(p)) fs.copyFileSync(p, path.join(tmpRoot, f));
     }

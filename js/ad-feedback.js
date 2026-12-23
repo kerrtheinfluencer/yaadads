@@ -35,7 +35,7 @@
     root.replaceChildren();
     var alive = true, user = null, page = 0, pageSize = 10, available = false;
     var generation = 0, kind = 'comment', busy = false, authBusy = false;
-    node('h2', 'Reviews & comments', root);
+    node('h2', 'Reviews and comments', root);
     node('p', 'Ask a question or share your experience. Reviews are member opinions, not verified purchases. Keep it respectful and never share private details.', root);
     var authNotice = node('p', '', root);
     authNotice.setAttribute('role', 'status');
@@ -63,7 +63,8 @@
     }
     stars.value = '5';
     var body = field('Your comment', 'textarea', form);
-    body.rows = 4; body.maxLength = 2000; body.required = true;
+    body.rows = 3; body.maxLength = 2000; body.required = true;
+    body.placeholder = 'Everyone can see this, and the seller can answer';
     var submit = node('button', 'Post comment', form);
     submit.type = 'submit';
     function setStatus(text) { if (alive) status.textContent = text; }
@@ -89,6 +90,10 @@
       if (user) {
         authNotice.textContent = '';
         nameLine.textContent = 'Posting as ' + (user.user_metadata && (user.user_metadata.name || user.user_metadata.full_name) || 'Buyer');
+        return;
+      }
+      if (typeof window.openAuth === 'function') {          // inside the app: its own sign-in window, which brings people back here
+        button('Sign in to comment', account, function () { window.openAuth('login'); }).className = 'fb-signin';
         return;
       }
       node('h3', 'Join free as a buyer', account);
@@ -176,9 +181,11 @@
         available = true; submit.disabled = busy;
         list.replaceChildren();
         (result.data || []).forEach(renderPost);
-        setStatus(result.count ? result.count + ' ' + (kind === 'review' ? 'review(s)' : 'comment(s)') + ' · Page ' + (page + 1) : 'No ' + (kind === 'review' ? 'reviews' : 'comments') + ' yet. Be the first!');
+        var n = result.count || 0, what = kind === 'review' ? 'review' : 'comment', pages = Math.ceil(n / pageSize);
+        setStatus(n ? n + ' ' + what + (n === 1 ? '' : 's') + (pages > 1 ? ', page ' + (page + 1) + ' of ' + pages : '') : kind === 'review' ? 'No reviews yet.' : 'No questions yet. Ask the first one.');
         prev.disabled = page === 0;
-        next.disabled = (page + 1) * pageSize >= result.count;
+        next.disabled = (page + 1) * pageSize >= n;
+        prev.hidden = next.hidden = pages < 2;
       } catch (error) {
         if (request === generation) {
           available = false; submit.disabled = true;
@@ -195,8 +202,11 @@
     function renderPost(post) {
       var article = node('article', '', list);
       node('strong', post.author_name || 'Buyer', article);
-      if (post.rating) node('span', ' · ' + post.rating + '/5 stars', article);
-      var date = node('time', new Date(post.created_at).toLocaleDateString(), article);
+      if (post.rating) {
+        var stars = node('span', '★★★★★'.slice(0, post.rating), article);
+        stars.className = 'feedback-stars'; stars.setAttribute('role', 'img'); stars.setAttribute('aria-label', post.rating + ' out of 5');
+      }
+      var date = node('time', new Date(post.created_at).toLocaleDateString('en-JM', { day: 'numeric', month: 'long', year: 'numeric' }), article);
       date.dateTime = post.created_at;
       node('p', post.body, article);
       if (user && user.id === post.author_id) {
@@ -209,13 +219,17 @@
           }, del);
         });
       } else {
-        var reason = field('Report reason', 'select', article);
-        ['spam', 'abuse', 'misleading'].forEach(function (value) { node('option', value, reason).value = value; });
-        var report = button('Report', article, function () {
+        // one quiet word, which opens the reasons: a row of controls under every comment drowned the comments
+        var ask = button('Report', article, function () { box.hidden = !box.hidden; ask.setAttribute('aria-expanded', String(!box.hidden)); });
+        ask.className = 'fb-link'; ask.setAttribute('aria-expanded', 'false');
+        var box = node('div', '', article); box.className = 'feedback-report'; box.hidden = true;
+        var reason = field('What’s wrong with it?', 'select', box);
+        [['spam', 'It’s spam'], ['abuse', 'It’s abusive'], ['misleading', 'It’s not true']].forEach(function (o) { node('option', o[1], reason).value = o[0]; });
+        var report = button('Send report', box, function () {
           act(async function (member) {
             var result = await db.from('ad_feedback_reports').insert({ feedback_id: post.id, reporter_id: member.id, reason: reason.value });
             if (result.error) throw result.error;
-            setStatus('Report sent for moderator review.');
+            box.hidden = true; setStatus('Thanks. We’ll take a look at it.');
           }, report);
         });
       }

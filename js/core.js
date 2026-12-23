@@ -133,6 +133,9 @@ var _authReturn = (function () {
   } catch (e) {}
   return null;
 })();
+/* Where Google and the email links bring people back to. An open ad has its own address (/ad/…), but the app
+   itself lives at the front door, and that is the page that can finish signing them in. */
+function _authHome() { var p = window.location.pathname; return window.location.origin + (/^\/ad\//.test(p) ? '/' : p); }
 let _db = null;
 try { _db = supabase.createClient(CFG.supabase.url, CFG.supabase.key); }
 catch (e) { console.error("[Yaad Adz] supabase.createClient FAILED:", e); }
@@ -523,7 +526,7 @@ async function signInWithGoogle() {
   if (!_db) return authErr('Sign-in could not load. Check your connection, refresh the page and try again.');
   const { error } = await _db.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: window.location.origin + window.location.pathname }
+    options: { redirectTo: _authHome() }
   });
   if (error) {
     const el = document.getElementById('authAlert');
@@ -596,7 +599,7 @@ async function sbRegister(name, email, phone, parish, password) {
 
 async function sbResetPassword(email) {
   const { error } = await _db.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin + window.location.pathname
+    redirectTo: _authHome()
   });
   if (error) throw new Error(error.message || 'Could not send reset email.');
 }
@@ -637,7 +640,7 @@ function friendlyAuthError(err) {
 async function sbMagicLink(email) {
   const { error } = await _db.auth.signInWithOtp({
     email,
-    options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + window.location.pathname }
+    options: { shouldCreateUser: false, emailRedirectTo: _authHome() }
   });
   if (error) throw new Error(friendlyAuthError(error));
 }

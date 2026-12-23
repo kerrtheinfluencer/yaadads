@@ -5,7 +5,27 @@
 > Do not edit by hand — it regenerates itself on every commit and on
 > push to main (`npm run changelog` refreshes it manually).
 
-## ⚡ v4.5 — Smoother, simpler glass (Dec 22, 2026) · latest
+## ✨ v5.0 — A whole new Yaad Adz (Dec 23, 2026) · latest
+
+Every page is new, on phones and on computers, by day and by night. The photos come first, the page takes its colour from the car you are looking at, and the newest ads are there before a weak signal catches up.
+
+- New on computers: a big photo of the ad you are on with the rest of the list beside it. Point at another one and it takes the big spot
+- New: put two or three cars side by side and see where the price, the year and the features differ
+- New: filters for make, type, price, year and parish, and a search that understands "Voxy under 3 million in Kingston"
+- New on computers: scan the code on an ad and it opens on your phone, ready to call or WhatsApp
+- New: every ad has its own link in the address bar, so you can copy it, keep it or send it
+- New: a day look and a night look, or let it follow your device
+- New: chats open beside the ad on a computer, and an offer has its own card you can accept
+- New: posting is one page on a computer and three short steps on a phone, and shows what buyers will see while you type
+- New: a price that looks like a slip, such as J$1.8 for a car, is caught before it goes up
+- New: gas prices and import costs have the new look. Import costs also shows cars already here for about the same money
+- Fixed: the gas page could say prices were climbing because of one misread figure
+- Fixed: after going from one ad to another, Home really goes home, and Back takes you to the page you came from
+- Fixed: the buttons in Invite friends work now
+- Easier: if the connection drops you can still look through the newest ads, and it catches up by itself
+- Prefer the old look? Open yaadadz.com/?ui=classic
+
+## ⚡ v4.5 — Smoother, simpler glass (Dec 22, 2026)
 
 The bars are now plain frosted glass, like the ones in iPhone apps. Scrolling is much smoother, and the labels are easy to read over any photo.
 

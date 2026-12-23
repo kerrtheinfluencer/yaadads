@@ -31,8 +31,9 @@ function openDetail(id) {
     var pg = document.getElementById('page-detail');
     var reopen = !!(pg && pg.classList.contains('active'));
     if (!reopen) { window._yaHomeScroll = window.scrollY || 0; window._yaHomeTitle = document.title; }
+    var before = (reopen && history.state && history.state.yaN) || 0;   // how many ads were opened on the way here (goPage drops them all)
     showAdInline(ad);
-    history.pushState({ yaDetail: id }, '', location.href);
+    history.pushState({ yaDetail: id, yaN: before + 1 }, '', location.href);
     try { if (window.gtag) gtag('event', 'page_view', { page_title: ad.title, page_location: location.origin + dest, page_path: dest }); } catch (e) {}
   } catch (err) {
     window.location.href = dest;

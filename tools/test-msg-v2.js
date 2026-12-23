@@ -166,16 +166,20 @@ function check(name, ok, detail) {
     check('the message bubble is escaped',
       await evaluate('document.querySelector(".msg-in .msg-bubble").innerHTML.indexOf("<img") === -1') === true);
 
-    /* 2 ── read receipts: ✓ sent / ✓✓ read, driven by the real `read` flag. */
-    const ticks = await evaluate('Array.from(document.querySelectorAll(".msg-out .msg-ticks")).map(n => n.textContent + (n.classList.contains("is-read") ? "|read" : "|sent"))');
-    check('outgoing bubbles carry ✓ sent / ✓✓ read from real state',
-      JSON.stringify(ticks) === JSON.stringify(['✓|sent', '✓✓|read']), JSON.stringify(ticks));
+    /* 2 ── sent / read, driven by the real `read` flag. v5 says it once, under the last of a run of messages. */
+    const said = () => evaluate('Array.from(document.querySelectorAll(".msg-out .msg-time")).map(n => (n.textContent.split(", ")[1] || "")).join("|")');
+    const read1 = await said();
+    await evaluate('_msgs["' + KEY + '"].messages[2].read = false; renderChat("' + KEY + '")');
+    const read2 = await said();
+    await evaluate('_msgs["' + KEY + '"].messages[2].read = true; renderChat("' + KEY + '")');
+    check('your last message says whether it was read, from the real state', read1 === 'read' && read2 === 'sent', JSON.stringify([read1, read2]));
 
-    /* 3 ── ad context bar. */
-    check('the thread shows which listing it is about, with its price',
-      await evaluate('!!document.querySelector(".chat-adbar .chat-adbar-t") && document.querySelector(".chat-adbar .chat-adbar-m").textContent.indexOf("1,200,000") > -1') === true);
-    check('the ad bar links back by data attribute, not onclick',
-      await evaluate('!!document.querySelector(".chat-adbar-btn[data-chat-ad=ad1]") && !document.querySelector(".chat-adbar-btn").getAttribute("onclick")') === true);
+    /* 3 ── what the chat is about. */
+    check('the thread shows which ad it is about, with its price',
+      await evaluate('/Axio/.test(document.querySelector(".chat-ad-ref").textContent) && /1\\.2M|1,200,000/.test(document.querySelector(".chat-ad-ref").textContent)') === true,
+      await evaluate('document.querySelector(".chat-ad-ref").textContent'));
+    check('its picture leads back to the ad by data attribute, not onclick',
+      await evaluate('!!document.querySelector(".chat-header [data-chat-ad=ad1]") && !document.querySelector(".chat-header [data-chat-ad]").getAttribute("onclick")') === true);
 
     /* 4 ── quick replies fill the composer without sending anything. */
     await evaluate('document.querySelectorAll(".chat-chip")[1].click()');
@@ -250,8 +254,8 @@ function check(name, ok, detail) {
       'date: new Date().toISOString(), image: "", photos: [] }), showAdInline(findAd("ad1"))');
     await sleep(300);
     check('a listing mounts a Message button for a buyer',
-      await evaluate('!!document.querySelector(".detail-msg-btn")') === true);
-    await evaluate('document.querySelector(".detail-msg-btn").click()');
+      await evaluate('!!document.querySelector("#page-detail [data-ad-msg]")') === true);
+    await evaluate('document.querySelector("#page-detail [data-ad-msg]").click()');
     await sleep(400);
     check('tapping it opens the chat with that seller',
       await evaluate('document.getElementById("ovChat").classList.contains("open") && currentConv === convKey(CU.id, "them", "ad1")') === true);
@@ -263,12 +267,11 @@ function check(name, ok, detail) {
     const inline = await evaluate('Array.from(document.querySelectorAll("[data-conv],[data-qr],[data-chat-ad]")).map(n => n.getAttribute("onclick")).filter(Boolean).length');
     check('no data-carrying element uses an inline onclick', inline === 0, inline + ' found');
 
-    /* 10 ── the two inboxes render the same rows. */
+    /* 10 ── one list of chats. v5 dropped the second copy on the account page, which could fall out of step. */
     await evaluate('renderInbox(); renderMyAds()');
     await sleep(200);
-    const rows = await evaluate('[document.querySelectorAll("#inboxList [data-conv]").length, document.querySelectorAll("#acctInboxList [data-conv]").length]');
-    check('the Messages page and the Account page show the same conversations',
-      rows[0] === 1 && rows[1] === 1, JSON.stringify(rows));
+    const rows = await evaluate('[document.querySelectorAll("#inboxList [data-conv]").length, document.querySelectorAll("#acctInboxList [data-conv]").length, getComputedStyle(document.querySelector(".v3me-msgs")).display]');
+    check('the Chats page lists the conversation, and the account page keeps no second list', rows[0] === 1 && rows[1] === 0 && rows[2] === 'none', JSON.stringify(rows));
 
     console.log('\n' + (failed === 0 ? 'MSG-V2 BROWSER TESTS: ALL PASSED' : failed + ' MSG-V2 CHECK(S) FAILED'));
     clearTimeout(watchdog);

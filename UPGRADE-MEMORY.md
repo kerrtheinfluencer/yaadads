@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 181 · release v4.5 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 182 · release v5.0 · package 5.0.0. The site never goes below these.
 
-39 active memories, 117 guards, 4 retired.
+46 active memories, 144 guards, 4 retired.
 
 ## Accessibility
 
@@ -75,11 +75,11 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 
 ## Design
 
-### Liquid Glass went live only after it was reviewed in a preview  `liquid-glass-preview-opt-in`
+### Big redesigns are looked at in a preview before everyone gets them  `liquid-glass-preview-opt-in`
 
 - **Since:** v4.4
 - **Problem:** A full visual redesign shipped straight to everyone can't be reviewed on a real phone first, and a bad look reaches every visitor at once.
-- **Fix:** liquid-glass.css + js/liquid-glass.js only act when html.lg-ui is set. The inline switch in <head> sets it after yaadadz.com/?ui=glass (remembered in localStorage ya_ui); ?ui=classic turns it off. Refraction (SVG backdrop filters) is Chromium-only and skipped on perf-lite phones. The preview's tab bar is "Tiles on home" (#lgDock): it passes every tap to the real, hidden #mobNav buttons and folds into a small capsule while scrolling down. Approved and turned on for everyone in v4.4: the switch now defaults to Liquid Glass; ?ui=classic keeps the previous design (localStorage ya_ui='classic').
+- **Fix:** The inline switch in <head> picks the design before the first paint: v5 for everyone, v4.5 (Liquid Glass) for a browser that opened yaadadz.com/?ui=classic (localStorage ya_look=old, js/liquid-glass.js + html.lg-ui); ?ui=v5 goes back. v5 was shown to him first as pictures of the real pages with his own ads (phone and computer, day and night), and went live when he said to go ahead.
 - **Rule:** Every rule in liquid-glass.css stays scoped to html.lg-ui (tools/test-liquid-glass.js fails on a leak), so ?ui=classic keeps working. Big visual changes go behind a preview first and only become the default after Renardo approves them on his iPhone.
 - **Guards:** 6
 
@@ -131,6 +131,16 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Rule:** A flex card with overflow:visible needs min-width:0 or its content sets its width. Keep the tiles to the top of home.
 - **Guards:** 2
 
+## Gas prices
+
+### The gas page said prices were climbing because of one misread figure  `gas-news-ignores-a-misread`
+
+- **Since:** v5.0
+- **Problem:** One propane figure in the source list was read as 0.35 instead of about 100, and the headline averaged it with petrol: "trending up, J$11.88 a litre" in a week when petrol moved 25 cents.
+- **Fix:** The headline only uses 87, 90, diesel and ULSD, and drops a figure that is less than half or more than double the week before.
+- **Rule:** A headline about prices never rests on a single figure nobody checked.
+- **Guards:** 1
+
 ## Layout
 
 ### Two footers on phones  `one-footer-on-phone`
@@ -150,6 +160,22 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** tools/stamp-assets.js puts ?v=<fingerprint of the contents> on every local style and script (run by upgrade-memory.js stamp) and writes the same list into sw.js as FILE_V. sw.js looks files up by that full address, copies unchanged ones from the last build's store, keeps a file only if it matches its fingerprint, tries again after a dropped connection, and always checks the page itself with the server.
 - **Rule:** Never link a local .css or .js without its fingerprint, and never match one in a cache while ignoring it (except with no connection at all). Pages written by generate-pages.js use asset('file'). Before changing sw.js, replay a returning visitor in a real browser: open an old build, swap the folder, open it again.
 - **Guards:** 5
+
+### Links into the app were wiped before they were read  `address-read-before-written`
+
+- **Since:** v5.0
+- **Problem:** While v5 was being built, the first draw of home tidied the address bar before the app had read it, so /?q=, /?ad=, /?post=1 and the app-icon shortcuts all just opened home.
+- **Fix:** js/v5.js keeps its hands off the address until checkUrlAdParam has run (addressRead).
+- **Rule:** Nothing may call pushSearchState or replaceState before the address someone arrived on has been acted on.
+- **Guards:** 2
+
+### Home was empty until the database answered  `ads-before-the-database`
+
+- **Since:** v5.0
+- **Problem:** On a weak signal home showed grey boxes for seconds, and when the database was down it showed made-up demo ads with a technical error.
+- **Fix:** generate-pages.js puts the newest ads into index.html (#v5Seed) and plain links to them for browsers without JavaScript (#v5NoJs). js/v5.js draws those at once and swaps in the live list when it comes. If it never comes, one plain line says so with Try again.
+- **Rule:** The first screen never waits for the network, visitors never see demo ads, and an error message never names our tools.
+- **Guards:** 4
 
 ## Messages
 
@@ -245,6 +271,22 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Rule:** Keep the kb-open rules for the dock and back-to-top.
 - **Guards:** 1
 
+### Home and the tab bar landed on the ad before  `leaving-ads-drops-every-entry`
+
+- **Since:** v5.0
+- **Problem:** After going from one ad to a similar one, tapping the logo, Home or Chats showed the first ad again (on phones both pages at once). goPage() dropped only the newest ad from the browser history, and the one under it opened itself.
+- **Fix:** Each ad knows how many were opened on the way (yaN in js/ad-social.js). goPage() drops them all in one go, and the popstate listener in js/widgets-pwa.js leaves the page that was asked for alone.
+- **Rule:** Leaving the ads by any button always ends on the page that button names, with "/" in the address bar. Test with two or more ads opened in a row.
+- **Guards:** 3
+
+### Back from an ad always went to the front page  `back-goes-where-you-came-from`
+
+- **Since:** v5.0
+- **Problem:** An ad opened from Saved, a chat or the account page went back to Home, so people lost their place.
+- **Fix:** js/v5-app.js remembers the page, the scroll position and the open chat an ad was opened from, and Back returns there. The link on the ad says where it goes.
+- **Rule:** Back returns people to where they were, at the same spot.
+- **Guards:** 3
+
 ## Notifications
 
 ### Bell showed nothing for unread notifications  `bell-unread-badge`
@@ -269,9 +311,9 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 
 - **Since:** v4.1
 - **Problem:** Files not added to sw.js precache were missing for offline/PWA users.
-- **Fix:** hybrid.css, motion.css, js/dock.js and js/build.js are precached.
-- **Rule:** Every new CSS/JS file must be added to the sw.js precache list and CACHE_VERSION bumped.
-- **Guards:** 5
+- **Fix:** Everything the current design loads is precached (v5.css, v5-gas.css, both fonts, js/v5*.js and the shared scripts). The v4.5 design's own files are left out since v5.0: only ?ui=classic asks for them, and they were 188 KB of every first visit.
+- **Rule:** Every new CSS/JS file that the page everyone sees loads must be added to the sw.js precache list and CACHE_VERSION bumped. A file only an opt-in design uses stays out.
+- **Guards:** 11
 
 ## Performance
 
@@ -337,15 +379,25 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Rule:** Never add a policy or grant that lets anon, or one member, read another member's row. Need something public about a member? Add a small function that returns just that one fact.
 - **Guards:** 3
 
+## Sharing
+
+### Copying the address of an ad gave the front page  `an-ad-has-its-own-address`
+
+- **Since:** v5.0
+- **Problem:** An ad opened inside the app left "/" in the address bar, so a copied or refreshed address lost the ad.
+- **Fix:** js/v5-app.js puts /ad/<slug>.html in the address bar while an ad is open and takes it out when it closes. js/v5-page.js reloads when Back leads from a refreshed ad page to the app. Sign-in always returns to the front door (_authHome in js/core.js), because the ad page cannot finish it.
+- **Rule:** Anything that opens an ad in the app keeps its address right, and sign-in links never point at /ad/.
+- **Guards:** 4
+
 ## Trust
 
 ### Ad pages had no trust or currency help  `ad-trust-strip`
 
 - **Since:** v4.3
 - **Problem:** Buyers had no way to judge a seller's history, no USD view for diaspora buyers, and no safety tip on the listing itself.
-- **Fix:** js/ad-trust.js enhances both the generated /ad/ page and the in-app detail view: JMD/USD switch, seller-history line from the public ads table, category meetup tip, and an import-cost link on vehicles.
-- **Rule:** Trust info must be real data (no invented badges or counts). Listing text goes through textContent only. Both ad surfaces carry data-ad-trust.
-- **Guards:** 4
+- **Fix:** v5: js/v5-ad.js draws one ad for the app and for the generated /ad/ pages alike, with the J$/US$ switch, how long the seller has been here (from the public ads table), the "See it before you pay" tip and the import-cost link. js/ad-trust.js still does it for ?ui=classic.
+- **Rule:** Trust info must be real data (no invented badges or counts). Listing text is always escaped. The app and the ad pages use the same js/v5-ad.js.
+- **Guards:** 6
 
 ### Chats gave no warning on deposit scams  `scam-radar-in-chat`
 
@@ -354,6 +406,16 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** js/scam-radar.js matches incoming messages on the phone and shows one static warning per thread, dismissible per chat. Normal rental security deposits are not flagged.
 - **Rule:** Only check INCOMING messages; never echo message text into the warning; keep the rental security-deposit case unflagged.
 - **Guards:** 3
+
+## Words
+
+### Messages cheered, guessed and used three different styles  `one-voice-in-messages`
+
+- **Since:** v5.0
+- **Problem:** Pop-up lines said things nobody could back up ("Vehicles buyers are active") and mixed emoji, jargon and exclamation marks.
+- **Fix:** showToast in js/v5-app.js passes every line through SAY, which keeps them short and plain and drops the empty ones. First-time visitors get no welcome slides or guided tour over the page.
+- **Rule:** No claim we cannot back up. Say what happened in a few plain words, and what to do if it went wrong.
+- **Guards:** 2
 
 ## Retired
 
