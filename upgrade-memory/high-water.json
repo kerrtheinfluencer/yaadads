@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "build": 173,
-  "release": "v4.4",
+  "build": 174,
+  "release": "v4.5",
   "package": "4.4.0",
   "ledgerIds": [
     "ad-feedback-no-markup-strings",
@@ -23,6 +23,7 @@
     "liquid-glass-interactive",
     "liquid-glass-material",
     "liquid-glass-preview-opt-in",
+    "liquid-lens-rim-bend",
     "listing-scroll-shake",
     "no-floating-helpers-overlap",
     "no-transition-all-small-controls",
@@ -64,7 +65,8 @@
     "v4-1-smoother",
     "v4-2-search-alerts",
     "v4-3-trust",
-    "v4-4-liquid-glass"
+    "v4-4-liquid-glass",
+    "v4-5-clear-glass"
   ],
   "updated": "2026-12-22"
 }

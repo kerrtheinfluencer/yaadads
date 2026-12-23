@@ -571,7 +571,8 @@ html.lg-ui {
   html.lg-ui body #homeGrid .ad-card .photo-count-badge, html.lg-ui body #homeGrid .ad-card .ad-price .neg-pill,
   html.lg-ui body #homeGrid .ad-card .ad-card-img:has(.trending-badge) .fresh-badge { display: none !important; }
   html.lg-ui body #homeGrid .ad-card .ad-card-img:has(.fresh-badge) .trending-badge { top: 12px; }
-  html.lg-ui body #homeGrid .ad-card .fresh-badge, html.lg-ui body #homeGrid .ad-card .trending-badge { height: 28px; padding: 0 11px; display: inline-flex; align-items: center; font: 700 12.5px 'Outfit', sans-serif; color: #fff; }
+  html.lg-ui body #homeGrid .ad-card .fresh-badge, html.lg-ui body #homeGrid .ad-card .trending-badge { height: 28px; padding: 0 11px; display: inline-flex; align-items: center; font: 700 12.5px 'Outfit', sans-serif; color: #fff;
+    background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04)), rgba(5,18,23,.42) !important; box-shadow: inset 0 0 0 .75px rgba(255,255,255,.3) !important; text-shadow: 0 1px 2px rgba(0,0,0,.55); animation: none !important; }
   html.lg-ui body #homeGrid .ad-card .fav-btn { width: 40px; height: 40px; }
   html.lg-ui body #homeGrid .ad-card .ad-meta { gap: 6px; }
 
@@ -610,29 +611,31 @@ html.lg-ui {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   v4.4.4 — THE MATERIAL (js/liquid-glass.js §11). No copies of the page inside the
-   glass: a lifted body, a bright rim where the thick edge gathers light, and a lit
-   3D bevel (img/lg/bevel-*.png, tools/gen-glass-bevel.py), all on the compositor.
+   v4.5 — THE MATERIAL (js/liquid-glass.js §11) AND THE LENS (§12, js/liquid-lens.js)
+   Clear glass with a thin lit edge; the rim of the floating bar and tiles bends the page
+   behind it. The look comes from the Marine Workshop lab.
    html.lg-tinted (?glass=tinted) = Apple's frostier "Tinted" look; default "Clear".
    ═══════════════════════════════════════════════════════════════════════════ */
 @media (max-width: 640px) {
   html.lg-ui {
-    --lgx-body: blur(2px) saturate(140%) brightness(1.1);
-    --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.03));
-    --lgx-ring: blur(.5px) saturate(135%) brightness(1.22);
+    --lgx-body: blur(1.6px) saturate(150%) brightness(1.04);
+    --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), rgba(5,18,23,.2);
+    --lgx-ring: blur(.4px) saturate(145%) brightness(1.2);
+    /* the hairline: light from the top left, a softer one bottom right, a breath of colour between */
+    --lgx-line: rgba(255,255,255,.95), rgba(255,255,255,.7) 14%, rgba(190,215,255,.34) 30%, rgba(255,255,255,.14) 46%, rgba(255,255,255,.14) 56%, rgba(255,220,180,.34) 72%, rgba(255,255,255,.62) 88%, rgba(255,255,255,.88);
+    --lgx-in: inset 0 1px 1px rgba(255,255,255,.26), inset 0 -1px 1px rgba(255,255,255,.12), inset 0 10px 16px -12px rgba(255,255,255,.26), inset 0 -10px 16px -13px rgba(0,0,0,.42);
   }
   html.lg-ui.lg-tinted {
     --lgx-body: blur(10px) saturate(180%) brightness(1.06);
-    --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.02)), rgba(8,20,26,.24);
+    --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.02)), rgba(8,20,26,.3);
     --lgx-ring: blur(1px) saturate(160%) brightness(1.2);
   }
   /* our own floating pieces: the element is only the frame; each layer sees the page */
-  html.lg-ui .lgx-own { background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; will-change: auto !important;
-    box-shadow: 0 10px 28px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.22) !important; }
+  html.lg-ui .lgx-own { background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; will-change: auto !important; isolation: isolate;
+    box-shadow: 0 10px 28px -4px rgba(0,0,0,.34), 0 2px 7px rgba(0,0,0,.2) !important; }
   html.lg-ui .lgx-own::before { display: none !important; }
   html.lg-ui .lgx:not(.lgx-own) { isolation: isolate; }
-  .lgx-b, .lgx-r, .lgx-e { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; font-style: normal; }
-  .lgx-b { z-index: -3; background: var(--lgx-fill); -webkit-backdrop-filter: var(--lgx-body); backdrop-filter: var(--lgx-body); }
+  .lgx-b, .lgx-t, .lgx-r, .lgx-e { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; font-style: normal; }
   .lgx-r { z-index: -3; -webkit-backdrop-filter: var(--lgx-ring); backdrop-filter: var(--lgx-ring);
     -webkit-mask: linear-gradient(180deg, #000 0, #000 2px, transparent 12px, transparent calc(100% - 12px), #000 calc(100% - 2px)),
                   linear-gradient(90deg, #000 0, #000 2px, transparent 15px, transparent calc(100% - 15px), #000 calc(100% - 2px));
@@ -640,45 +643,98 @@ html.lg-ui {
             mask: linear-gradient(180deg, #000 0, #000 2px, transparent 12px, transparent calc(100% - 12px), #000 calc(100% - 2px)),
                   linear-gradient(90deg, #000 0, #000 2px, transparent 15px, transparent calc(100% - 15px), #000 calc(100% - 2px));
             mask-composite: add; }
-  .lgx-e { z-index: -1; box-sizing: border-box; border: var(--lgx-r, 22px) solid transparent;
-    border-image: url(/img/lg/bevel-pill.png) 93 fill / var(--lgx-r, 22px) stretch; }
-  .lgx-e.lgx-rect { border-image-source: url(/img/lg/bevel-rect.png); border-image-slice: 72 fill; }
+  .lgx-b { z-index: -2; -webkit-backdrop-filter: var(--lgx-body); backdrop-filter: var(--lgx-body); }
+  .lgx-t { z-index: -2; background: rgba(5,18,23,.34); -webkit-backdrop-filter: blur(7px) saturate(130%) brightness(.82); backdrop-filter: blur(7px) saturate(130%) brightness(.82); transition: opacity .3s ease; }
+  .lgx-e { z-index: -1; }
+  .lgx-e::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.1px; background: linear-gradient(128deg, var(--lgx-line));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
   /* the layers keep their shape whatever the piece does to its children
-     (e.g. ".lgd-mini > *" gave them height 40 and no border, which hid the bevel) */
-  html.lg-ui .lgx > i.lgx-b, html.lg-ui .lgx > i.lgx-r, html.lg-ui .lgx > i.lgx-e {
+     (e.g. ".lgd-mini > *" once gave them height 40, which hid the edge) */
+  html.lg-ui .lgx > i.lgx-b, html.lg-ui .lgx > i.lgx-t, html.lg-ui .lgx > i.lgx-r, html.lg-ui .lgx > i.lgx-e {
     position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; min-width: 0 !important;
-    margin: 0 !important; padding: 0 !important; display: block !important; flex: none !important; border-radius: inherit !important;
+    margin: 0 !important; padding: 0 !important; display: block !important; flex: none !important; border: 0 !important; border-radius: inherit !important;
     background-color: transparent; box-shadow: none !important; transform: none !important; opacity: 1; }
   html.lg-ui .lgx > i.lgx-b { background: var(--lgx-fill) !important; }
-  html.lg-ui .lgx > i.lgx-e { border-style: solid !important; border-color: transparent !important; border-width: var(--lgx-r, 22px) !important; }
+  html.lg-ui .lgx > i.lgx-t { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; }
+  html.lg-ui .lgx.over-words > i.lgx-t { opacity: 1; visibility: visible; transition: opacity .3s ease; }
+  html.lg-ui .lgx > i.lgx-e { box-shadow: var(--lgx-in) !important; }
 
-  /* the folded capsule: one quiet piece of glass, like iOS's minimised tab bar —
-     a touch more frost and a light dim so its icons read over a bright photo,
-     no grey bubbles inside it, and no gold glow from the + bleeding into it */
-  html.lg-ui .lgd-mini { --lgx-body: blur(8px) saturate(135%) brightness(.92); --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02)), rgba(6,18,22,.3); }
-  html.lg-ui.lg-tinted .lgd-mini { --lgx-body: blur(12px) saturate(150%) brightness(.95); }
+  /* ── the bar: one piece of glass under two sets of labels. Scrolling down it slides and
+        shrinks into the capsule; the tabs fade out of it and the capsule's icons fade in. ── */
+  .lgd-pane { position: absolute; z-index: 0; left: 0; right: 72px; bottom: 0; height: 62px; border-radius: 31px;
+    transition: left .46s cubic-bezier(.3,1.22,.5,1), right .46s cubic-bezier(.3,1.22,.5,1), height .3s ease, bottom .3s ease; }
+  #lgDock > .lgd-pane { pointer-events: none; }
+  #lgDock.merged .lgd-pane { left: calc(50% - 136px); right: calc(50% - 136px); height: 56px; bottom: 3px; }
+  html.lg-ui #lgDock .lgd-tabs, html.lg-ui #lgDock .lgd-mini { background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html.lg-ui #lgDock .lgd-tabs::before, html.lg-ui #lgDock .lgd-mini::before { display: none !important; }
+  html.lg-ui #lgDock .lgd-tabs { z-index: 1; transition: transform .4s cubic-bezier(.3,1.2,.5,1), opacity .2s ease .08s; }
+  html.lg-ui #lgDock.merged .lgd-tabs { transform: scaleX(.72); transition-delay: 0s; }
+  html.lg-ui #lgDock .lgd-mini { transform: scale(.88); transition: transform .4s cubic-bezier(.3,1.2,.5,1), opacity .16s ease; }
+  html.lg-ui #lgDock.merged .lgd-mini { transform: none; transition-delay: .1s; }
   html.lg-ui .lgd-mini .lgd-mgas, html.lg-ui .lgd-mini .lgd-mask { background: none !important; }
-  html.lg-ui .lgd-mini .lgd-cur { background: rgba(255,255,255,.14) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 .5px rgba(255,255,255,.16); }
+  html.lg-ui .lgd-mini .lgd-cur { background: rgba(255,255,255,.14) !important; box-shadow: none; }
   html.lg-ui .lgd-mini .lgd-mgas b { color: #FFD27A; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
   #lgDock.merged .lgd-plus { box-shadow: 0 0 0 1px rgba(255,255,255,.3), 0 6px 14px rgba(0,0,0,.35), inset 0 1px 1px rgba(255,255,255,.8); }
-  /* Android Chrome can also bend what is behind (SVG refraction) — on the body layer */
-  html.lg-ui.lg-refract .lgd-tabs > .lgx-b, html.lg-ui.lg-refract .lgd-mini > .lgx-b, html.lg-ui.lg-refract .lg-search > .lgx-b, html.lg-ui.lg-refract .lg-parish > .lgx-b {
-    -webkit-backdrop-filter: var(--lgx-body) url(#lgPill); backdrop-filter: var(--lgx-body) url(#lgPill); }
-  html.lg-ui.lg-refract .lgd-tile > .lgx-b { -webkit-backdrop-filter: var(--lgx-body) url(#lgRound); backdrop-filter: var(--lgx-body) url(#lgRound); }
+
+  /* resting, the open tab sits on a soft patch of light; under your finger it lifts into a clear lens */
+  html.lg-ui .lgd-lens { border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.17), rgba(255,255,255,.1)), rgba(5,18,23,.32); box-shadow: inset 0 .5px 0 rgba(255,255,255,.3); }
+  html.lg-ui .lgd-lens.lift { background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.02)); -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: inset 0 1.5px 1px rgba(255,255,255,.85), inset 0 -1px 1px rgba(255,255,255,.4), inset 0 0 0 .75px rgba(255,255,255,.34), inset 0 0 14px rgba(255,255,255,.12), 0 8px 22px rgba(0,0,0,.32); }
+
+  /* the tiles carry the most text: a bit more veil so a price or place name behind never fights the label */
+  html.lg-ui .lgd-tile { --lgx-body: blur(1.6px) saturate(150%) brightness(1.02); --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)), rgba(5,18,23,.4); }
+  html.lg-ui .lgd-pane { --lgx-body: blur(1px) saturate(150%) brightness(1.02); --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.01)), rgba(5,18,23,.38); }
+  html.lg-ui.lg-tinted .lgd-tile, html.lg-ui.lg-tinted .lgd-pane { --lgx-body: blur(10px) saturate(180%) brightness(1.06); --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.02)), rgba(8,20,26,.4); }
+
+  /* the ad page's bar: always over writing, so always a little frosted in the middle */
+  html.lg-ui body #page-detail .v3d-cta.lgx-own { --lgx-body: blur(7px) saturate(140%) brightness(.86); --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)), rgba(5,18,23,.42); background: none !important; box-shadow: 0 10px 28px -4px rgba(0,0,0,.4), 0 2px 7px rgba(0,0,0,.2) !important;
+    animation-fill-mode: backwards !important; }   /* an animation that holds its end state cuts the glass off from the page behind it (Chrome) */
+
+  /* ── the lens. .yl holds the bent picture (iPhone); on Chrome the rim layer bends the live page.
+        Either way it shows only round the rim: the middle is the real page behind the bar. ── */
+  html.lg-ui .yl { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; z-index: -3; pointer-events: none; -webkit-user-select: none; user-select: none; transform: translateZ(0); opacity: 0; transition: opacity .3s ease; text-align: initial; }
+  html.lg-ui .yl-on > .yl { opacity: 1; }
+  html.lg-ui .yl-on > i.lgx-r { transition: opacity .3s ease; }
+  html.lg-ui .yl-on.over-words > .yl, html.lg-ui .yl-on.over-words > i.lgx-r { opacity: .4; }      /* words folded upside down in the rim are noise */
+  html.lg-ui .yl-p { position: absolute; inset: 0; }
+  html.lg-ui .yl-w { position: absolute; inset: 0; overflow: hidden; contain: strict; background: var(--lg-bg); }
+  html.lg-ui .yl-g { position: absolute; left: 0; top: 0; }
+  html.lg-ui .yl-h { all: initial; position: absolute; left: 0; top: 0; display: block; }
+  html.lg-ui .yl, html.lg-ui .yl-on > i.lgx-r {
+    --m1: linear-gradient(180deg, #000 0, #000 12px, transparent 18px, transparent calc(100% - 18px), #000 calc(100% - 12px));
+    --m2: linear-gradient(90deg, #000 0, #000 16px, transparent 24px, transparent calc(100% - 24px), #000 calc(100% - 16px));
+    -webkit-mask: var(--m1), var(--m2); -webkit-mask-composite: source-over; mask: var(--m1), var(--m2); mask-composite: add; }
+  html.lg-ui .yl-drop > .yl, html.lg-ui .yl-drop > i.lgx-r {
+    --m3: linear-gradient(90deg, transparent calc(var(--dx) - 1px), #000 var(--dx), #000 calc(var(--dx) + var(--dw)), transparent calc(var(--dx) + var(--dw) + 1px));
+    -webkit-mask: var(--m1), var(--m2), var(--m3); -webkit-mask-composite: source-over; mask: var(--m1), var(--m2), var(--m3); mask-composite: add; }
+  html.lg-ui .yl-on > i.lgx-r { -webkit-backdrop-filter: var(--yl); backdrop-filter: var(--yl); }
+  html.lg-ui .yl-on:has(> .yl) > i.lgx-r { display: none !important; }
+  /* the veil stops short of the bright, bent rim */
+  html.lg-ui .yl-on > i.lgx-b, html.lg-ui .yl-on > i.lgx-t {
+    -webkit-mask: linear-gradient(180deg, transparent 3px, #000 15px, #000 calc(100% - 15px), transparent calc(100% - 3px)), linear-gradient(90deg, transparent 3px, #000 18px, #000 calc(100% - 18px), transparent calc(100% - 3px)); -webkit-mask-composite: source-in;
+            mask: linear-gradient(180deg, transparent 3px, #000 15px, #000 calc(100% - 15px), transparent calc(100% - 3px)), linear-gradient(90deg, transparent 3px, #000 18px, #000 calc(100% - 18px), transparent calc(100% - 3px)); mask-composite: intersect; }
+
+  /* over a wall of writing only the very edge bends, and the frost reaches further out */
+  html.lg-ui body #page-detail .v3d-cta.yl-on > .yl, html.lg-ui body #page-detail .v3d-cta.yl-on > i.lgx-r {
+    --m1: linear-gradient(180deg, #000 0, #000 3px, transparent 9px, transparent calc(100% - 9px), #000 calc(100% - 3px));
+    --m2: linear-gradient(90deg, #000 0, #000 5px, transparent 12px, transparent calc(100% - 12px), #000 calc(100% - 5px)); }
+  html.lg-ui body #page-detail .v3d-cta.yl-on > i.lgx-b {
+    -webkit-mask: linear-gradient(180deg, transparent 1px, #000 8px, #000 calc(100% - 8px), transparent calc(100% - 1px)), linear-gradient(90deg, transparent 1px, #000 9px, #000 calc(100% - 9px), transparent calc(100% - 1px)); -webkit-mask-composite: source-in;
+            mask: linear-gradient(180deg, transparent 1px, #000 8px, #000 calc(100% - 8px), transparent calc(100% - 1px)), linear-gradient(90deg, transparent 1px, #000 9px, #000 calc(100% - 9px), transparent calc(100% - 1px)); mask-composite: intersect; }
+
+  /* Android Chrome bends the home header's own glass too */
+  html.lg-ui.lg-refract .lg-search > .lgx-b, html.lg-ui.lg-refract .lg-parish > .lgx-b { -webkit-backdrop-filter: var(--lgx-body) url(#lgPill); backdrop-filter: var(--lgx-body) url(#lgPill); }
   html.lg-ui.lg-refract .lg-circ > .lgx-b { -webkit-backdrop-filter: var(--lgx-body) url(#lgCircle); backdrop-filter: var(--lgx-body) url(#lgCircle); }
-  /* the tiles carry the most text: a bit more blur so a price or place name behind never fights the label */
-  html.lg-ui .lgd-tile { --lgx-body: blur(5px) saturate(140%) brightness(1.08); }
-  html.lg-ui .lgd-tabs, html.lg-ui .lgd-mini { --lgx-body: blur(3px) saturate(140%) brightness(1.1); }
-  html.lg-ui.lg-tinted .lgd-tile, html.lg-ui.lg-tinted .lgd-tabs, html.lg-ui.lg-tinted .lgd-mini { --lgx-body: blur(10px) saturate(180%) brightness(1.06); }
-  /* the selection drop is a small piece of glass too */
-  html.lg-ui .lgd-lens.lgx { background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04)); }
   /* labels stay readable on the clear glass over a bright photo */
-  html.lg-ui .lgd-tab, html.lg-ui .lgd-tile, html.lg-ui .lgd-mini, html.lg-ui .lg-search { text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 0 12px rgba(0,0,0,.3); }
+  html.lg-ui .lgd-tab, html.lg-ui .lgd-tile, html.lg-ui .lgd-mini, html.lg-ui .lg-search { text-shadow: 0 1px 2px rgba(0,0,0,.6), 0 0 10px rgba(0,0,0,.42); }
+  html.lg-ui .lgd-tab svg, html.lg-ui .lgd-mini svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
 }
 @media (max-width: 640px) and (prefers-reduced-transparency: reduce) {
   .lgx-b { background: #10262C !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-  .lgx-r { display: none; }
+  html.lg-ui .lgx > i.lgx-r, html.lg-ui .lgx > i.lgx-t { display: none !important; }
 }
+@media print { html.lg-ui .yl { display: none; } }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    COMPUTERS AND TABLETS (wider than 640px) — js/liquid-glass.js §9

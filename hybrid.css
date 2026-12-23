@@ -293,6 +293,7 @@
     background: rgba(255, 255, 255, .08); border: 1px solid var(--hy-line); color: var(--hy-ink); box-shadow: none;
   }
   html body .v3d .ad-feedback :is(h2, h3, h4, p, label, span, small) { color: var(--hy-soft); }
+  html body .v3d .ad-feedback .fb-google span { color: #1f1f1f; }   /* dark on the white Google button */
   html body .v3d .ad-feedback :is(h2, h3) { color: var(--hy-ink); font-family: var(--hy-serif); }
   html body .v3d-seller { background: none; border: 0; box-shadow: none; padding: 4px 20px; }
   html body .v3d-seller .s-avatar { background: var(--hy-gold) !important; color: var(--hy-deep) !important; }

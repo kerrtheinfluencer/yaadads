@@ -32,7 +32,7 @@
 
 
 var SITE_UPDATES = {
-  current: 'v4-4-liquid-glass',
+  current: 'v4-5-clear-glass',
   items: {
     'message-v2': {
       version: 'v2.17',
@@ -543,6 +543,21 @@ var SITE_UPDATES = {
         'Tidier: the gas and Ask tiles stay at the top of home, Recently viewed sits above the feed with even-sized photos, and the top bar fades the page more under the title',
         'Fixed: iPhones were getting the simple frosted version — they now get the full glass, clear in the middle and bending what is behind it at the edges like Safari\u2019s own bar',
         'Prefer the old look? Open yaadadz.com/?ui=classic (or use the link at the end of the feed)',
+      ],
+      url: '/',
+    },
+    'v4-5-clear-glass': {
+      version: 'v4.5',
+      icon: '🔍',
+      title: 'Clearer glass',
+      body: 'On phones, the bars and buttons are now clear glass with a thin bright edge, and the edge bends the photos behind it like a real lens, on iPhone too. You see more of the ads and less of the menu.',
+      date: 'Dec 22, 2026',
+      notes: [
+        'New: the bottom bar, the gas and Ask tiles and the contact bar on ads are clear glass, and their edges bend what is behind them',
+        'New: the glass frosts itself when it passes over writing, so the labels stay easy to read',
+        'New: the tab bar now shrinks into the small pill as one piece of glass',
+        'Fixed: "Continue with Google" under the comments was too pale to read',
+        'Fixed: the Trending label was hard to read on a white car',
       ],
       url: '/',
     },

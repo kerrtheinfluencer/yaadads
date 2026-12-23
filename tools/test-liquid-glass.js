@@ -173,30 +173,52 @@ ok(/animation-timeline: view\(\)/.test(css) && !/--lg-par/.test(js), 'pick drift
 ok(!/#lgDock\.merged[^{]*\{[^}]*filter: blur/.test(css) && !/filter \.4s ease/.test(css), 'tab bar folds with transform and opacity only (no animated blur, which repaints every frame)');
 ok(/Math\.abs\(d\) < 4\) return;/.test(js), 'the tab bar answers smaller scroll moves');
 
-console.log('\n§LIQUID-GLASS — the material, no copies of the page (v4.4.4)');
+console.log('\n§LIQUID-GLASS — the material (v4.5)');
 const tgt = (js.match(/function bendTargets\(\) \{[\s\S]*?\n  \}/) || [''])[0];
 ok(tgt && !/'page'\)/.test(tgt) && !/#lgDock/.test(tgt) && !/#lgTop/.test(tgt), 'floating bars never draw a copy of the page inside the glass (it read as a video in the pill)');
 ok(/\.ad-card \.fav-btn/.test(tgt), 'buttons that sit on a photo and move with it still bend that photo (true refraction, no lag)');
 ok(!/window\.addEventListener\('scroll', function \(\) \{ bendSpeed/.test(js) && !/function bendSpeed/.test(js), 'nothing is redrawn while the page scrolls');
 ok(/ad-strip[\s\S]{0,200}gallery-track[\s\S]{0,400}style\.opacity = '0'/.test(js), 'swiping a card\'s photos: its buttons go plain until the photo settles, then bend again');
-['bevel-pill', 'bevel-rect'].forEach(n => ok(fs.existsSync(path.join(root, 'img/lg/' + n + '.png')), 'lit bevel image img/lg/' + n + '.png'));
-ok(/border-image: url\(\/img\/lg\/bevel-pill\.png\) 93 fill \/ var\(--lgx-r, 22px\) stretch/.test(css) && /border-image-slice: 72 fill/.test(css), 'the bevel is 9-sliced: corners keep their shape at any pill or tile size');
+const lens = read('js/liquid-lens.js');
+ok(/\.lgx-e::before \{[^}]*padding: 1\.1px; background: linear-gradient\(128deg, var\(--lgx-line\)\)/.test(css), 'a hairline of light round every piece of glass, brightest top left');
+ok(!/bevel-(pill|rect)/.test(css + js) , 'no painted bevel images any more');
 ok(/\.lgx-r \{[^}]*mask-composite: add/.test(css) && /\.lgx-b \{[^}]*var\(--lgx-body\)/.test(css), 'body and bright rim are separate layers over the page');
 ok(/\.lgx-own \{[^}]*backdrop-filter: none !important; will-change: auto !important/.test(css), 'the frame of our own pieces has no glass of its own (so its layers can see the page behind)');
 ok(!/\.lgd-tiles \{[^}]*will-change/.test(css) && !/\.lgd-tabs \{[^}]*will-change/.test(css), 'no will-change on glass containers (it would cut the layers off from the page)');
 ok(/html\.lg-ui\.lg-tinted \{/.test(css) && /\?glass=tinted\|clear/.test(html) && /ya_glass/.test(html), 'Apple\'s two looks: Clear (default) and Tinted, chosen with ?glass= and remembered');
-ok(/\.lg-bend \{[^}]*z-index: -2/.test(css) && /\.lgx-e \{[^}]*z-index: -1/.test(css), 'the bevel sits above a bent photo, below the label');
-ok(fs.existsSync(path.join(root, 'tools/gen-glass-bevel.py')), 'the bevel images can be rebuilt (tools/gen-glass-bevel.py)');
+ok(/\.lg-bend \{[^}]*z-index: -2/.test(css) && /\.lgx-e \{[^}]*z-index: -1/.test(css), 'the lit edge sits above a bent photo, below the label');
+ok(/\.lgx\.over-words > i\.lgx-t \{ opacity: 1/.test(css) && /function overWords/.test(js) && /elementsFromPoint/.test(js), 'the glass frosts itself while it floats over words, and is clear over photos');
 
 console.log('\n§LIQUID-GLASS — nothing overlaps (v4.4.5)');
 ok(/flex: 0 0 150px !important; width: 150px; min-width: 0 !important/.test(css), 'recently viewed cards keep their width (a long title no longer stretches a card and its photo)');
 ok(/host\.insertBefore\(rs, fh\)/.test(js), 'recently viewed sits with the home shelf, above "Everything new" — not between the order chips and the feed');
 ok(/function setDeep/.test(js) && /#lgDock\.deep \.lgd-tiles \{[^}]*opacity: 0/.test(css), 'down in the feed only the tab bar comes back (the gas/Ask tiles stay at the top of home)');
-ok(/--lgx-body: blur\(2px\) saturate\(140%\)/.test(css), 'glass lifts colour gently (no neon smears over bright photos)');
+ok(/--lgx-body: blur\(1\.6px\) saturate\(150%\) brightness\(1\.04\)/.test(css), 'clear glass: barely any blur, colour lifted gently (no neon smears over bright photos)');
 ok(/\.recent-card-title/.test((js.match(/function tidyTitles[\s\S]*?\n  \}/) || [''])[0]), 'WhatsApp ** marks are taken out of recently viewed titles too');
 
-ok(/html\.lg-ui \.lgx > i\.lgx-e \{[^}]*border-width: var\(--lgx-r, 22px\) !important/.test(css) && /height: auto !important/.test(css), 'glass layers keep their size and bevel even inside pieces that style all their children (the folded capsule)');
+ok(/html\.lg-ui \.lgx > i\.lgx-b, html\.lg-ui \.lgx > i\.lgx-t, html\.lg-ui \.lgx > i\.lgx-r, html\.lg-ui \.lgx > i\.lgx-e \{\s*position: absolute !important/.test(css) && /height: auto !important/.test(css), 'glass layers keep their size even inside pieces that style all their children (the folded capsule)');
 ok(/#lgDock\.merged \.lgd-plus \{ box-shadow/.test(css) && /\.lgd-mini \.lgd-mgas, html\.lg-ui \.lgd-mini \.lgd-mask \{ background: none/.test(css), 'folded capsule: no gold glow bleeding in, no grey bubbles inside');
+
+console.log('\n§LIQUID-LENS — the rim bends the page, on iPhone too (v4.5, from the Marine Workshop lab)');
+const pick = n => { const i = lens.indexOf('function ' + n + '('); let d = 0, j = lens.indexOf('{', i); do { d += lens[j] === '{' ? 1 : lens[j] === '}' ? -1 : 0; j++; } while (d); return lens.slice(i, j); };
+const O = new Function(pick('bend') + pick('rbox') + 'return { bend: bend, rbox: rbox };')();
+ok(O.bend(18, 18, 26) === 0 && O.bend(30, 18, 26) === 0 && O.bend(0, 18, 26) === 26, 'the bend is all in the rim: nothing moves in the middle');
+const look = (b, p) => { let up = true; for (let e = 0; e < b; e += .5) if (e + .5 + O.bend(e + .5, b, p) < e + O.bend(e, b, p) - 1e-9) up = false; return up; };
+ok(!look(18, 26), 'the bar folds the picture back at the very edge, like a thick rim');
+ok(look(16, 8), 'the ad page bar stretches writing but never turns it upside down');
+const box = O.rbox(300, 62, 31);
+ok(box(150, 1)[2] === 1 && box(150, 61)[2] === -1 && box(2, 31)[1] > .99 && box(298, 31)[1] < -.99, 'every edge looks inward');
+ok(/Y\.add\(bar, \{ h: 68, r: 34, band: 16, pull: 8 \}\)/.test(js) && /band: 18, pull: 26/.test(js), 'the pieces use those lenses');
+ok(/attachShadow\(\{ mode: KEEP \? 'open' : 'closed' \}\)/.test(lens) && /box\.inert = true/.test(lens) && /aria-hidden/.test(lens), 'the copy is out of reach of page scripts, taps and screen readers');
+ok(/\/\^on\/i\.test\(c\.attributes\[i\]\.name\)/.test(lens), 'copied elements carry no onclick / onerror code');
+ok(/if \(busy\(\)\) \{ tm = setTimeout\(wait, 120\); return; \}/.test(lens), 'the copy is never rebuilt in the middle of a scroll');
+ok(/contentVisibility === 'auto'/.test(lens) && /this\.heights = function/.test(lens), 'card heights are followed (off-screen cards change size without a page change)');
+ok(/function stepDown/.test(lens) && /ya_lens_step/.test(js), 'a phone that cannot keep up steps down by itself, and stays there for the visit');
+ok(/perf-lite/.test(lens) && /prefers-reduced-transparency/.test(lens) && /prefers-contrast: more/.test(lens), 'off for Low Data Mode, reduced transparency and high contrast');
+ok(/html\.lg-ui \.yl, html\.lg-ui \.yl-on > i\.lgx-r \{\s*--m1: linear-gradient\(180deg, #000 0, #000 12px, transparent 18px/.test(css), 'only the rim shows the copy: the middle of the bar is the real page');
+ok(/\.lgd-pane/.test(css) && /#lgDock\.merged \.lgd-pane \{/.test(css) && !/\.lgd-tabs, #lgDock \.lgd-mini, #lgDock \.lgd-tile/.test(js), 'the tab bar and the folded capsule are one piece of glass that changes shape');
+ok(/v3d-cta\.lgx-own \{[\s\S]{0,420}animation-fill-mode: backwards !important/.test(css), 'the ad page bar\'s entrance animation lets go, so its glass can see the page (Chrome)');
+ok(sw.includes("'/js/liquid-lens.js'"), 'lens precached');
 
 console.log('\n§LIQUID-GLASS — wiring');
 const iL = html.indexOf('src="js/liquid-glass.js"'), iB = html.indexOf('src="js/boot.js"'), iD = html.indexOf('src="js/dock.js"');

@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 173 · release v4.4 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 174 · release v4.5 · package 4.4.0. The site never goes below these.
 
-33 active memories, 97 guards, 0 retired.
+34 active memories, 101 guards, 0 retired.
 
 ## Accessibility
 
@@ -85,8 +85,8 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 
 - **Since:** v4.4
 - **Problem:** Drawing the photos behind the floating bars into a canvas inside them (to fake the bend on iPhone) lagged the scroll, and even when in step it looked like a video playing inside the pill rather than glass.
-- **Fix:** js/liquid-glass.js §11 + the THE MATERIAL block in liquid-glass.css: our floating pieces (tab bar, folded capsule, tiles, search, header buttons) are frames holding three layers — .lgx-b body (backdrop blur 2–5px, saturate, lift), .lgx-r rim (sharper, brighter backdrop masked to the edge) and .lgx-e lit 3D bevel baked by tools/gen-glass-bevel.py into img/lg/bevel-pill.png / bevel-rect.png and 9-sliced with border-image. App buttons get the bevel over their own glass. Canvas bend is kept only for buttons that sit on a photo and move with it (fav, Contact, ad-page circles, gallery dots) and hides while a card's photos are swiped. Apple's Clear/Tinted choice via ?glass= (html.lg-tinted).
-- **Rule:** Never draw page content inside floating glass. Don't give the frame of a layered piece its own backdrop-filter, opacity<1 at rest, filter, mask or will-change (any of these cuts its layers off from the page). Rebuild the bevels with tools/gen-glass-bevel.py.
+- **Fix:** js/liquid-glass.js §11 + THE MATERIAL block in liquid-glass.css: our floating pieces (the dock's .lgd-pane, tiles, search, header buttons, the ad page bar) are frames holding layers — .lgx-b body (barely blurred, light veil), .lgx-t frost that fades in only while the piece floats over words (overWords/toneSoon), .lgx-r rim, .lgx-e hairline of light. App buttons get the hairline over their own glass. Canvas bend is kept only for buttons that sit on a photo and move with it. Apple's Clear/Tinted choice via ?glass= (html.lg-tinted). v4.5 replaced the painted 3D bevel images with the hairline and added the lens (see liquid-lens-rim-bend).
+- **Rule:** The middle of a floating bar must always be the live page (backdrop), never a drawn copy. Don't give the frame of a layered piece its own backdrop-filter, opacity<1 at rest, filter, mask, will-change or an animation that fills forwards (any of these cuts its layers off from the page).
 - **Guards:** 3
 
 ### Recently viewed cards keep their width; tiles only at the top of home  `recent-strip-and-dock-overlap`
@@ -101,9 +101,17 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 
 - **Since:** v4.4
 - **Problem:** The folded tab-bar capsule styles every direct child (.lgd-mini > * { height: 40px; border: 0; border-radius: 20px }), which also hit the injected .lgx-b/.lgx-r/.lgx-e layers: the glass shrank to 40px inside a 56px pill (icons poked out below) and border: 0 removed the bevel. The gold + button's glow also bled into the capsule as a yellow band.
-- **Fix:** High-specificity !important geometry for .lgx > i.lgx-* (absolute, inset 0, auto size, inherit radius, bevel border width kept). Folded capsule: slightly frostier/dimmer body, no grey bubbles around gas/Ask, + loses its gold glow while folded.
-- **Rule:** Any '> *' rule on a glass piece must not be allowed to resize or un-border the .lgx layers — keep the !important block in liquid-glass.css.
+- **Fix:** High-specificity !important geometry for .lgx > i.lgx-* (absolute, inset 0, auto size, inherit radius). Folded capsule: slightly frostier/dimmer body, no grey bubbles around gas/Ask, + loses its gold glow while folded.
+- **Rule:** Any '> *' rule on a glass piece must not be allowed to resize the .lgx layers — keep the !important block in liquid-glass.css.
 - **Guards:** 1
+
+### The rim of the glass bends the page behind it, on iPhone too  `liquid-lens-rim-bend`
+
+- **Since:** v4.5
+- **Problem:** WebKit ignores SVG filters in backdrop-filter (bug 245510), so on iPhone the bars could only blur. Two earlier canvas versions trailed the scroll and read as a video inside the pill. The Marine Workshop lab solved it with a page copy inside the bar bent by an SVG displacement filter.
+- **Fix:** js/liquid-lens.js (from the lab's glass.js), loaded by js/liquid-glass.js §12 on phones only. iPhone: a copy of the page in a closed shadow root, clipped, lined up and bent; Chrome/Android: the same lens on the live backdrop. Adapted for a long feed: only the RIM shows the copy (CSS mask on .yl), only ~3 screens are copied and cards fill in one per frame (hydrate), single changes are patched, card heights are followed because content-visibility:auto resizes off-screen cards without a page change (heights), and frames are drawn two frames ahead (ahead). The tab bar and folded capsule share one .lgd-pane that changes shape. Slow phones step down by themselves (stepDown, sessionStorage ya_lens_step).
+- **Rule:** Clip first, bend second (.yl-w inside .yl-p) or WebKit sizes the filter by the whole page. Move the copy with left/top, never transform. No blur or shadow filters inside the copy. Never rebuild it during a scroll. Bars that sit over writing use pull ≤ band ÷ 2 so words are never turned upside down. Check changes in real WebKit (WebKitGTK), not Chrome with an iPhone user agent.
+- **Guards:** 4
 
 ## Layout
 

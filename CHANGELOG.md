@@ -5,7 +5,17 @@
 > Do not edit by hand — it regenerates itself on every commit and on
 > push to main (`npm run changelog` refreshes it manually).
 
-## 🫧 v4.4 — A new look: Liquid Glass (Dec 17, 2026) · latest
+## 🔍 v4.5 — Clearer glass (Dec 22, 2026) · latest
+
+On phones, the bars and buttons are now clear glass with a thin bright edge, and the edge bends the photos behind it like a real lens, on iPhone too. You see more of the ads and less of the menu.
+
+- New: the bottom bar, the gas and Ask tiles and the contact bar on ads are clear glass, and their edges bend what is behind them
+- New: the glass frosts itself when it passes over writing, so the labels stay easy to read
+- New: the tab bar now shrinks into the small pill as one piece of glass
+- Fixed: "Continue with Google" under the comments was too pale to read
+- Fixed: the Trending label was hard to read on a white car
+
+## 🫧 v4.4 — A new look: Liquid Glass (Dec 17, 2026)
 
 Yaad Adz has a new design. The home screen opens with a pick of the day, the newest listings in the busiest category and what is popular in your parish. Buttons and bars are made of clear glass that bends the photos behind it, like the latest iPhone. The tab bar shows today\u2019s gas price and Ask Yaad Brain, and folds into one small pill while you scroll so you see more photos. Ads open as a full-screen photo with the details on a glass sheet.
 
