@@ -189,7 +189,8 @@ ok(/\.lgx-own \{[^}]*backdrop-filter: none !important; will-change: auto !import
 ok(!/\.lgd-tiles \{[^}]*will-change/.test(css) && !/\.lgd-tabs \{[^}]*will-change/.test(css), 'no will-change on glass containers (it would cut the layers off from the page)');
 ok(/html\.lg-ui\.lg-tinted \{/.test(css) && /\?glass=tinted\|clear/.test(html) && /ya_glass/.test(html), 'Apple\'s two looks: Clear (default) and Tinted, chosen with ?glass= and remembered');
 ok(/\.lg-bend \{[^}]*z-index: -2/.test(css) && /\.lgx-e \{[^}]*z-index: -1/.test(css), 'the lit edge sits above a bent photo, below the label');
-ok(/\.lgx\.over-words > i\.lgx-t \{ opacity: 1/.test(css) && /function overWords/.test(js) && /elementsFromPoint/.test(js), 'the glass frosts itself while it floats over words, and is clear over photos');
+ok(/#lgDock \.lgx > i\.lgx-t, html\.lg-ui #page-detail \.v3d-cta > i\.lgx-t \{ display: block !important/.test(css) && /--lgx-frost: blur\([\d.]+px\) saturate\(\d+%\) contrast\(\.\d+\) brightness\(\.\d+\)/.test(css), 'the middle of the bar and its tiles is always softly frosted, so labels read over a flyer as well as over a car');
+ok(!/over-words|overWords|elementsFromPoint/.test(js + css), 'and no longer depends on spotting the words behind it (too late while scrolling, blind to words inside a photo)');
 
 console.log('\n§LIQUID-GLASS — nothing overlaps (v4.4.5)');
 ok(/flex: 0 0 150px !important; width: 150px; min-width: 0 !important/.test(css), 'recently viewed cards keep their width (a long title no longer stretches a card and its photo)');
@@ -213,9 +214,15 @@ ok(box(150, 1)[2] === 1 && box(150, 61)[2] === -1 && box(2, 31)[1] > .99 && box(
 ok(/Y\.add\(bar, \{ h: 68, r: 34, band: 16, pull: 8 \}\)/.test(js) && /band: 20, pull: 30/.test(js), 'the pieces use those lenses');
 ok(/attachShadow\(\{ mode: KEEP \? 'open' : 'closed' \}\)/.test(lens) && /box\.inert = true/.test(lens) && /aria-hidden/.test(lens), 'the copy is out of reach of page scripts, taps and screen readers');
 ok(/\/\^on\/i\.test\(c\.attributes\[i\]\.name\)/.test(lens), 'copied elements carry no onclick / onerror code');
-ok(/if \(busy\(\) \|\| held\(\)\) \{ tm = setTimeout\(wait, 120\); return; \}/.test(lens) && /if \(busy\(\) \|\| held\(\)\) \{ pump\(180\); return; \}/.test(lens), 'nothing is copied or redrawn while the page moves or a finger is down');
+ok(/if \(busy\(\) \|\| held\(\)\) \{ tm = setTimeout\(wait, 120\); return; \}/.test(lens) && /while \(k === 1 && !moving && performance\.now\(\) - t0 < 9\)/.test(lens) && /pump\(moving \? 90 : held\(\) \? 40 : 16\)/.test(lens), 'copying goes in small steps: 9 ms at a time while still, one step at a time with a pause while the page moves');
+ok(/if \(moving && g\.copy\.ready && \(waited \+= 1\) < 12\)/.test(lens), 'a whole new copy waits for a still moment, but not for ever');
 ok(/contentVisibility === 'auto'/.test(lens) && /this\.heights = function/.test(lens), 'card heights are followed (off-screen cards change size without a page change)');
-ok(/function stepDown/.test(lens) && /ya_lens_step/.test(js), 'a phone that cannot keep up steps down by itself, and stays there for the visit');
+const tooSlow = new Function(lens.match(/function tooSlow\(ms, frames\) \{[^}]*\}/)[0] + 'return tooSlow;')();
+ok(!tooSlow(1.4, 5000) && !tooSlow(9, 5000) && !tooSlow(40, 60) && tooSlow(20, 200), 'the lens judges itself by its own work only, over a few seconds');
+ok(!/gaps\s*[<>]/.test(lens) && !/sessionStorage|stepDown/.test(lens) && !/ya_lens_step/.test(js), 'never by frame rate, never for good: Low Power Mode (30 a second) had switched the bend off on his iPhone');
+ok(/out = \(tired && !resting\) \|\| sliding\(\)/.test(lens), 'a phone it is too much for gets the bend back the moment the page stops');
+ok(/function lensSoon/.test(js) && /#homeGrid \.ad-card img/.test(js), 'it starts with the first card, not after every photo and ad script has loaded');
+ok(/if\(g==='check'\)r\.classList\.add\('lg-check'\)/.test(html) && /contains\('lg-check'\)/.test(js) && /'BEND OFF'/.test(js), '?glass=check says on the screen whether it is bending, and why not');
 ok(/perf-lite/.test(lens) && /prefers-reduced-transparency/.test(lens) && /prefers-contrast: more/.test(lens), 'off for Low Data Mode, reduced transparency and high contrast');
 ok(/html\.lg-ui \.yl, html\.lg-ui \.yl-on > i\.lgx-r \{\s*--m1: linear-gradient\(180deg, #000 0, #000 14px, transparent 20px/.test(css), 'only the rim shows the copy: the middle of the bar is the real page');
 ok(/\.lgd-pane/.test(css) && /#lgDock\.merged \.lgd-pane \{/.test(css) && !/\.lgd-tabs, #lgDock \.lgd-mini, #lgDock \.lgd-tile/.test(js), 'the tab bar and the folded capsule are one piece of glass that changes shape');
@@ -228,16 +235,18 @@ ok(!/createElement\('img'\)/.test(lens) && /createElement\('canvas'\)/.test(pic)
 ok(!/\.value = /.test(lens) && !/addEventListener\('input'/.test(lens), 'what someone types is never copied');
 ok(/getContextAttributes\(\)\.willReadFrequently/.test(lens), 'iPhones older than iOS 18 keep the plain clear glass');
 ok(/function ready\(n\) \{ return n\.complete && n\.naturalWidth > 0; \}/.test(lens) && /if \(!ready\(e\._o\)\) continue;/.test(lens), 'it only redraws photos the page has already shown');
-ok(/n\.decode \? n\.decode\(\)/.test(lens) && /best\.isConnected && !busy\(\)/.test(lens), 'unpacked in the background, and not drawn if the page has started moving');
+ok(/n\.decode \? n\.decode\(\)/.test(lens) && /if \(best\._pic && best\.isConnected\) \{ draw\(best\)/.test(lens), 'a photo is unpacked in the background first, then drawn small, one at a time');
 ok(/willReadFrequently: true/.test(lens), 'as plain bitmaps (a graphics-card canvas would sit outside the bend)');
 ok(/eD\.remove\(\); nD = svgEl\('feMergeNode'/.test(lens) && !/-9, -9, \.01/.test(lens), 'no idle placeholder in the filter: it made WebKit drop the whole filter, so the bar never bent');
 ok(/if \(mode === 'backdrop'\) f\.appendChild\(svgEl\('feGaussianBlur'/.test(lens) && !/setAttribute\('stdDeviation'/.test(lens), 'and no zero-value last step (WebKit bug 334268)');
 ok(/this\.gaps = function/.test(lens) && /classList\.toggle\('yl-out', out\)/.test(lens) && /html\.lg-ui \.yl-out > \.yl \{ opacity: 0/.test(css), 'nothing true to show → plain clear glass, never a wrong picture');
+ok(/animation-duration:1ms!important;animation-delay:-1s!important/.test(lens) && /animation-fill-mode:both!important/.test(lens), 'animations in the copy start finished: at 0 a new card was invisible there for a moment, a dark flash in the rim');
 ok(/function sliding\(\)/.test(lens), 'plain while Safari\'s own bars slide (the page moves without telling scripts)');
 ok(/classList\.contains\('loaded'\)\) \{ imp\(c, 'opacity', '1'\); imp\(c, 'transform', 'none'\); \}/.test(lens), 'photos are copied where their load-in animation ends, not halfway');
 ok(!/this\.(map|gaps|step|prune) = function[\s\S]{0,700}?_o\.getBoundingClientRect/.test(lens), 'positions are read from the copy, so off-screen cards are not laid out just to be measured');
-ok(/\.lgd-pane \{ --lgx-body: saturate\([\d]+%\);/.test(css), 'the middle of the bar has no blur at all, like the dock');
-ok(/\.yl-on\.over-words > \.yl, html\.lg-ui \.yl-on\.over-words > i\.lgx-r \{ opacity: 0; \}/.test(css), 'no folded bits of letters in the rim over words');
+ok(/--f0: 4px; --f1: 12px/.test(css) && /mask: linear-gradient\(180deg, transparent var\(--f0\), #000 var\(--f1\)/.test(css), 'the frost stops short of the edge, so the bent rim stays bright and clear');
+ok(/\.lgd-tile, html\.lg-ui \.lgd-pane \{ --lgx-body: blur\(1\.3px\)/.test(css) && /function soften/.test(lens), 'folded letters melt into colour in the rim, and the copy is soft wherever the page is');
+ok(/\.ad-card \.ad-card-img::after \{[^}]*height: 188px[^}]*backdrop-filter: blur\(11px\)/.test(css) && !/#homeGrid \.ad-card \.fav-btn, #homeGrid \.ad-card \.ad-contact-btn/.test(js), 'the foot of a card\'s photo is softened behind its title and price: many ads are flyers full of print');
 ok(/if \(Y\.mode === 'backdrop'\) Array\.prototype\.forEach\.call\(dock\.querySelectorAll\('\.lgd-tile'\)/.test(js) && /if \(Y\.mode === 'backdrop' && bar/.test(js) && !/if \(webkitOnly\) return;/.test(js), 'on iPhone one page copy serves the bar; the tiles and the ad page bar are plain glass');
 ok((css.match(/scroll-snap-type: x (proximity|mandatory); scroll-padding: 0 20px/g) || []).length === 2, 'the category and "New in" rows rest at the page margin, not against the edge of the screen');
 

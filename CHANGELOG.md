@@ -7,15 +7,19 @@
 
 ## 🔍 v4.5 — Clearer glass (Dec 22, 2026) · latest
 
-On phones, the bars and buttons are now clear glass with a thin bright edge, and the edge bends the photos behind it like a real lens, on iPhone too. You see more of the ads and less of the menu.
+On phones, the bars are now like real glass: softly frosted in the middle so the labels are easy to read, with a clear, bright edge that bends the photos behind it like a lens, on iPhone too.
 
-- New: the bottom bar, the gas and Ask tiles and the contact bar on ads are clear glass, and their edges bend what is behind them
-- New: the glass frosts itself when it passes over writing, so the labels stay easy to read
+- New: the bottom bar, the gas and Ask tiles and the contact bar on ads are glass, and their edges bend what is behind them
+- New: the middle of the glass is softly frosted, so the labels are easy to read over any photo or flyer
+- New: a photo softens behind its title and price, so they are easy to read even on a flyer full of writing
 - New: the tab bar now shrinks into the small pill as one piece of glass
 - Fixed: "Continue with Google" under the comments was too pale to read
 - Fixed: the Trending label was hard to read on a white car
 - Fixed: signing in now shows on the home screen straight away, and if a sign-in fails you are told why
 - New: a "Forgot password?" link now lets you choose a new password
+- Easier sign-in: "Continue with Google" comes first, because that is how most members joined
+- Fixed: the bending edge switched itself off on iPhones in Low Power Mode
+- Fixed: seller pages now show when the seller joined
 
 ## 🫧 v4.4 — A new look: Liquid Glass (Dec 17, 2026)
 

@@ -1360,10 +1360,15 @@ body.v3-rows #fyBar, body.v3-rows .fy-bar { display: none !important; }
 #ovAuth .btn-green { height: 54px; border: 0; border-radius: 999px; color: #1a1405; font: 700 16px var(--font-b, system-ui);
   background: linear-gradient(145deg, #fff0b8, #ffd45c 55%, #f4c300); box-shadow: 0 10px 26px rgba(244,195,0,.34), inset 0 1px 1px rgba(255,255,255,.7); }
 #ovAuth .btn-green:active { transform: scale(.97); }
-#ovAuth .v3a-or { margin: 14px 0; color: rgba(255,255,255,.85); }
-#ovAuth .modal > .btn-block[onclick*="Google"] { height: 54px; border: 0 !important; border-radius: 999px; color: #fff !important; font-weight: 700;
-  background: linear-gradient(145deg, rgba(255,255,255,.26), rgba(255,255,255,.06)), rgba(6,34,30,.32) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%); box-shadow: inset 0 1px 1px rgba(255,255,255,.6), 0 10px 24px rgba(2,20,18,.28); }
+#ovAuth .v3a-or { margin: 16px 0; color: rgba(255,255,255,.85); display: flex; align-items: center; gap: 12px; }
+#ovAuth .v3a-or::before, #ovAuth .v3a-or::after { position: static; flex: 1; width: auto; }
+/* Google is the main button, white and first: it is how most members joined, and they have no password to type
+   in the boxes under it. The email form's own button is the quiet one. */
+#ovAuth .modal > .btn-block[onclick*="Google"] { height: 56px; border: 0 !important; border-radius: 999px; color: #1f1f1f !important; font: 700 16.5px var(--font-b, system-ui);
+  background: #fff !important; box-shadow: 0 12px 28px rgba(2,20,18,.32); transition: box-shadow .25s ease, transform .15s ease; }
+#ovAuth .modal > .btn-block[onclick*="Google"]:active { transform: scale(.98); }
+#ovAuth.try-google .modal > .btn-block[onclick*="Google"] { box-shadow: 0 0 0 4px #FFD27A, 0 12px 28px rgba(2,20,18,.32); }
+html body #ovAuth #fLogin .btn-green, html.lg-ui body #ovAuth #fLogin .btn-green { color: #fff !important; text-shadow: none; background: linear-gradient(145deg, rgba(255,255,255,.24), rgba(255,255,255,.08)), rgba(6,34,30,.32) !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.5), 0 8px 20px rgba(2,20,18,.22) !important; }
 .v3a-switch { margin: 16px 0 4px; text-align: center; font-size: 14px; color: rgba(255,255,255,.9); }
 .v3a-switch a { color: #ffd27a; font-weight: 700; }
 #ovAuth .alert-box { border-radius: 22px; }

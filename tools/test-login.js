@@ -31,6 +31,9 @@ console.log('\n§SIGN-IN — messages point at things that are on the screen');
 const friendly = new Function('EMAIL_SIGNUP_ENABLED', fn(core, 'friendlyAuthError') + 'return friendlyAuthError;');
 ok(/Continue with Google/.test(friendly(false)({ message: 'Invalid login credentials' })) && !/sign-in link/.test(friendly(false)({ message: 'Invalid login credentials' })), 'wrong password: Google, not the hidden email link, while email sign-up is off');
 ok(/sign-in link/.test(friendly(true)({ message: 'Invalid login credentials' })), 'and the email link once email sign-up is back on');
+const gb = html.indexOf('onclick="signInWithGoogle()"', html.indexOf('id="ovAuth"'));
+ok(gb > 0 && gb < html.indexOf('id="fLogin"') && html.indexOf('id="authOr"') < html.indexOf('id="fLogin"'), 'Google comes first: most members joined with it and have no password');
+ok(/classList\.add\('try-google'\)/.test(fn(acct, 'doLogin')) && /#ovAuth\.try-google/.test(read('v3-glass.css')) && /classList\.remove\('new-pass', 'try-google'\)/.test(fn(acct, 'openAuth')), 'a wrong password points at the Google button, until the window is opened again');
 ok(/id="fNewPass"/.test(html) && /updateUser\(\{ password: v \}\)/.test(acct) && /#ovAuth\.new-pass #fNewPass \{ display: block; \}/.test(css), '"Forgot password?" ends with a place to set the new one');
 ok(/if \(!_db\) return authErr\(/.test(fn(core, 'signInWithGoogle')), 'the Google button says so if sign-in could not load');
 

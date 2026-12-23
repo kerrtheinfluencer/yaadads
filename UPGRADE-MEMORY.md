@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 177 · release v4.5 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 178 · release v4.5 · package 4.4.0. The site never goes below these.
 
-36 active memories, 109 guards, 0 retired.
+39 active memories, 118 guards, 0 retired.
 
 ## Accessibility
 
@@ -36,6 +36,14 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** js/liquid-glass.js hookNav/syncMe redraw the account button whenever renderNav runs. js/core.js keeps _authReturn before createClient; js/auth-account.js authReturn() (called by init) opens the sheet with the reason. js/listings.js restoreSession signs out a remembered name when there is no session, unless the error is a connection problem. #fNewPass + doNewPassword() for reset links.
 - **Rule:** CU must never outlive the real session. Anything that shows who is signed in has to update from renderNav(). Read the address before supabase.createClient. Error texts may only mention buttons that are visible.
 - **Guards:** 4
+
+### Continue with Google is the main sign-in button  `google-first-sign-in`
+
+- **Since:** v4.5
+- **Problem:** "The login doesn't work": most accounts are made with Google and have no password, but the sheet led with the email form and a big gold Log In button, with Google small and pale under it. A password typed there could never work.
+- **Fix:** index.html #ovAuth: the Google button comes first, white, with "or use an email and password" under it; the form's own button is the quiet one. A wrong password says there may be no password and rings the Google button (.try-google).
+- **Rule:** One main button per screen, and it must be the one that works for most people. Before calling a sign-in report a bug, look at the auth log and at how the account was made.
+- **Guards:** 2
 
 ## Alerts
 
@@ -95,9 +103,17 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 
 - **Since:** v4.4
 - **Problem:** Drawing the photos behind the floating bars into a canvas inside them (to fake the bend on iPhone) lagged the scroll, and even when in step it looked like a video playing inside the pill rather than glass.
-- **Fix:** js/liquid-glass.js §11 + THE MATERIAL block in liquid-glass.css: our floating pieces (the dock's .lgd-pane, tiles, search, header buttons, the ad page bar) are frames holding layers — .lgx-b body (barely blurred, light veil), .lgx-t frost that fades in only while the piece floats over words (overWords/toneSoon), .lgx-r rim, .lgx-e hairline of light. App buttons get the hairline over their own glass. Canvas bend is kept only for buttons that sit on a photo and move with it. Apple's Clear/Tinted choice via ?glass= (html.lg-tinted). v4.5 replaced the painted 3D bevel images with the hairline and added the lens (see liquid-lens-rim-bend).
-- **Rule:** The middle of a floating bar must always be the live page (backdrop), never a drawn copy. Don't give the frame of a layered piece its own backdrop-filter, opacity<1 at rest, filter, mask, will-change or an animation that fills forwards (any of these cuts its layers off from the page).
-- **Guards:** 3
+- **Fix:** js/liquid-glass.js §11 + THE MATERIAL block in liquid-glass.css: our floating pieces (the dock's .lgd-pane, tiles, search, header buttons, the ad page bar) are frames holding layers — .lgx-b body (barely blurred, light veil), .lgx-t frost over the middle of the pieces that carry labels (always on; --lgx-frost squeezes brightness so white paper comes out mid-grey; it stops 4-12px short of the edge so the rim stays clear), .lgx-r rim, .lgx-e hairline of light. App buttons get the hairline over their own glass. Canvas bend is kept only for buttons that sit on a photo and move with it. Apple's Clear/Tinted choice via ?glass= (html.lg-tinted). v4.5 replaced the painted 3D bevel images with the hairline and added the lens (see liquid-lens-rim-bend).
+- **Rule:** The middle of a floating bar must always be the live page (backdrop), never a drawn copy. Don't give the frame of a layered piece its own backdrop-filter, opacity<1 at rest, filter, mask, will-change or an animation that fills forwards (any of these cuts its layers off from the page). Labels must read over the worst photo there is: a white flyer full of print. Don't try to detect what is behind the glass and switch the frost on for it: that came too late while scrolling and could not see words inside a photo (recording, 22 Dec 2026).
+- **Guards:** 4
+
+### A photo softens behind the title and price on it  `card-photo-foot-softened`
+
+- **Since:** v4.5
+- **Problem:** Many ads are flyers full of their own print. The card's title and price sat on top of those words with only a dark fade between, so neither could be read, and the Contact button showed a bent bit of the flyer behind its label.
+- **Fix:** liquid-glass.css §4: .ad-card-img::after blurs the bottom 188px of the photo (116px in the two-column grid) with a mask that fades it in. It belongs to the photo, not the text box, so the text can never be part of what is blurred. js/liquid-lens.js soften() does the same to the small pictures in the glass rim.
+- **Rule:** Text on a member's photo needs the photo softened behind it, not just darkened. Off for html.perf-lite.
+- **Guards:** 2
 
 ### Recently viewed cards keep their width; tiles only at the top of home  `recent-strip-and-dock-overlap`
 
@@ -119,7 +135,7 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 
 - **Since:** v4.5
 - **Problem:** WebKit ignores SVG filters in backdrop-filter (bug 245510), so on iPhone the bars could only blur. Two earlier canvas versions trailed the scroll and read as a video inside the pill. The Marine Workshop lab solved it with a page copy inside the bar bent by an SVG displacement filter.
-- **Fix:** js/liquid-lens.js (from the lab's glass.js), loaded by js/liquid-glass.js §12 on phones only. iPhone (iOS 18+): a copy of the page in a closed shadow root, clipped, lined up and bent, under the tab bar / folded capsule only (.lgd-pane, one piece that changes shape); the tiles and the ad page bar are plain glass there. Chrome/Android: the same lens on the live backdrop for all of them. Only the RIM shows the copy (CSS mask on .yl); frames are drawn two frames ahead (ahead); card heights are followed because content-visibility:auto resizes off-screen cards without a page change (heights). Look measured from the iPhone dock: no blur in the middle, band 20 / pull 30, a 1px edge line that is half-bright on top, nearly gone at the sides and tinted by the backdrop.
+- **Fix:** js/liquid-lens.js (from the lab's glass.js), loaded by js/liquid-glass.js §12 on phones only. iPhone (iOS 18+): a copy of the page in a closed shadow root, clipped, lined up and bent, under the tab bar / folded capsule only (.lgd-pane, one piece that changes shape); the tiles and the ad page bar are plain glass there. Chrome/Android: the same lens on the live backdrop for all of them. Only the RIM shows the copy (CSS mask on .yl); frames are drawn two frames ahead (ahead); card heights are followed because content-visibility:auto resizes off-screen cards without a page change (heights). Look measured from the iPhone dock: band 20 / pull 30, the rim softened by 1.3px so folded letters melt into colour, a 1px edge line that is half-bright on top, nearly gone at the sides and tinted by the backdrop.
 - **Rule:** Clip first, bend second (.yl-w inside .yl-p) or WebKit sizes the filter by the whole page. Move the copy with left/top, never transform. No blur or shadow filters inside the copy. WebKit silently drops the WHOLE filter when any feImage falls outside the filter region or the last primitive has zero values (bug 334268): add and remove primitives, never park them. Prove a bend by comparing the rim with the filter on and off in real WebKit (WebKitGTK) — it looked right by eye in v4.5 while the filter was doing nothing. Bars over writing use pull ≤ band ÷ 2.
 - **Guards:** 5
 
@@ -273,13 +289,21 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Rule:** Never move or redraw anything per scroll frame from JavaScript on iPhone if CSS or the compositor can do it. Don't animate filter: blur. Keep the bend's middle as live backdrop, not canvas.
 - **Guards:** 2
 
-### The glass never does heavy work while the page moves  `lens-never-blocks-scroll`
+### The glass never does heavy work in one go  `lens-never-blocks-scroll`
 
 - **Since:** v4.5
 - **Problem:** First iPhone recording of v4.5: scrolling into the feed, the script froze for 1.7 s and the rim kept showing a stale strip of the page. Each new card was copied in the middle of the flick with its photos as <img decoding=sync>: up to 7 full-size photos a card were fetched (twice the downloads) and decoded on the spot. Test photos were too small and too few to show it.
-- **Fix:** js/liquid-lens.js pump(): the copy is built one small step at a time, only while nothing scrolls and no finger is down, a few screens ahead. Photos are never loaded for it: small canvases are drawn from photos the page has already shown, after img.decode(). What can't be shown yet (holes) or lined up (Safari's bars sliding) fades the rim to plain clear glass (.yl-out). Positions are read from the copy, so off-screen cards are not laid out to be measured.
-- **Rule:** Test the feed with 60+ ads of six 1200 px photos (harness: HEAVY=1). Lens on and off must fetch the same number of photos and stall for the same time. Never copy, decode or draw photos while the page moves. A wrong picture in the rim is worse than none.
+- **Fix:** js/liquid-lens.js pump(): the copy is built in small steps a few screens ahead: up to 9 ms at a time while the page is still, one step with a 90 ms pause while it moves. Photos are never loaded for it: small canvases are drawn from photos the page has already shown, after img.decode(). What can't be shown yet (holes) or lined up (Safari's bars sliding) fades the rim to plain clear glass (.yl-out). Positions are read from the copy, so off-screen cards are not laid out to be measured.
+- **Rule:** Test the feed with 60+ ads of six 1200 px photos (harness: HEAVY=1). Lens on and off must fetch the same number of photos and stall for the same time. Never copy a whole card with its photos in one go; a step while the page moves is one box or one already-unpacked photo. A wrong picture in the rim is worse than none.
 - **Guards:** 3
+
+### The bend never switches itself off because frames are slow  `lens-never-judges-by-frame-rate`
+
+- **Since:** v4.5
+- **Problem:** On his iPhone the bend was missing from every frame of the 22 Dec 2026, 20:01 recording (Chrome, Low Power Mode, screen recorder on). A safety rule dropped the lens for the whole visit when scrolling averaged over 42 ms a frame; Low Power Mode holds every page to 30 frames a second and the recorder adds jitter, so the rule fired within about 5 seconds. Every test ran with YA_LENS_KEEP, which turned that rule off, so none of them could show it.
+- **Fix:** js/liquid-lens.js tooSlow(ms, frames) looks only at the lens's own script time (over 14 ms a frame, averaged over 90+ moving frames), and then only rests the bend while the page moves; it is back when the page stops. Nothing is remembered in sessionStorage. js/liquid-glass.js lensSoon starts it with the first card instead of after the page's load event, and ?glass=check prints its state on the screen.
+- **Rule:** Never drop a visual feature because of the time between frames. Test with the site's own safety switches on, at 30 frames a second, by replaying a real recording's scroll and frame times (harness: wk/replay.py). When a phone disagrees with the harness, ask for yaadadz.com/?glass=check.
+- **Guards:** 4
 
 ## Posting
 

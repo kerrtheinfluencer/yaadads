@@ -433,7 +433,7 @@ var c=navigator.connection||{},ua=navigator.userAgent||'',apple=/iPhone|iPad|iPo
 var lite=f==='lite'||(f!=='full'&&(c.saveData||(!apple&&((navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4))));
 r.classList.add(lite?'perf-lite':'perf-full');}catch(e){}})();</script>
 <script>/* §LIQUID-GLASS switch — Liquid Glass is the default design (v4.4). ?ui=classic keeps the previous design for this browser; ?ui=glass brings Liquid Glass back. ?glass=tinted|clear picks Apple's two looks (clear is the default), remembered. */
-(function(){var r=document.documentElement;try{var q=new URLSearchParams(location.search).get('ui');if(q==='classic')localStorage.setItem('ya_ui','classic');else if(q==='glass')localStorage.removeItem('ya_ui');if(localStorage.getItem('ya_ui')!=='classic')r.classList.add('lg-ui');var g=new URLSearchParams(location.search).get('glass');if(g==='tinted'||g==='clear')localStorage.setItem('ya_glass',g);if(localStorage.getItem('ya_glass')==='tinted')r.classList.add('lg-tinted');}catch(e){r.classList.add('lg-ui');}})();</script>
+(function(){var r=document.documentElement;try{var q=new URLSearchParams(location.search).get('ui');if(q==='classic')localStorage.setItem('ya_ui','classic');else if(q==='glass')localStorage.removeItem('ya_ui');if(localStorage.getItem('ya_ui')!=='classic')r.classList.add('lg-ui');var g=new URLSearchParams(location.search).get('glass');if(g==='tinted'||g==='clear')localStorage.setItem('ya_glass',g);if(localStorage.getItem('ya_glass')==='tinted')r.classList.add('lg-tinted');if(g==='check')r.classList.add('lg-check');}catch(e){r.classList.add('lg-ui');}})();</script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="ad-feedback.css">
 <link rel="stylesheet" href="ad-report.css">
@@ -1035,9 +1035,15 @@ function v3HeroSearch(e){
       <button class="tab-btn active" id="tLogin" onclick="authTab('login')">Log In</button>
       <button class="tab-btn" id="tReg" onclick="authTab('register')">Create Account</button>
     </div>
+    <!-- Google first: it is how most members joined, and those accounts have no password -->
+    <button class="btn btn-block btn-lg" onclick="signInWithGoogle()" style="background:#fff;color:#1f1f1f;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;gap:10px;">
+      <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.81.54-1.84.87-3.04.87-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.73A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.19.29-1.73V4.94H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.06l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.59-2.59C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.94l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>
+      Continue with Google
+    </button>
+    <div class="divider v3a-or" id="authOr">or use an email and password</div>
     <div id="fLogin">
-      <div class="form-grp"><label class="form-lbl">Email</label><input class="form-inp" id="lEmail" type="email" placeholder="you@email.com" onkeydown="if(event.key==='Enter')doLogin()"></div>
-      <div class="form-grp"><label class="form-lbl">Password</label><input class="form-inp" id="lPass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div class="form-grp"><label class="form-lbl">Email</label><input class="form-inp" id="lEmail" type="email" autocomplete="username" placeholder="you@email.com" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div class="form-grp"><label class="form-lbl">Password</label><input class="form-inp" id="lPass" type="password" autocomplete="current-password" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()"></div>
       <p style="text-align:right;margin:-8px 0 12px"><a href="#" id="forgotPwLink" style="font-size:12px;color:var(--text-3)" onclick="doForgotPassword();return false">Forgot password?</a></p>
       <button class="btn btn-green btn-block btn-lg" onclick="doLogin()">Log In</button>
       <p style="text-align:center;margin:12px 0 0"><a href="#" id="magicLink" style="font-size:13px;color:var(--green);font-weight:600" onclick="doMagicLink();return false">Can't sign in? Email me a sign-in link</a></p>
@@ -1069,11 +1075,6 @@ function v3HeroSearch(e){
       <p style="text-align:center;font-size:12px;color:var(--text-3);margin-top:12px">By joining you agree to our <a href="#" onclick="openInfoPage('terms');return false" style="color:var(--green)">Terms</a> and <a href="#" onclick="openInfoPage('privacy');return false" style="color:var(--green)">Privacy Policy</a></p>
       </div>
     </div>
-    <div class="divider v3a-or" id="authOr">or</div>
-    <button class="btn btn-block btn-lg" onclick="signInWithGoogle()" style="background:#fff;color:#1f1f1f;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:14px">
-      <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.81.54-1.84.87-3.04.87-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.73A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.19.29-1.73V4.94H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.06l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.59-2.59C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.94l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>
-      Continue with Google
-    </button>
     
 
     <p class="v3a-switch" id="v3aSwitch">New here? <a href="#" onclick="authTab('register');return false">Create an account</a></p>

@@ -381,7 +381,7 @@
       db.from('ads').select('*', head()).eq('status', ST_HIDDEN),
       db.from('ads').select('*', head()).eq('status', ST_SOLD),
       db.from('ads').select('*', head()).gte('created_at', start.toISOString()),
-      db.from('profiles').select('*', head())
+      db.rpc('member_count').then(function (q) { return q.error ? db.from('profiles').select('*', head()) : { count: q.data }; })
     ]).then(function (r) {
       function counted(res) {
         return (res && !res.error && typeof res.count === 'number') ? res.count : null;

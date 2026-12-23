@@ -229,6 +229,13 @@ html.lg-ui {
     padding: 90px 16px 16px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
     background: linear-gradient(180deg, rgba(3,12,16,0) 0%, rgba(3,12,16,.55) 45%, rgba(3,12,16,.86) 100%);
     pointer-events: none; }
+  /* the photo melts into softness behind the title and price, like Apple Music does under its text. Many ads are
+     flyers full of their own print, and two sets of words on top of each other can't be read */
+  html.lg-ui:not(.perf-lite) body .ad-card .ad-card-img::after { content: "" !important; display: block !important; position: absolute !important; inset: auto 0 0 0 !important; height: 188px !important; width: auto !important; z-index: 1; pointer-events: none; opacity: 1 !important; transform: none !important; animation: none !important;
+    background: none !important; border-radius: 0 0 26px 26px !important; -webkit-backdrop-filter: blur(11px); backdrop-filter: blur(11px);
+    -webkit-mask: linear-gradient(180deg, transparent 6px, rgba(0,0,0,.45) 44px, #000 84px) !important; mask: linear-gradient(180deg, transparent 6px, rgba(0,0,0,.45) 44px, #000 84px) !important; }
+  html.lg-ui.home-grid:not(.perf-lite) body .ad-card .ad-card-img::after { height: 116px !important; border-radius: 0 0 22px 22px !important; -webkit-mask: linear-gradient(180deg, transparent 4px, #000 46px) !important; mask: linear-gradient(180deg, transparent 4px, #000 46px) !important; }
+  html.lg-ui body.v3-rows #homeGrid .ad-card .ad-card-img::after, html.lg-ui body.v3-rows .ad-card .ad-card-img::after { display: none !important; }
   html.lg-ui body .ad-card .ad-card-body > * { pointer-events: auto; }
   html.lg-ui body .ad-card .ad-meta { color: rgba(255,255,255,.82); font-size: 13px; }
   html.lg-ui body .ad-card .ad-title { font: 700 19px/1.2 'Outfit', sans-serif; color: #fff; }
@@ -244,11 +251,15 @@ html.lg-ui {
   html.lg-ui body .ad-card .photo-count-badge { top: auto; bottom: auto; left: auto; right: 12px; top: 60px; }
   html.lg-ui body .ad-card .fresh-badge, html.lg-ui body .ad-card .trending-badge, html.lg-ui body .ad-card .photo-count-badge { border-radius: 999px; }
   html.lg-ui body .ad-card .fav-btn { border-radius: 50%; top: 12px; right: 12px; }
-  html.lg-ui body .home-grid .ad-card .ad-card-img { height: 230px; border-radius: 22px; }
-  html.lg-ui body .home-grid .ad-card { border-radius: 22px; }
-  html.lg-ui body .home-grid .ad-card .ad-card-body { padding: 50px 10px 10px; border-radius: 0 0 22px 22px; }
-  html.lg-ui body .home-grid .ad-card .ad-title { font-size: 14px; }
-  html.lg-ui body .home-grid .ad-card .ad-price { font-size: 16px; }
+  html.lg-ui.home-grid body .ad-card .ad-card-img { height: 230px; border-radius: 22px; }
+  html.lg-ui.home-grid body .ad-card { border-radius: 22px; }
+  html.lg-ui.home-grid body .ad-card .ad-card-body { padding: 50px 10px 10px; border-radius: 0 0 22px 22px; }
+  /* (.home-grid is on <html>: these once said "body .home-grid" and never applied) two across there is no room
+     for Contact beside the title, which was cut to "Toyota Mar..."; a tap on the card opens the ad with all of it */
+  html.lg-ui.home-grid body .ad-card .ad-card-body { grid-template-areas: "meta meta" "title title" "price price"; }
+  html.lg-ui.home-grid body .ad-card .ad-contact-btn, html.lg-ui.home-grid body .ad-card .ad-contact-tray { display: none !important; }
+  html.lg-ui.home-grid body .ad-card .ad-title { font-size: 14.5px; }
+  html.lg-ui.home-grid body .ad-card .ad-price { font-size: 16px; }
 
   /* ── 4. TAB BAR — "Tiles on home" (js/liquid-glass.js builds #lgDock and keeps the
         real #mobNav, hidden, as the source of truth: taps are passed to it).
@@ -572,7 +583,7 @@ html.lg-ui {
   html.lg-ui body #homeGrid .ad-card .ad-card-img:has(.trending-badge) .fresh-badge { display: none !important; }
   html.lg-ui body #homeGrid .ad-card .ad-card-img:has(.fresh-badge) .trending-badge { top: 12px; }
   html.lg-ui body #homeGrid .ad-card .fresh-badge, html.lg-ui body #homeGrid .ad-card .trending-badge { height: 28px; padding: 0 11px; display: inline-flex; align-items: center; font: 700 12.5px 'Outfit', sans-serif; color: #fff;
-    background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04)), rgba(5,18,23,.42) !important; box-shadow: inset 0 0 0 .75px rgba(255,255,255,.3) !important; text-shadow: 0 1px 2px rgba(0,0,0,.55); animation: none !important; }
+    background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04)), rgba(5,18,23,.5) !important; -webkit-backdrop-filter: blur(7px) saturate(150%); backdrop-filter: blur(7px) saturate(150%); box-shadow: inset 0 0 0 .75px rgba(255,255,255,.3) !important; text-shadow: 0 1px 2px rgba(0,0,0,.55); animation: none !important; }
   html.lg-ui body #homeGrid .ad-card .fresh-badge::after, html.lg-ui body #homeGrid .ad-card .trending-badge::after { display: none !important; }      /* no breathing glow round a glass label */
   html.lg-ui body #homeGrid .ad-card .fav-btn { width: 40px; height: 40px; }
   html.lg-ui body #homeGrid .ad-card .ad-meta { gap: 6px; }
@@ -622,6 +633,11 @@ html.lg-ui {
     --lgx-body: blur(1.6px) saturate(150%) brightness(1.04);
     --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), rgba(5,18,23,.2);
     --lgx-ring: blur(.4px) saturate(145%) brightness(1.2);
+    /* the frosted middle: soft enough that letters behind don't fight the labels, clear enough to see a
+       headlight swirl through the bar.
+       Its brightness is squeezed (white paper comes out mid-grey, black a little lifted), so white and gold labels
+       read over anything. --f0/--f1/--f2: where the frost starts, and is full, from the top/bottom and the sides */
+    --lgx-frost: blur(4.5px) saturate(165%) contrast(.74) brightness(.79); --f0: 4px; --f1: 12px; --f2: 16px;
     /* the edge line, measured from the iPhone dock: about 1px, half-bright along the top and bottom, almost
        gone down the sides, and always tinted by what is behind it (so it never reads as a white outline) */
     --lgx-line: rgba(255,255,255,.58), rgba(255,255,255,.4) 16%, rgba(205,225,255,.17) 34%, rgba(255,255,255,.1) 50%, rgba(255,230,205,.17) 66%, rgba(255,255,255,.34) 84%, rgba(255,255,255,.5);
@@ -631,6 +647,7 @@ html.lg-ui {
     --lgx-body: blur(10px) saturate(180%) brightness(1.06);
     --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.02)), rgba(8,20,26,.3);
     --lgx-ring: blur(1px) saturate(160%) brightness(1.2);
+    --lgx-frost: blur(14px) saturate(190%) contrast(.5) brightness(.72); --f0: 0px; --f1: 7px; --f2: 9px;
   }
   /* our own floating pieces: the element is only the frame; each layer sees the page */
   html.lg-ui .lgx-own { background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; will-change: auto !important; isolation: isolate;
@@ -646,7 +663,7 @@ html.lg-ui {
                   linear-gradient(90deg, #000 0, #000 2px, transparent 15px, transparent calc(100% - 15px), #000 calc(100% - 2px));
             mask-composite: add; }
   .lgx-b { z-index: -2; -webkit-backdrop-filter: var(--lgx-body); backdrop-filter: var(--lgx-body); }
-  .lgx-t { z-index: -2; background: rgba(5,18,23,.34); -webkit-backdrop-filter: blur(7px) saturate(130%) brightness(.82); backdrop-filter: blur(7px) saturate(130%) brightness(.82); transition: opacity .3s ease; }
+  .lgx-t { z-index: -2; background: rgba(5,18,23,.2); -webkit-backdrop-filter: var(--lgx-frost); backdrop-filter: var(--lgx-frost); }
   .lgx-e { z-index: -1; }
   /* the floating pieces also lift the colour behind the line, like the dock */
   html.lg-ui .lgx-own > .lgx-e::before { -webkit-backdrop-filter: brightness(1.55) saturate(1.5); backdrop-filter: brightness(1.55) saturate(1.5); }
@@ -660,8 +677,11 @@ html.lg-ui {
     margin: 0 !important; padding: 0 !important; display: block !important; flex: none !important; border: 0 !important; border-radius: inherit !important;
     background-color: transparent; box-shadow: none !important; transform: none !important; opacity: 1; }
   html.lg-ui .lgx > i.lgx-b { background: var(--lgx-fill) !important; }
-  html.lg-ui .lgx > i.lgx-t { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; }
-  html.lg-ui .lgx.over-words > i.lgx-t { opacity: 1; visibility: visible; transition: opacity .3s ease; }
+  /* the frost is for the pieces that carry labels over the moving page: the bar, its tiles, the ad page's bar */
+  html.lg-ui .lgx > i.lgx-t { display: none !important; }
+  html.lg-ui #lgDock .lgx > i.lgx-t, html.lg-ui #page-detail .v3d-cta > i.lgx-t { display: block !important;
+    -webkit-mask: linear-gradient(180deg, transparent var(--f0), #000 var(--f1), #000 calc(100% - var(--f1)), transparent calc(100% - var(--f0))), linear-gradient(90deg, transparent var(--f0), #000 var(--f2), #000 calc(100% - var(--f2)), transparent calc(100% - var(--f0))); -webkit-mask-composite: source-in;
+            mask: linear-gradient(180deg, transparent var(--f0), #000 var(--f1), #000 calc(100% - var(--f1)), transparent calc(100% - var(--f0))), linear-gradient(90deg, transparent var(--f0), #000 var(--f2), #000 calc(100% - var(--f2)), transparent calc(100% - var(--f0))); mask-composite: intersect; }
   html.lg-ui .lgx > i.lgx-e { box-shadow: var(--lgx-in) !important; }
 
   /* ── the bar: one piece of glass under two sets of labels. Scrolling down it slides and
@@ -686,13 +706,14 @@ html.lg-ui {
   html.lg-ui .lgd-lens.lift { background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.01)); -webkit-backdrop-filter: none; backdrop-filter: none;
     box-shadow: inset 0 1px 1px rgba(255,255,255,.6), inset 0 -1px 1px rgba(255,255,255,.38), inset 0 0 0 .6px rgba(255,255,255,.22), 0 8px 22px rgba(0,0,0,.32); }
 
-  /* the tiles carry the most text: a bit more veil so a price or place name behind never fights the label */
-  html.lg-ui .lgd-tile { --lgx-body: blur(.6px) saturate(145%) brightness(1.02); --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)), rgba(5,18,23,.4); }
-  html.lg-ui .lgd-pane { --lgx-body: saturate(130%); --lgx-fill: linear-gradient(180deg, rgba(5,18,23,.2), rgba(5,18,23,.3)); }
-  html.lg-ui.lg-tinted .lgd-tile, html.lg-ui.lg-tinted .lgd-pane { --lgx-body: blur(10px) saturate(180%) brightness(1.06); --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.02)), rgba(8,20,26,.4); }
+  /* under the frost: a breath of softness over the whole piece, bent rim included, so letters folded into
+     the rim melt into colour instead of reading as scraps of type */
+  html.lg-ui .lgd-tile, html.lg-ui .lgd-pane { --lgx-body: blur(1.3px) saturate(155%) brightness(.95); --lgx-fill: linear-gradient(180deg, rgba(5,18,23,.14), rgba(5,18,23,.22)); }
 
-  /* the ad page's bar: always over writing, so always a little frosted in the middle */
-  html.lg-ui body #page-detail .v3d-cta.lgx-own { --lgx-body: blur(7px) saturate(140%) brightness(.86); --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)), rgba(5,18,23,.42); background: none !important; box-shadow: 0 10px 28px -4px rgba(0,0,0,.4), 0 2px 7px rgba(0,0,0,.2) !important;
+  /* the tiles sit over a section heading at the top of home: softer still */
+  html.lg-ui .lgd-tile { --lgx-frost: blur(10px) saturate(165%) contrast(.7) brightness(.76); --f0: 2px; --f1: 9px; --f2: 11px; }
+  /* the ad page's bar sits over writing: the frost reaches further out */
+  html.lg-ui body #page-detail .v3d-cta.lgx-own { --lgx-body: blur(1.4px) saturate(140%); --lgx-fill: rgba(5,18,23,.18); --f0: 0px; --f1: 8px; --f2: 9px; background: none !important; box-shadow: 0 10px 28px -4px rgba(0,0,0,.4), 0 2px 7px rgba(0,0,0,.2) !important;
     animation-fill-mode: backwards !important; }   /* an animation that holds its end state cuts the glass off from the page behind it (Chrome) */
 
   /* ── the lens. .yl holds the bent picture (iPhone); on Chrome the rim layer bends the live page.
@@ -700,9 +721,6 @@ html.lg-ui {
   html.lg-ui .yl { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; z-index: -3; pointer-events: none; -webkit-user-select: none; user-select: none; transform: translateZ(0); opacity: 0; transition: opacity .3s ease; text-align: initial; }
   html.lg-ui .yl-on > .yl { opacity: 1; }
   html.lg-ui .yl-on > i.lgx-r { transition: opacity .3s ease; }
-  /* over words the frost takes the whole piece, edge to edge: bits of folded letters in the rim are noise */
-  html.lg-ui .yl-on.over-words > .yl, html.lg-ui .yl-on.over-words > i.lgx-r { opacity: 0; }
-  html.lg-ui .yl-on.over-words > i.lgx-t { -webkit-mask: none; mask: none; }
   /* nothing true to show in the rim just now: plain clear glass (js/liquid-lens.js) */
   html.lg-ui .yl-out > .yl { opacity: 0; transition-duration: .12s; }
   html.lg-ui .yl-p { position: absolute; inset: 0; }
@@ -718,18 +736,10 @@ html.lg-ui {
     -webkit-mask: var(--m1), var(--m2), var(--m3); -webkit-mask-composite: source-over; mask: var(--m1), var(--m2), var(--m3); mask-composite: add; }
   html.lg-ui .yl-on > i.lgx-r { -webkit-backdrop-filter: var(--yl); backdrop-filter: var(--yl); }
   html.lg-ui .yl-on:has(> .yl) > i.lgx-r { display: none !important; }
-  /* the veil stops short of the bright, bent rim */
-  html.lg-ui .yl-on > i.lgx-b, html.lg-ui .yl-on > i.lgx-t {
-    -webkit-mask: linear-gradient(180deg, transparent 3px, #000 15px, #000 calc(100% - 15px), transparent calc(100% - 3px)), linear-gradient(90deg, transparent 3px, #000 18px, #000 calc(100% - 18px), transparent calc(100% - 3px)); -webkit-mask-composite: source-in;
-            mask: linear-gradient(180deg, transparent 3px, #000 15px, #000 calc(100% - 15px), transparent calc(100% - 3px)), linear-gradient(90deg, transparent 3px, #000 18px, #000 calc(100% - 18px), transparent calc(100% - 3px)); mask-composite: intersect; }
-
-  /* over a wall of writing only the very edge bends, and the frost reaches further out */
+  /* over a wall of writing only the very edge bends */
   html.lg-ui body #page-detail .v3d-cta.yl-on > .yl, html.lg-ui body #page-detail .v3d-cta.yl-on > i.lgx-r {
     --m1: linear-gradient(180deg, #000 0, #000 3px, transparent 9px, transparent calc(100% - 9px), #000 calc(100% - 3px));
     --m2: linear-gradient(90deg, #000 0, #000 5px, transparent 12px, transparent calc(100% - 12px), #000 calc(100% - 5px)); }
-  html.lg-ui body #page-detail .v3d-cta.yl-on > i.lgx-b {
-    -webkit-mask: linear-gradient(180deg, transparent 1px, #000 8px, #000 calc(100% - 8px), transparent calc(100% - 1px)), linear-gradient(90deg, transparent 1px, #000 9px, #000 calc(100% - 9px), transparent calc(100% - 1px)); -webkit-mask-composite: source-in;
-            mask: linear-gradient(180deg, transparent 1px, #000 8px, #000 calc(100% - 8px), transparent calc(100% - 1px)), linear-gradient(90deg, transparent 1px, #000 9px, #000 calc(100% - 9px), transparent calc(100% - 1px)); mask-composite: intersect; }
 
   /* Android Chrome bends the home header's own glass too */
   html.lg-ui.lg-refract .lg-search > .lgx-b, html.lg-ui.lg-refract .lg-parish > .lgx-b { -webkit-backdrop-filter: var(--lgx-body) url(#lgPill); backdrop-filter: var(--lgx-body) url(#lgPill); }
@@ -740,7 +750,7 @@ html.lg-ui {
 }
 @media (max-width: 640px) and (prefers-reduced-transparency: reduce) {
   .lgx-b { background: #10262C !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-  html.lg-ui .lgx > i.lgx-r, html.lg-ui .lgx > i.lgx-t { display: none !important; }
+  html.lg-ui .lgx > i.lgx-r, html.lg-ui .lgx > i.lgx-t, html.lg-ui #lgDock .lgx > i.lgx-t, html.lg-ui #page-detail .v3d-cta > i.lgx-t { display: none !important; }
 }
 @media print { html.lg-ui .yl { display: none; } }
 

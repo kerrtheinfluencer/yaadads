@@ -369,13 +369,13 @@ function openProfile(sellerId) {
   // Profile grid cards join the viewport-gated reveal system (§MOTION)
   if (typeof armCardReveals === 'function') armCardReveals(document.getElementById('profileInner'), true);
 
-  // Fetch the real join date from the profiles table — not derivable from
-  // cached ad data, so this loads in just after the rest of the profile.
-  _db.from('profiles').select('created_at').eq('id', sellerId).single()
-    .then(function(res) {
+  // The real join date is not in the ads, so it loads in just after the rest of the profile.
+  // (It used to ask for a column that doesn't exist, so it never showed.)
+  memberSince(sellerId)
+    .then(function(joined) {
       const el = document.getElementById('profJoinDate');
-      if (!el || res.error || !res.data || !res.data.created_at) return;
-      const d = new Date(res.data.created_at);
+      if (!el || !joined) return;
+      const d = new Date(joined);
       if (isNaN(d.getTime())) return;
       const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       el.textContent = 'Member since ' + months[d.getMonth()] + ' ' + d.getFullYear();

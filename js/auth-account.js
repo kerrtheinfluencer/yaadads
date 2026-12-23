@@ -150,7 +150,7 @@ function resetHeroSearch() {
    AUTH — Modal, Login, Register, Logout §AUTH
 ═══════════════════════════════════════════════════════════ */
 function openAuth(tab) {
-  document.getElementById('ovAuth').classList.remove('new-pass');
+  document.getElementById('ovAuth').classList.remove('new-pass', 'try-google');
   authTab(tab || 'login');
   document.getElementById('authAlert').classList.remove('show');
   openOverlay('ovAuth');
@@ -229,6 +229,7 @@ async function doLogin() {
     setTimeout(requestPushPermission, 4000);
   } catch(e) {
     authErr(e.message || 'Incorrect email or password.');
+    if (/Continue with Google/.test(e.message || '')) document.getElementById('ovAuth').classList.add('try-google');   // ring round the button that will work
   } finally {
     if (btn) { btn.textContent = 'Log In'; btn.disabled = false; }
   }

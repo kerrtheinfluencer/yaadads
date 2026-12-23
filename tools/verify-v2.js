@@ -183,9 +183,9 @@ try {
 // 6b. matchMedia guard present across app JS + no unguarded calls anywhere
 const uiNav = fs.readFileSync('js/ui-nav.js', 'utf8');
 const coreSrc2 = fs.readFileSync('js/core.js', 'utf8');
-check('member count uses public profiles exact count, not a missing RPC',
-  !uiNav.includes("rpc('get_user_count')") &&
-  uiNav.includes("from('profiles').select('id', { count: 'exact', head: true })"));
+check('member count asks for the number only, falls back to the older query, and never shows a false zero',
+  !uiNav.includes("rpc('get_user_count')") && !uiNav.includes("from('profiles')") && uiNav.includes('memberCount().then') &&
+  /rpc\('member_count'\)/.test(coreSrc2) && /if \(q\.error \|\| !\(q\.count > 1\)\) throw/.test(coreSrc2));
 const UNGUARDED_MATCHMEDIA =
   /(?<!typeof window\.matchMedia === 'function' && )window\.matchMedia\('\(display-mode: standalone\)'\)\.matches/;
 check('ui-nav guards matchMedia (no boot crash on iOS/Firefox)',

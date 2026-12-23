@@ -531,6 +531,25 @@ async function signInWithGoogle() {
   }
 }
 
+/* Two public facts about members: how many there are, and when one joined. The database answers just that
+   question (member_count, member_since); where it doesn't know them yet, the older query does. */
+function memberCount(db) {
+  db = db || _db;
+  return db.rpc('member_count').then(function (r) {
+    if (!r.error && typeof r.data === 'number') return r.data;
+    return db.from('profiles').select('id', { count: 'exact', head: true }).then(function (q) {
+      if (q.error || !(q.count > 1)) throw (q.error || new Error('no count returned'));      // 0 or 1 is never the real number
+      return q.count;
+    });
+  });
+}
+function memberSince(id) {
+  return _db.rpc('member_since', { p_id: id }).then(function (r) {
+    if (!r.error) return r.data;
+    return _db.from('profiles').select('joined').eq('id', id).maybeSingle().then(function (q) { return q.data && q.data.joined; });
+  });
+}
+
 // Build only the public account fields; never copy auth tokens or arbitrary profile data.
 function cuFromProfile(profile, fallback = {}) {
   const p = profile || {};
@@ -607,8 +626,8 @@ async function doForgotPassword() {
 function friendlyAuthError(err) {
   const m = String((err && err.message) || err || '').toLowerCase();
   if (m.includes('invalid login') || m.includes('invalid credentials')) return EMAIL_SIGNUP_ENABLED ? 'Incorrect email or password. Tap "Email me a sign-in link" to get in without a password.'
-    : 'Incorrect email or password. If you joined with Google, tap "Continue with Google" below.';
-  if (m.includes('not confirmed')) return 'Please confirm your email first — check your inbox (and spam) for the confirmation link' + (EMAIL_SIGNUP_ENABLED ? ', or tap "Email me a sign-in link".' : ', or tap "Continue with Google" below.');
+    : 'That email and password didn\'t work. If you joined with Google there is no password: tap "Continue with Google".';
+  if (m.includes('not confirmed')) return 'Please confirm your email first — check your inbox (and spam) for the confirmation link' + (EMAIL_SIGNUP_ENABLED ? ', or tap "Email me a sign-in link".' : ', or tap "Continue with Google".');
   if (m.includes('rate limit') || m.includes('too many')) return 'Too many attempts right now — wait a few minutes, or sign in with Google.';
   if (m.includes('failed to fetch') || m.includes('network')) return 'Can\'t reach the server — check your connection and try again.';
   return (err && err.message) || 'Sign-in failed. Please try again.';

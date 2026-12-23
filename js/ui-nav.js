@@ -245,23 +245,14 @@ function updateStats() {
     if (uEl && cachedUsers) uEl.textContent = cachedUsers;
   } catch(e) {}
 
-  // Count the public profiles directly instead of depending on a custom RPC.
-  // The previous `get_user_count` RPC is not deployed in production, which
-  // left the hero permanently showing “0 members” for new visitors.
+  // memberCount() (core.js) asks the database for the number only.
+  // If it can't answer, keep the cached count or the neutral placeholder: never a false zero.
   // If the Supabase script was blocked or offline, _db is null — keep the cached count.
   if (!_db) return;
-  _db.from('profiles').select('id', { count: 'exact', head: true })
-    .then(({ count, error }) => {
-      if (error || typeof count !== 'number') {
-        // Keep the cached count, or the neutral loading placeholder, on a
-        // transient network/RLS error. Never replace it with a false zero.
-        console.warn('[updateStats] user count unavailable:', error?.message || 'no count returned');
-        return;
-      }
-      if (uEl) uEl.textContent = count;
-      try { localStorage.setItem('ya_last_users', count); } catch(e) {}
-    })
-    .catch(e => console.warn('[updateStats] user count request failed:', e));
+  memberCount().then(count => {
+    if (uEl) uEl.textContent = count;
+    try { localStorage.setItem('ya_last_users', count); } catch(e) {}
+  }).catch(e => console.warn('[updateStats] user count unavailable:', (e && e.message) || e));
 }
 
 // Apply cached count immediately on paint — before Supabase responds

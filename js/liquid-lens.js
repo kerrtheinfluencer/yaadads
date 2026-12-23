@@ -14,9 +14,9 @@
    What is different from the lab, and why:
      · Only the RIM shows the copy. The middle of the bar is a window onto the real
        page, so what you see through the glass can never trail behind your scroll.
-     · NOTHING is copied while the page moves. Copying a card of full-size photos in the
-       middle of a flick froze his iPhone's script for 1.7 s (recording, 22 Dec 2026).
-       The copy is built in small steps while the page is still (pump), a few screens ahead.
+     · The copy is built in small steps, a few screens ahead (pump): as fast as it can while
+       the page is still, one small step at a time while it moves. Copying a whole card of
+       full-size photos in one go, mid-flick, froze his iPhone's script for 1.7 s (22 Dec 2026).
      · Photos are never loaded or decoded for the copy. It gets small pictures drawn from
        photos the page has already shown (picture → paint).
      · Whenever the rim has nothing true to show — a card not copied yet, a photo not drawn
@@ -24,10 +24,14 @@
        in the rim is worse than none.
      · A change on the page patches the one thing that changed.
      · The copy lives in a shadow root: page scripts, taps and screen readers skip it.
-     · If a phone still can't keep up it steps down by itself to the plain clear glass.
+     · If the lens's own work is too much for a phone it rests while the page moves and is
+       back the moment it stops. It never switches itself off for good, and never judges by
+       frame rate: Low Power Mode holds every page to 30 frames a second, and a rule that read
+       that as "too slow" had turned the bend off on his iPhone (recording, 22 Dec 2026, 20:01).
 
    Used by js/liquid-glass.js §12. API: window.YaadLens
-     { mode, add(el, opts) → glass, kick(ms), refresh(), stats }
+     { mode, add(el, opts) → glass, kick(ms), refresh(), stats, tooSlow(ms, frames) }
+   yaadadz.com/?glass=check writes what the lens is doing on the screen (js/liquid-glass.js §12).
    opts: { band, pull, r, drop:{el, on()}, on() }
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
@@ -46,13 +50,16 @@
       return 'adoptedStyleSheets' in D && !!D.body.attachShadow && !!(x.getContextAttributes && x.getContextAttributes().willReadFrequently);
     } catch (e) { return false; }
   }
+  /* Too much for this phone? Only the lens's own work counts, averaged over a few seconds of scrolling: the
+     time between frames says nothing about it (Low Power Mode, a screen recording, a busy page). */
+  function tooSlow(ms, frames) { return frames > 90 && ms > 14; }
   var mode = chromium ? 'backdrop' : webkit && canCopy() ? 'copy' : 'none';
   if (root.classList.contains('perf-lite') || mq('(prefers-reduced-transparency: reduce)') || mq('(prefers-contrast: more)') ||
       (mode === 'backdrop' && navigator.deviceMemory && navigator.deviceMemory < 3)) mode = 'none';
-  var API = W.YaadLens = { mode: mode, add: function () { return null; }, kick: function () {}, refresh: function () {}, stats: { fills: 0, patches: 0, hydrated: 0, painted: 0, frames: 0, nodes: 0, err: '' } };
+  var API = W.YaadLens = { mode: mode, add: function () { return null; }, kick: function () {}, refresh: function () {}, stats: { fills: 0, patches: 0, hydrated: 0, painted: 0, frames: 0, nodes: 0, err: '' }, tooSlow: tooSlow };
   if (mode === 'none') return;
   var stats = API.stats, all = [], uid = 0;
-  var KEEP = !!W.YA_LENS_KEEP;      // tests: open shadow roots, never step down
+  var KEEP = !!W.YA_LENS_KEEP;      // tests: open shadow roots
 
   /* ── the lens map ─────────────────────────────────────────────────────────
      how far inside the edge a point e px in looks: band = width of the bent rim,
@@ -140,9 +147,11 @@
     this.remove = function () { f.remove(); };
   }
 
-  /* ── the page's styles, shared by every copy ── */
+  /* ── the page's styles, shared by every copy ──
+     Animations start already finished (a delay of -1s), so the copy only ever shows where they end. Starting them
+     at 0 left each new card at its invisible first frame until the next frame came: a dark flash in the rim. */
   var FIX = '*::before,*::after,svg *{filter:none!important;-webkit-filter:none!important}' +
-    '*,*::before,*::after{mix-blend-mode:normal!important;animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important;animation-fill-mode:both!important;animation-timeline:auto!important;transition:none!important;will-change:auto!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;view-transition-name:none!important;scroll-behavior:auto!important;content-visibility:visible!important}' +
+    '*,*::before,*::after{mix-blend-mode:normal!important;animation-duration:1ms!important;animation-delay:-1s!important;animation-iteration-count:1!important;animation-fill-mode:both!important;animation-timeline:auto!important;transition:none!important;will-change:auto!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;view-transition-name:none!important;scroll-behavior:auto!important;content-visibility:visible!important}' +
     'html{display:block!important;height:100%!important;background:none!important;overflow:visible!important}' +
     'body{position:relative!important;background:none!important;overflow:visible!important;height:auto!important}body::before,body::after{display:none!important}';
   var shared = null, fix = null, cssKey = '', cssWait = null;
@@ -211,6 +220,21 @@
       var x; c.width = w; c.height = h; x = c.getContext('2d', { willReadFrequently: true });      // a plain bitmap: a graphics-card canvas would sit outside the bend
       var z = c._fit === 'contain' ? Math.min(w / nw, h / nh) : c._fit === 'cover' ? Math.max(w / nw, h / nh) : 0, dw = z ? nw * z : w, dh = z ? nh * z : h;
       x.drawImage(n, (w - dw) / 2, (h - dh) / 2, dw, dh); drawn.push(c); stats.painted++;
+      soften(n, c, x, w, h, k);
+    }
+    /* The page blurs the foot of a card's photo behind its title (liquid-glass.css §4), so the copy must too, or
+       sharp letters turn up in the rim. Shrinking a strip and stretching it back is a blur any phone can do quickly. */
+    function small(from, sy, sw, sh, w, h) { var t = D.createElement('canvas'); t.width = Math.max(1, Math.round(w)); t.height = Math.max(1, Math.round(h)); t.getContext('2d', { willReadFrequently: true }).drawImage(from, 0, sy, sw, sh, 0, 0, t.width, t.height); return t; }
+    function soften(n, c, x, w, h, k) {
+      var b = n.closest('.ad-card-img'); if (!b) return;
+      var a = getComputedStyle(b, '::after'), H = parseFloat(a.height) * k;
+      if (a.display === 'none' || !(H > 8) || H > h || !/blur/.test(a.webkitBackdropFilter || a.backdropFilter || '')) return;
+      var t = small(c, h - H, w, H, w / 4, H / 4), u = small(t, 0, t.width, t.height, w / 16, H / 16), N = 14, full = Math.min(84 * k, H * .5);
+      for (var i = 0; i < N; i++) {
+        var y = i * H / N, m = Math.min(1, (y + H / N / 2) / full);
+        x.globalAlpha = m * m * (3 - 2 * m); x.drawImage(u, 0, i * u.height / N, u.width, u.height / N, 0, h - H + y, w, H / N + .5);
+      }
+      x.globalAlpha = 1;
     }
     function copy(n, whole) {
       if (n.nodeType === 3) { var t = D.createTextNode(n.data); map.set(n, t); return t; }
@@ -286,7 +310,7 @@
       if (!best) return 0;
       if (best._pic) {
         /* the phone unpacks the photo in the background; only then is drawing it small quick */
-        var n = best._o, done = function () { waiting = null; try { if (best._pic && best.isConnected && !busy()) { draw(best); self.fresh = true; } } catch (e) { best._pic = 0; oops(e); } API.kick(60); };
+        var n = best._o, done = function () { waiting = null; try { if (best._pic && best.isConnected) { draw(best); self.fresh = true; } } catch (e) { best._pic = 0; oops(e); } API.kick(60); };
         waiting = best; setTimeout(function () { if (waiting === best) waiting = null; }, 1500);
         (n.decode ? n.decode() : Promise.resolve()).then(done, function () { waiting = null; best._pic = 0; });
         return 2;
@@ -370,7 +394,7 @@
   function add(el, o) {
     var g = { el: el, o: o, lens: new Lens(o), copy: null, dirty: true, was: false };
     all.push(g);
-    if (mode === 'copy') loadCss().then(function () { if (shared && !g.off) { g.copy = new Copy(el, o); g.copy.pane.style.webkitFilter = g.copy.pane.style.filter = g.lens.url; pump(700); } });
+    if (mode === 'copy') loadCss().then(function () { if (shared && !g.off) { g.copy = new Copy(el, o); g.copy.pane.style.webkitFilter = g.copy.pane.style.filter = g.lens.url; pump(60); } });
     else { el.style.setProperty('--yl', g.lens.url); el.classList.add('yl-on'); }
     kick(600); return g;
   }
@@ -391,7 +415,7 @@
     if (!g.copy || !g.copy.ready) return false;
     var redo = g.copy.heights() || g.copy.fresh; g.copy.fresh = false; if (redo) g.copy.moved();
     if (g.copy.line((r.left + r.right) / 2, (r.top + r.bottom) / 2, w, h)) moving = true;
-    var at = (W.scrollY || 0) + r.top, out = sliding() || g.copy.gaps(at - 40, at + r.height + 40);
+    var at = (W.scrollY || 0) + r.top, out = (tired && !resting) || sliding() || g.copy.gaps(at - 40, at + r.height + 40);
     if (out !== g.out) { g.out = out; g.el.classList.toggle('yl-out', out); if (!out) redo = true; }
     if (redo || !g.was) { g.was = true; g.lens.nudge(); }
     if (!g.shown) { g.shown = true; g.el.classList.add('yl-on'); }
@@ -399,39 +423,44 @@
   }
 
   /* Draw only while something moves: scrolling, a change on the page, the bar folding. */
-  var until = 0, on = false, slow = 0, lastT = 0, gaps = 0, cnt = 0;
+  var until = 0, on = false, slow = 0, lastT = 0, gaps = 0, tired = false;
   function tick() {
     on = false; if (D.hidden) return; stats.frames++;
     var a = performance.now(), rest = !busy(), more = false;
     for (var i = 0; i < all.length; i++) if (draw(all[i], rest)) more = true;
     var b = performance.now(); if (!rest) { slow += (b - a - slow) * .05; stats.ms = +slow.toFixed(2); stats.peak = Math.max(stats.peak || 0, +(b - a).toFixed(1)); stats.moving = (stats.moving || 0) + 1; }   // only what it costs while the page moves counts
-    /* too much for this phone? the script's share over 9 ms a frame, or scrolling below ~24 frames a second
-       (Low Power Mode holds every page to 30, which is fine) */
-    if (mode === 'copy' && !KEEP) {
-      if (!rest && lastT && a - lastT < 400) { gaps += (a - lastT - gaps) * .04; cnt++; } lastT = a;
-      if ((slow > 7 && stats.moving > 60) || (cnt > 90 && gaps > 42)) { stepDown(); slow = gaps = cnt = 0; }
+    if (mode === 'copy') {
+      if (!rest && lastT && a - lastT < 400) gaps += (a - lastT - gaps) * .04; lastT = a;      // how far ahead to draw (ahead)
+      stats.gap = +gaps.toFixed(1);
+      if (!tired && tooSlow(slow, stats.moving || 0)) stats.tired = tired = true;
     }
     if (more || performance.now() < until || !rest) go();
   }
-  function stepDown() { all.slice().forEach(drop); try { sessionStorage.setItem('ya_lens_step', '2'); } catch (e) {} }
 
-  /* ── the slow work, one small step at a time and only while nothing moves ── */
-  var pumpT = 0, dirY = 1, touchT = -1e4;
+  /* ── the slow work, in small steps ──
+     Still: as many steps as fit in 9 ms, then a breath. Moving: one step at a time with time between them, so
+     the rim is ready for the next card without the page ever waiting for it. A whole new copy waits for a still
+     moment, but not for ever. */
+  var pumpT = 0, dirY = 1, touchT = -1e4, waited = 0;
   function held() { return performance.now() - touchT < 4000; }             // a finger is down (or its lift was never reported)
   function pump(ms) {
     if (mode !== 'copy' || pumpT || !all.length) return;
     pumpT = setTimeout(function () {
       pumpT = 0; if (D.hidden) return;
-      if (busy() || held()) { pump(180); return; }
-      var more = false;
+      var t0 = performance.now(), moving = busy(), more = false;
       all.forEach(function (g) {
         if (!g.copy || !g.el.isConnected || !g.el.offsetWidth || (g.o.on && !g.o.on())) return;
         try {
-          if (g.dirty || !g.copy.ready) { g.dirty = false; g.copy.fill(); g.copy.fresh = more = true; return; }
-          var k = g.copy.step(dirY); if (k) more = true; if (k === 1) g.copy.fresh = true; else if (!k) g.copy.prune();
+          if (g.dirty || !g.copy.ready) {
+            if (moving && g.copy.ready && (waited += 1) < 12) { more = true; return; }
+            waited = 0; g.dirty = false; g.copy.fill(); g.copy.fresh = more = true; return;
+          }
+          var k; do { k = g.copy.step(dirY); if (k === 1) g.copy.fresh = true; } while (k === 1 && !moving && performance.now() - t0 < 9);
+          if (k) more = true; else if (!moving) g.copy.prune();
         } catch (e) { oops(e); }
       });
-      kick(60); if (more) pump(30);
+      stats.step = Math.max(stats.step || 0, +(performance.now() - t0).toFixed(1));
+      kick(60); if (more) pump(moving ? 90 : held() ? 40 : 16);
     }, ms || 0);
   }
 
@@ -451,7 +480,7 @@
     var y = W.scrollY || 0;
     if (!busy()) { atY = lastY; atH = W.innerHeight; runs++; }               // a new scroll starts here
     if (y !== lastY) dirY = y > lastY ? 1 : -1; lastY = y; moved = performance.now();
-    kick(280); pump(220);
+    kick(280); pump(90);
   }, { passive: true });
   D.addEventListener('touchstart', function () { touchT = performance.now(); }, { passive: true, capture: true });
   ['touchend', 'touchcancel'].forEach(function (t) { D.addEventListener(t, function (e) { if (!e.touches.length) touchT = -1e4; pump(200); }, { passive: true, capture: true }); });
