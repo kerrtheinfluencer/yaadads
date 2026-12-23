@@ -65,7 +65,7 @@ const XSS = '<img src=x onerror="window.__pwned=1">';
 const KEY = 'me__them__ad1';
 const SETUP = `(() => {
   CU = { id: 'me', name: 'Tester', email: 't@t.jm', phone: '', parish: 'Kingston' };
-  _ads.push({ id: 'ad1', title: 'Toyota Axio ${XSS}', price: 1200000, neg: true,
+  _ads = _ads.concat({ id: 'ad1', title: 'Toyota Axio ${XSS}', price: 1200000, neg: true,
               status: 'active', parish: 'Kingston', category: 'vehicles',
               seller: 'Seller', sellerId: 'them', date: new Date().toISOString(),
               image: '', photos: [] });
@@ -147,7 +147,9 @@ function check(name, ok, detail) {
     await cdp('Page.navigate', { url: 'http://localhost:' + PORT + '/?msgv2=' + Date.now() });
     for (let i = 0; i < 40; i++) {
       await sleep(500);
-      const up = await evaluate('typeof renderChat === "function" && typeof openChatFromInbox === "function"').catch(() => false);
+      /* up means the ads are in too, or have failed to come: when they land they replace the whole list, and the
+         ad this test adds went with it whenever GitHub's machine was quicker than the database (23 Dec 2026) */
+      const up = await evaluate('typeof renderChat === "function" && typeof openChatFromInbox === "function" && typeof _yaadLastLoad !== "undefined" && !!_yaadLastLoad').catch(() => false);
       if (up) break;
     }
     assert.equal(await evaluate('typeof renderChat'), 'function', 'app never booted');
