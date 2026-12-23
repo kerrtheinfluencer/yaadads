@@ -12,33 +12,28 @@
        the chat composer. Content (cards, photos, prices, the ad sheet) never gets
        glass — it uses plain surfaces and photo scrims.
      · Use it sparingly; no glass stacked on glass.
-     · "Regular" glass (blur + darker tint, adapts to dark content) for bars;
-       "clear" glass (very see-through + a light dim) only over photos.
-     · What makes it read as glass and not tinted film is the edge: a bright
-       hairline on top, a faint one below, a thin rim — not a heavy border.
-   Refraction: Chromium bends what is under the bars at their edges (SVG
-   displacement in backdrop-filter, html.lg-refract). WebKit — every iPhone
-   browser — can't run that, so iPhones get the same glass without the bend.
+   The glass is PLAIN BLUR, and it has to scroll smoothly on an iPhone in Low Power Mode:
+     · a live blur (backdrop-filter) only on what floats over the moving page: the header strip,
+       the tab bar, its two tiles, the ad page's contact bar, a chat's header and box
+     · one layer each: no masks, no SVG filters, no stacked layers
+     · nothing inside a page blurs (§1); controls on photos are dark see-through chips
+     · the bars move with transform and opacity only, which the phone runs by itself
+   v4.4 and v4.5 bent the page behind the bars (canvas copies, SVG displacement). It lagged on
+   his iPhone every time and was taken out on 22 Dec 2026. Please don't bring it back.
    Rollback: ?ui=classic, or delete the <link>, the <script> and the switch.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 html.lg-ui {
-  /* the glass: nearly clear like the iOS dock and widgets, so the bend at the
-     edge shows. A light blur and a slight dark tint keep labels readable. */
-  --g-fill: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.02));
-  --g-tint: rgba(4,14,18,.16);
-  --g-blur: blur(3px) saturate(165%) brightness(1.04);
-  /* clear glass — small controls that sit on photos */
-  --g-clear: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.03)), rgba(0,0,0,.10);
-  --g-blur-clear: blur(2px) saturate(165%);
-  /* the edge: a crisp bright line on top, inner glow, thin rim, soft lift */
-  /* v4.4.1: plus thickness — a soft inner light along the top and a faint inner
-     shade along the bottom, so a capsule reads as a lens with depth, not a film */
-  --g-edge: inset 0 1px 0 rgba(255,255,255,.62), inset 0 -1px 0 rgba(255,255,255,.16), inset 0 0 0 .5px rgba(255,255,255,.22),
-    inset 0 12px 16px -14px rgba(255,255,255,.5), inset 0 -10px 16px -14px rgba(0,0,0,.4), inset 0 0 16px rgba(255,255,255,.06);
-  /* where the light comes from (js/liquid-glass.js §10 swings it while scrolling) */
-  --lg-a: 135deg;
-  --g-shadow: 0 10px 30px rgba(0,0,0,.30);
+  /* the glass: a dark tint over a real blur, like the bars in iOS apps. The tint alone makes white labels
+     readable over a white flyer (about 5:1), so nothing else is needed */
+  --g-fill: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.03));
+  --g-tint: rgba(8,26,31,.66);
+  --g-blur: blur(20px) saturate(170%);
+  /* small controls on photos and on the page: see-through chips, no blur */
+  --g-clear: rgba(6,20,25,.52);
+  --g-chip: rgba(255,255,255,.1);
+  --g-edge: inset 0 .5px 0 rgba(255,255,255,.34), inset 0 0 0 .5px rgba(255,255,255,.16);
+  --g-shadow: 0 8px 24px rgba(0,0,0,.28);
   /* content surfaces (standard material, no glass) */
   --s-1: #0D2328;
   --s-2: rgba(255,255,255,.055);
@@ -65,42 +60,28 @@ html.lg-ui {
   }
 
   /* ── 1. the material ── */
-  html.lg-ui .lg-pill, html.lg-ui .lg-circ {
-    position: relative; isolation: isolate; border: 0; color: #fff;
-    background: var(--g-fill), var(--g-tint);
-    -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
-    box-shadow: var(--g-edge), var(--g-shadow);
-  }
-  /* specular rim: brighter where the light hits (top-left), fainter opposite */
-  html.lg-ui .lg-pill::before, html.lg-ui .lg-circ::before, html.lg-ui .lgd-tabs::before, html.lg-ui .lgd-mini::before, html.lg-ui .lgd-tile::before {
-    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
-    padding: 1.5px;
-    /* a hint of prism at the rim: cool where the light enters, warm where it leaves */
-    background: linear-gradient(var(--lg-a, 135deg), rgba(255,255,255,.95), rgba(214,240,255,.34) 16%, rgba(255,255,255,0) 38%, rgba(255,255,255,0) 60%, rgba(255,222,238,.3) 80%, rgba(255,255,255,.72));
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-  }
-  html.lg-ui .lg-pill, html.lg-ui .lg-circ, html.lg-ui .lgd-tabs, html.lg-ui .lgd-mini, html.lg-ui .lgd-tile { text-shadow: 0 1px 3px rgba(0,0,0,.45); }
+  html.lg-ui .lg-pill, html.lg-ui .lg-circ { position: relative; border: 0; color: #fff; background: var(--g-chip); box-shadow: var(--g-edge); }
+  /* the floating bars */
+  html.lg-ui #lgDock .lgd-tabs, html.lg-ui #lgDock .lgd-mini, html.lg-ui #lgDock .lgd-tile, html.lg-ui body #page-detail .v3d-cta {
+    background: var(--g-fill), var(--g-tint) !important; -webkit-backdrop-filter: var(--g-blur) !important; backdrop-filter: var(--g-blur) !important; box-shadow: var(--g-edge), var(--g-shadow) !important; }
+  html.lg-ui #lgDock, html.lg-ui #lgTop { text-shadow: 0 1px 2px rgba(0,0,0,.35); }
   html.lg-ui .lg-pill { border-radius: 999px; }
   html.lg-ui .lg-circ { border-radius: 50%; }
   html.lg-ui .lg-pill, html.lg-ui .lg-circ { transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
   html.lg-ui .lg-pill:active, html.lg-ui .lg-circ:active { transform: scale(.95); }
 
-  /* clear glass: the round buttons and little labels that sit ON photos */
+  /* the round buttons and little labels that sit ON photos */
   html.lg-ui body .v3d-circ, html.lg-ui body .ad-card .fav-btn, html.lg-ui body .ad-card .photo-count-badge,
   html.lg-ui body .ad-card .fresh-badge, html.lg-ui body .ad-card .trending-badge, html.lg-ui body .v3s-heart,
   html.lg-ui body .v3d-hero .gallery-dots, html.lg-ui body .ad-card .ad-contact-btn {
-    border: 0 !important; color: #fff; background: var(--g-clear) !important;
-    -webkit-backdrop-filter: var(--g-blur-clear); backdrop-filter: var(--g-blur-clear);
-    box-shadow: var(--g-edge), 0 4px 14px rgba(0,0,0,.22) !important; text-shadow: none;
+    border: 0 !important; color: #fff; background: var(--g-clear) !important; box-shadow: var(--g-edge) !important; text-shadow: none;
   }
-  /* regular glass: controls on the page itself */
+  /* controls on the page itself */
   html.lg-ui body .v3s-search, html.lg-ui body .v3b-search, html.lg-ui body .v3s-seg, html.lg-ui body .v3s-chip:not(.on),
   html.lg-ui body .v3b-chip, html.lg-ui body .v3-fchip, html.lg-ui body .v3s-edit, html.lg-ui body .chat-chip,
   html.lg-ui body .results-header .hs-switch, html.lg-ui body .results-header .rb-select select, html.lg-ui body .results-header .view-toggle,
   html.lg-ui body .fy-bar button, html.lg-ui body .v3p-edit, html.lg-ui body .pp-help {
-    border: 0 !important; color: #fff; background: var(--g-fill), var(--g-tint) !important;
-    -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
-    box-shadow: var(--g-edge), 0 4px 16px rgba(0,0,0,.2) !important; text-shadow: none;
+    border: 0 !important; color: #fff; background: var(--g-chip) !important; box-shadow: var(--g-edge) !important; text-shadow: none;
   }
   html.lg-ui body .v3s-chip.on, html.lg-ui body .v3-fchip.on { background: #FFD27A !important; color: var(--lg-ink) !important; border: 0 !important; box-shadow: none !important; }
   html.lg-ui body .v3s-h1, html.lg-ui body .v3b-h1 { font: 900 34px/1.05 'Fraunces', Georgia, serif !important; letter-spacing: -.025em; color: #fff; }
@@ -205,16 +186,12 @@ html.lg-ui {
   .lg-off { align-self: center; border: 0; background: none; color: rgba(255,255,255,.55); font: 600 12px 'Outfit', sans-serif; padding: 10px; cursor: pointer; text-decoration: underline; }
 
 
-  /* ── 3. floating header: iOS "scroll edge" — the page fades and blurs under it,
-        no slab. Title on the left, round glass buttons on the right. ── */
-  html.lg-ui #lgTop { position: fixed; z-index: 70; left: 0; right: 0; top: 0; height: calc(92px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 14px 18px 20px;
-    display: flex; align-items: center; justify-content: space-between; border-radius: 0; box-shadow: none;
-    background: linear-gradient(180deg, rgba(6,26,33,.97) 0%, rgba(6,26,33,.9) 50%, rgba(6,26,33,.55) 78%, rgba(6,26,33,0) 100%);
-    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-    -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent); mask-image: linear-gradient(180deg, #000 72%, transparent);
-    opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity .25s ease, transform .35s cubic-bezier(.34,1.3,.64,1); }
-  html.lg-ui #lgTop::before { display: none; }
-  html.lg-ui #lgTop.show { opacity: 1; transform: none; pointer-events: auto; }
+  /* ── 3. floating header: a frosted strip like an iOS app's. Title on the left, round buttons on the right. ── */
+  html.lg-ui #lgTop { position: fixed; z-index: 70; left: 0; right: 0; top: 0; height: calc(62px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 14px 0 20px;
+    display: flex; align-items: center; justify-content: space-between; border-radius: 0; color: #fff;
+    background: rgba(6,26,33,.7); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); box-shadow: 0 .5px 0 rgba(255,255,255,.14);
+    opacity: 0; transform: translateY(-12px); pointer-events: none; visibility: hidden; transition: opacity .2s ease, transform .28s cubic-bezier(.2,.9,.3,1), visibility 0s .2s; }
+  html.lg-ui #lgTop.show { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition-delay: 0s; }
   #lgTop b { font: 900 22px 'Fraunces', Georgia, serif; letter-spacing: -.02em; }
   #lgTop span { display: flex; gap: 10px; }
   html.lg-ui #lgTop .lg-circ { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
@@ -227,15 +204,8 @@ html.lg-ui {
   html.lg-ui body .ad-card .ad-card-body {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; margin: 0; border: 0; border-radius: 0 0 26px 26px;
     padding: 90px 16px 16px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
-    background: linear-gradient(180deg, rgba(3,12,16,0) 0%, rgba(3,12,16,.55) 45%, rgba(3,12,16,.86) 100%);
+    background: linear-gradient(180deg, rgba(3,12,16,0) 0%, rgba(3,12,16,.42) 26%, rgba(3,12,16,.8) 50%, rgba(3,12,16,.94) 100%);
     pointer-events: none; }
-  /* the photo melts into softness behind the title and price, like Apple Music does under its text. Many ads are
-     flyers full of their own print, and two sets of words on top of each other can't be read */
-  html.lg-ui:not(.perf-lite) body .ad-card .ad-card-img::after { content: "" !important; display: block !important; position: absolute !important; inset: auto 0 0 0 !important; height: 188px !important; width: auto !important; z-index: 1; pointer-events: none; opacity: 1 !important; transform: none !important; animation: none !important;
-    background: none !important; border-radius: 0 0 26px 26px !important; -webkit-backdrop-filter: blur(11px); backdrop-filter: blur(11px);
-    -webkit-mask: linear-gradient(180deg, transparent 6px, rgba(0,0,0,.45) 44px, #000 84px) !important; mask: linear-gradient(180deg, transparent 6px, rgba(0,0,0,.45) 44px, #000 84px) !important; }
-  html.lg-ui.home-grid:not(.perf-lite) body .ad-card .ad-card-img::after { height: 116px !important; border-radius: 0 0 22px 22px !important; -webkit-mask: linear-gradient(180deg, transparent 4px, #000 46px) !important; mask: linear-gradient(180deg, transparent 4px, #000 46px) !important; }
-  html.lg-ui body.v3-rows #homeGrid .ad-card .ad-card-img::after, html.lg-ui body.v3-rows .ad-card .ad-card-img::after { display: none !important; }
   html.lg-ui body .ad-card .ad-card-body > * { pointer-events: auto; }
   html.lg-ui body .ad-card .ad-meta { color: rgba(255,255,255,.82); font-size: 13px; }
   html.lg-ui body .ad-card .ad-title { font: 700 19px/1.2 'Outfit', sans-serif; color: #fff; }
@@ -277,10 +247,9 @@ html.lg-ui {
   #lgDock button, #lgDock a { font-family: inherit; -webkit-tap-highlight-color: transparent; }
 
   .lgd-tiles { position: absolute; left: 0; right: 0; top: 0; height: 74px; display: flex; gap: 8px; transform-origin: 50% 100%;
-    transition: transform .4s cubic-bezier(.2,.9,.25,1), opacity .22s ease; }
+    transition: transform .34s cubic-bezier(.2,.9,.25,1), opacity .2s ease; }
   #lgDock:not(.tiles-on) .lgd-tiles { display: none; }
-  html.lg-ui .lgd-tile { position: relative; border: 0; font-family: inherit; flex: 1; min-width: 0; border-radius: 24px; padding: 11px 14px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; cursor: pointer; text-decoration: none; color: #fff;
-    background: var(--g-fill), rgba(4,14,18,.28); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); box-shadow: var(--g-edge), var(--g-shadow); }
+  html.lg-ui .lgd-tile { position: relative; border: 0; font-family: inherit; flex: 1; min-width: 0; border-radius: 24px; padding: 11px 14px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; cursor: pointer; text-decoration: none; color: #fff; }
   .lgd-k { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.8); white-space: nowrap; }
   .lgd-k.gold { color: #FFD27A; font-weight: 700; }
   .lgd-v { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; }
@@ -288,8 +257,8 @@ html.lg-ui {
   .lgd-line { flex: none; }
   .lgd-q { font-size: 13.5px; font-weight: 600; line-height: 1.2; color: rgba(255,255,255,.9); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
-  html.lg-ui .lgd-tabs { position: absolute; left: 0; right: 72px; bottom: 0; height: 62px; padding: 5px; display: flex; align-items: center; background: var(--g-fill), var(--g-tint);
-    transform-origin: 50% 50%; transition: transform .42s cubic-bezier(.3,1.35,.6,1), opacity .2s ease .02s; }
+  html.lg-ui .lgd-tabs { position: absolute; left: 0; right: 72px; bottom: 0; height: 62px; padding: 5px; display: flex; align-items: center;
+    transform-origin: 50% 50%; transition: transform .34s cubic-bezier(.25,1.12,.4,1), opacity .1s ease; }
   .lgd-tab { position: relative; flex: 1; height: 52px; border: 0; border-radius: 26px; background: none; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     font: 600 10.5px/1 'Outfit', sans-serif; cursor: pointer; padding: 0; }
   .lgd-tab.on { color: #FFD27A; background: rgba(255,255,255,.13); }
@@ -298,17 +267,17 @@ html.lg-ui {
 
   .lgd-plus { position: absolute; right: 0; bottom: 0; width: 62px; height: 62px; border: 0; border-radius: 50%; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 3;
     background: var(--lg-gold); color: var(--lg-ink); box-shadow: 0 0 0 1px rgba(255,255,255,.25), 0 12px 30px rgba(226,164,60,.45), inset 0 1px 1px rgba(255,255,255,.8);
-    transition: transform .42s cubic-bezier(.3,1.35,.6,1); }
+    transition: transform .34s cubic-bezier(.25,1.12,.4,1); }
   .lgd-plus:active { transform: scale(.92); }
   html.lg-ui .lgd-tabs:active, html.lg-ui .lgd-mini:active { transform: none; }
 
   html.lg-ui .lgd-mini { position: absolute; left: calc(50% - 136px); bottom: 3px; width: 272px; height: 56px; border-radius: 28px; display: flex; align-items: center; gap: 4px; padding: 0 6px; z-index: 2;
-    background: var(--g-fill), var(--g-tint); opacity: 0; transform: scale(.6); pointer-events: none; transition: transform .4s cubic-bezier(.3,1.35,.6,1), opacity .18s ease; }
+    opacity: 0; transform: scale(1.18, 1.06); pointer-events: none; visibility: hidden; transition: transform .34s cubic-bezier(.25,1.12,.4,1), opacity .14s ease .08s, visibility 0s .22s; }
   .lgd-mini > * { height: 40px; border: 0; border-radius: 20px; display: flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; text-decoration: none; font: 800 13px 'Outfit', sans-serif; padding: 0; }
-  .lgd-mini .lgd-cur { width: 44px; height: 44px; border-radius: 22px; flex: none; background: rgba(255,255,255,.13); color: #FFD27A; }
-  .lgd-mini .lgd-mgas { flex: 1; min-width: 0; color: #fff; background: rgba(255,255,255,.1); }
+  .lgd-mini .lgd-cur { width: 44px; height: 44px; border-radius: 22px; flex: none; background: rgba(255,255,255,.12); color: #FFD27A; }
+  .lgd-mini .lgd-mgas { flex: 1; min-width: 0; color: #fff; background: none; }
   .lgd-mini .lgd-mgas b { color: #FFD27A; }
-  .lgd-mini .lgd-mask { width: 44px; flex: none; color: #FFD27A; background: rgba(255,255,255,.1); }
+  .lgd-mini .lgd-mask { width: 44px; flex: none; color: #FFD27A; background: none; }
   .lgd-mini .lgd-sep { width: 1px; height: 24px; flex: none; border-radius: 0; background: rgba(255,255,255,.2); margin: 0 2px; }
   .lgd-mini .lgd-slot { width: 44px; flex: none; }
 
@@ -317,8 +286,12 @@ html.lg-ui {
   #lgDock:not(.merged) .lgd-mini { pointer-events: none; }
   /* merged (scrolling down) */
   #lgDock.merged .lgd-tiles { transform: translateY(74px) scale(.55); opacity: 0; pointer-events: none; }
-  #lgDock.merged .lgd-tabs { transform: scaleX(.45) scaleY(.85); opacity: 0; pointer-events: none; }
-  #lgDock.merged .lgd-mini { opacity: 1; transform: none; pointer-events: auto; transition-delay: .05s; }
+  #lgDock.merged .lgd-tabs { transform: scale(.74, .92); opacity: 0; pointer-events: none; transition: transform .34s cubic-bezier(.25,1.12,.4,1), opacity .14s ease .08s; }
+  #lgDock.merged .lgd-mini { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition: transform .34s cubic-bezier(.25,1.12,.4,1), opacity .1s ease; }
+  /* the old labels leave first, the glass stays solid while it changes size, then the new labels come in */
+  .lgd-mini > * { opacity: 0; transition: opacity .07s ease; }
+  #lgDock.merged .lgd-mini > * { opacity: 1; transition: opacity .14s ease .08s; }
+  #lgDock.merged .lgd-tab, #lgDock.merged .lgd-lens { opacity: 0 !important; transition: opacity .07s ease; }
   /* style 2 — one pill, the gold + slides in and shrinks to sit at its end */
   #lgDock.merged .lgd-plus { transform: translateX(calc(152px - 50vw)) scale(.71); }
 
@@ -354,10 +327,8 @@ html.lg-ui {
   html.lg-ui body .v3d .sim-card { background: var(--s-2) !important; border: 1px solid var(--s-line) !important; box-shadow: none !important; }
   html.lg-ui body .v3d-extras .btn { background: var(--s-2) !important; border: 1px solid var(--s-line) !important; color: #fff; box-shadow: none !important; }
   html.lg-ui body .v3d-cta {
-    left: 12px; right: 12px; padding: 6px; gap: 8px; border-radius: 34px;
-    background: var(--g-fill), rgba(10,26,32,.55) !important; border: 0 !important;
-    -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
-    box-shadow: var(--g-edge), var(--g-shadow) !important; }
+    left: 12px; right: 12px; padding: 6px; gap: 8px; border-radius: 34px; border: 0 !important;
+    animation-fill-mode: backwards !important; }   /* an entrance animation that holds its end state cuts the blur off from the page behind it (Chrome) */
   html.lg-ui body .v3d-panel.detail-body { padding-bottom: 110px; }
   html.lg-ui body .v3d-cta .v3d-circ { width: 54px; height: 54px; background: rgba(255,255,255,.12) !important; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none !important; }
   html.lg-ui body .v3d-cta .v3d-wa { width: auto; border-radius: 27px; background: var(--lg-gold) !important; color: var(--lg-ink); text-shadow: none;
@@ -365,18 +336,6 @@ html.lg-ui {
   html.lg-ui body .v3d-cta .v3d-wa::after { font: 800 15px/1 'Outfit', sans-serif; }
   html.lg-ui body .v3d-cta .detail-msg-btn, html.lg-ui body .v3d-cta .detail-msg-slot .btn { background: rgba(255,255,255,.12) !important; border: 0 !important; color: #fff; box-shadow: none !important; }
   html.lg-ui body .v3d-cta .detail-msg-btn::after, html.lg-ui body .v3d-cta .detail-msg-slot .btn::after { font: 700 15px/1 'Outfit', sans-serif; color: #fff; }
-
-  /* ── 6. refraction (Chromium only). Gentle — the bend shows at the rim and
-        never folds text back on itself. Only on the floating controls. ── */
-  html.lg-ui.lg-refract body .v3d-cta { -webkit-backdrop-filter: blur(16px) saturate(180%) url(#lgPill); backdrop-filter: blur(16px) saturate(180%) url(#lgPill); }
-  html.lg-ui.lg-refract .lg-pill, html.lg-ui.lg-refract .lgd-tabs, html.lg-ui.lg-refract .lgd-mini {
-    -webkit-backdrop-filter: blur(2px) saturate(165%) url(#lgPill); backdrop-filter: blur(2px) saturate(165%) url(#lgPill); }
-  html.lg-ui.lg-refract .lg-circ { -webkit-backdrop-filter: blur(2px) saturate(165%) url(#lgCircle); backdrop-filter: blur(2px) saturate(165%) url(#lgCircle); }
-  html.lg-ui.lg-refract body .v3d-circ:not(.v3d-cta .v3d-circ), html.lg-ui.lg-refract body .ad-card .fav-btn, html.lg-ui.lg-refract body .v3s-heart {
-    -webkit-backdrop-filter: blur(1.5px) saturate(165%) url(#lgCircle); backdrop-filter: blur(1.5px) saturate(165%) url(#lgCircle); }
-  html.lg-ui.lg-refract body .ad-card .ad-contact-btn, html.lg-ui.lg-refract body .v3d-hero .gallery-dots {
-    -webkit-backdrop-filter: blur(1.5px) saturate(165%) url(#lgPill); backdrop-filter: blur(1.5px) saturate(165%) url(#lgPill); }
-  html.lg-ui.lg-refract .lgd-tile { -webkit-backdrop-filter: blur(3px) saturate(165%) url(#lgRound); backdrop-filter: blur(3px) saturate(165%) url(#lgRound); }
 
   /* ── 7. the rest of the app ── */
   /* search results: two photo tiles a row; price is text, not a glass label */
@@ -455,8 +414,7 @@ html.lg-ui {
 
   /* one chat: glass header + composer (controls); the listing card is content */
   html.lg-ui body #ovChat .modal { background: var(--lg-bg) !important; color: #fff; }
-  html.lg-ui body #ovChat .m-close { width: 40px; height: 40px; border: 0; border-radius: 50%; color: #fff; background: var(--g-fill), var(--g-tint); box-shadow: var(--g-edge), var(--g-shadow);
-    -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); }
+  html.lg-ui body #ovChat .m-close { width: 40px; height: 40px; border: 0; border-radius: 50%; color: #fff; background: var(--g-chip); box-shadow: var(--g-edge); }
   html.lg-ui body #ovChat .chat-header { margin: 8px 56px 0 0; padding: 6px 14px 6px 6px; border-radius: 26px; gap: 10px;
     background: var(--g-fill), var(--g-tint) !important; -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); box-shadow: var(--g-edge), var(--g-shadow); }
   html.lg-ui body #ovChat .chat-header .s-avatar { width: 38px; height: 38px; background: linear-gradient(145deg, #FFE39A, #E8A04F) !important; color: var(--lg-ink) !important; }
@@ -482,8 +440,7 @@ html.lg-ui {
 
   /* post an ad: a plain form; gold to continue */
   html.lg-ui body #ovPost .modal { background: var(--lg-bg) !important; }
-  html.lg-ui body #ovPost .m-close { background: var(--g-fill), var(--g-tint) !important; box-shadow: var(--g-edge), var(--g-shadow) !important; border: 0;
-    -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); }
+  html.lg-ui body #ovPost .m-close { background: var(--g-chip) !important; box-shadow: var(--g-edge) !important; border: 0; }
   html.lg-ui body #ovPost .v3pp-head h2 { font: 900 26px 'Fraunces', Georgia, serif; letter-spacing: -.02em; }
   html.lg-ui body #ovPost .step.active, html.lg-ui body #ovPost .step.done { background: #FFD27A !important; }
   html.lg-ui body #ovPost .pp-smart, html.lg-ui body #ovPost .pp-tip, html.lg-ui body #ovPost .pp-bar-wrap {
@@ -516,13 +473,6 @@ html.lg-ui {
    v4.4.1 — PHONE FINE TUNING (js/liquid-glass.js §5b, §7b, §10)
    ═══════════════════════════════════════════════════════════════════════════ */
 @media (max-width: 640px) {
-  /* bars are "regular" glass: a touch darker than the clear buttons on photos, and
-     they dim bright photos under them, so labels stay readable over a white car or sky */
-  html.lg-ui .lgd-tabs, html.lg-ui .lgd-mini { background: var(--g-fill), rgba(6,18,22,.32) !important;
-    -webkit-backdrop-filter: blur(4px) saturate(175%) brightness(.86); backdrop-filter: blur(4px) saturate(175%) brightness(.86); }
-  html.lg-ui .lgd-tile { background: var(--g-fill), rgba(6,18,22,.36) !important; }
-  html.lg-ui.lg-refract .lgd-tabs, html.lg-ui.lg-refract .lgd-mini { -webkit-backdrop-filter: blur(3px) saturate(175%) brightness(.86) url(#lgPill); backdrop-filter: blur(3px) saturate(175%) brightness(.86) url(#lgPill); }
-  html.lg-ui .lgd-tab, html.lg-ui .lgd-tile, html.lg-ui .lgd-mini { text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 0 10px rgba(0,0,0,.25); }
   /* the new touch response replaces the old press-to-shrink on glass */
   html.lg-ui .lg-pill:active, html.lg-ui .lg-circ:active, html.lg-ui body .v3d-circ:active, html.lg-ui body .ad-card .fav-btn:active { transform: none; }
   /* pick of the day: the photo drifts a little slower than the page. A scroll-driven
@@ -535,16 +485,11 @@ html.lg-ui {
   /* the selection lens (§5b) */
   html.lg-ui .lgd-tabs { touch-action: none; -webkit-user-select: none; user-select: none; }
   html.lg-ui .lgd-tab.on { background: none; }
-  html.lg-ui .lgd-tab { z-index: 3; transition: color .25s ease; }
-  .lgd-lens { position: absolute; left: 0; top: 5px; bottom: 5px; width: 0; border-radius: 26px; z-index: 1; pointer-events: none; opacity: 0;
-    background: linear-gradient(180deg, rgba(255,255,255,.17), rgba(255,255,255,.06)), rgba(6,18,22,.18);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 0 0 .5px rgba(255,255,255,.22), inset 0 -6px 10px -8px rgba(0,0,0,.35);
-    transform-origin: 50% 50%; transition: top .35s cubic-bezier(.34,1.56,.64,1), bottom .35s cubic-bezier(.34,1.56,.64,1), background .25s, box-shadow .25s, opacity .2s; }
-  /* lifted while you drag: it swells past the bar like a drop of water */
-  .lgd-lens.lift { top: -7px; bottom: -7px; margin: 0 -6px; padding: 0 6px; box-sizing: content-box;
-    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.04));
-    -webkit-backdrop-filter: blur(1px) saturate(190%) brightness(1.12); backdrop-filter: blur(1px) saturate(190%) brightness(1.12);
-    box-shadow: inset 0 1.5px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(255,255,255,.3), inset 0 0 0 1px rgba(255,255,255,.28), inset 0 0 18px rgba(255,255,255,.14), 0 10px 26px rgba(0,0,0,.35); }
+  html.lg-ui #lgDock:not(.merged) .lgd-tab { transition: color .25s ease, opacity .14s ease .08s; }
+  html.lg-ui .lgd-tab { z-index: 3; }
+  .lgd-lens { position: absolute; left: 0; top: 5px; bottom: 5px; width: 0; border-radius: 999px; z-index: 1; pointer-events: none; opacity: 0; background: rgba(255,255,255,.14);
+    transform-origin: 50% 50%; transition: background .2s, scale .25s cubic-bezier(.34,1.56,.64,1), opacity .2s; }
+  .lgd-lens.lift { background: rgba(255,255,255,.24); scale: 1.06 1.1; }      /* under your finger while you drag along the bar */
 
   /* touch light (§10) */
   .lg-glint { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .38s ease;
@@ -567,7 +512,7 @@ html.lg-ui {
   .lgp-row::-webkit-scrollbar { display: none; }
   html.lg-ui body .lgp-chip, html.lg-ui body #resultsHeader .hs-switch { flex: none; position: relative; height: 38px; padding: 0 15px; border: 0 !important; border-radius: 19px !important; display: inline-flex; align-items: center; gap: 7px;
     font: 600 14px 'Outfit', sans-serif !important; color: #fff; white-space: nowrap; cursor: pointer; margin: 0 !important;
-    background: var(--g-fill), var(--g-tint) !important; -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); box-shadow: var(--g-edge), 0 4px 14px rgba(0,0,0,.18) !important; }
+    background: var(--g-chip) !important; box-shadow: var(--g-edge) !important; }
   html.lg-ui body .lgp-chip.on { background: #FFD27A !important; color: var(--lg-ink); box-shadow: inset 0 1px 1px rgba(255,255,255,.7), 0 6px 16px rgba(226,164,60,.25) !important; }
   .lgp-chip[hidden] { display: none !important; }
   .lgp-shuffle { color: #FFD27A !important; }
@@ -583,7 +528,7 @@ html.lg-ui {
   html.lg-ui body #homeGrid .ad-card .ad-card-img:has(.trending-badge) .fresh-badge { display: none !important; }
   html.lg-ui body #homeGrid .ad-card .ad-card-img:has(.fresh-badge) .trending-badge { top: 12px; }
   html.lg-ui body #homeGrid .ad-card .fresh-badge, html.lg-ui body #homeGrid .ad-card .trending-badge { height: 28px; padding: 0 11px; display: inline-flex; align-items: center; font: 700 12.5px 'Outfit', sans-serif; color: #fff;
-    background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04)), rgba(5,18,23,.5) !important; -webkit-backdrop-filter: blur(7px) saturate(150%); backdrop-filter: blur(7px) saturate(150%); box-shadow: inset 0 0 0 .75px rgba(255,255,255,.3) !important; text-shadow: 0 1px 2px rgba(0,0,0,.55); animation: none !important; }
+    background: rgba(6,20,25,.66) !important; box-shadow: var(--g-edge) !important; text-shadow: none; animation: none !important; }
   html.lg-ui body #homeGrid .ad-card .fresh-badge::after, html.lg-ui body #homeGrid .ad-card .trending-badge::after { display: none !important; }      /* no breathing glow round a glass label */
   html.lg-ui body #homeGrid .ad-card .fav-btn { width: 40px; height: 40px; }
   html.lg-ui body #homeGrid .ad-card .ad-meta { gap: 6px; }
@@ -623,136 +568,23 @@ html.lg-ui {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   v4.5 — THE MATERIAL (js/liquid-glass.js §11) AND THE LENS (§12, js/liquid-lens.js)
-   Clear glass with a thin lit edge; the rim of the floating bar and tiles bends the page
-   behind it. The look comes from the Marine Workshop lab.
-   html.lg-tinted (?glass=tinted) = Apple's frostier "Tinted" look; default "Clear".
+   NOTHING INSIDE A PAGE BLURS. The app's older style sheets put a live blur on cards, chips, badges and
+   panels; each one is worked out again for every frame of a scroll. Only the ad page's contact bar, which
+   floats, keeps it. This one rule is what keeps the scroll smooth, so please keep it last word.
    ═══════════════════════════════════════════════════════════════════════════ */
-@media (max-width: 640px) {
-  html.lg-ui {
-    --lgx-body: blur(1.6px) saturate(150%) brightness(1.04);
-    --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), rgba(5,18,23,.2);
-    --lgx-ring: blur(.4px) saturate(145%) brightness(1.2);
-    /* the frosted middle: soft enough that letters behind don't fight the labels, clear enough to see a
-       headlight swirl through the bar.
-       Its brightness is squeezed (white paper comes out mid-grey, black a little lifted), so white and gold labels
-       read over anything. --f0/--f1/--f2: where the frost starts, and is full, from the top/bottom and the sides */
-    --lgx-frost: blur(4.5px) saturate(165%) contrast(.74) brightness(.79); --f0: 4px; --f1: 12px; --f2: 16px;
-    /* the edge line, measured from the iPhone dock: about 1px, half-bright along the top and bottom, almost
-       gone down the sides, and always tinted by what is behind it (so it never reads as a white outline) */
-    --lgx-line: rgba(255,255,255,.58), rgba(255,255,255,.4) 16%, rgba(205,225,255,.17) 34%, rgba(255,255,255,.1) 50%, rgba(255,230,205,.17) 66%, rgba(255,255,255,.34) 84%, rgba(255,255,255,.5);
-    --lgx-in: inset 0 1px 2px rgba(255,255,255,.1), inset 0 9px 14px -13px rgba(255,255,255,.3), inset 0 -10px 16px -14px rgba(0,0,0,.34);
-  }
-  html.lg-ui.lg-tinted {
-    --lgx-body: blur(10px) saturate(180%) brightness(1.06);
-    --lgx-fill: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.02)), rgba(8,20,26,.3);
-    --lgx-ring: blur(1px) saturate(160%) brightness(1.2);
-    --lgx-frost: blur(14px) saturate(190%) contrast(.5) brightness(.72); --f0: 0px; --f1: 7px; --f2: 9px;
-  }
-  /* our own floating pieces: the element is only the frame; each layer sees the page */
-  html.lg-ui .lgx-own { background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; will-change: auto !important; isolation: isolate;
-    box-shadow: 0 10px 28px -4px rgba(0,0,0,.34), 0 2px 7px rgba(0,0,0,.2) !important; }
-  html.lg-ui .lgx-own::before { display: none !important; }
-  html.lg-ui .lgx:not(.lgx-own) { isolation: isolate; }
-  .lgx-b, .lgx-t, .lgx-r, .lgx-e { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; font-style: normal; }
-  .lgx-r { z-index: -3; -webkit-backdrop-filter: var(--lgx-ring); backdrop-filter: var(--lgx-ring);
-    -webkit-mask: linear-gradient(180deg, #000 0, #000 2px, transparent 12px, transparent calc(100% - 12px), #000 calc(100% - 2px)),
-                  linear-gradient(90deg, #000 0, #000 2px, transparent 15px, transparent calc(100% - 15px), #000 calc(100% - 2px));
-    -webkit-mask-composite: source-over;
-            mask: linear-gradient(180deg, #000 0, #000 2px, transparent 12px, transparent calc(100% - 12px), #000 calc(100% - 2px)),
-                  linear-gradient(90deg, #000 0, #000 2px, transparent 15px, transparent calc(100% - 15px), #000 calc(100% - 2px));
-            mask-composite: add; }
-  .lgx-b { z-index: -2; -webkit-backdrop-filter: var(--lgx-body); backdrop-filter: var(--lgx-body); }
-  .lgx-t { z-index: -2; background: rgba(5,18,23,.2); -webkit-backdrop-filter: var(--lgx-frost); backdrop-filter: var(--lgx-frost); }
-  .lgx-e { z-index: -1; }
-  /* the floating pieces also lift the colour behind the line, like the dock */
-  html.lg-ui .lgx-own > .lgx-e::before { -webkit-backdrop-filter: brightness(1.55) saturate(1.5); backdrop-filter: brightness(1.55) saturate(1.5); }
-  .lgx-e::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.1px; background: linear-gradient(164deg, var(--lgx-line));
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-  /* the layers keep their shape whatever the piece does to its children
-     (e.g. ".lgd-mini > *" once gave them height 40, which hid the edge) */
-  html.lg-ui .lgx > i.lgx-b, html.lg-ui .lgx > i.lgx-t, html.lg-ui .lgx > i.lgx-r, html.lg-ui .lgx > i.lgx-e {
-    position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; min-width: 0 !important;
-    margin: 0 !important; padding: 0 !important; display: block !important; flex: none !important; border: 0 !important; border-radius: inherit !important;
-    background-color: transparent; box-shadow: none !important; transform: none !important; opacity: 1; }
-  html.lg-ui .lgx > i.lgx-b { background: var(--lgx-fill) !important; }
-  /* the frost is for the pieces that carry labels over the moving page: the bar, its tiles, the ad page's bar */
-  html.lg-ui .lgx > i.lgx-t { display: none !important; }
-  html.lg-ui #lgDock .lgx > i.lgx-t, html.lg-ui #page-detail .v3d-cta > i.lgx-t { display: block !important;
-    -webkit-mask: linear-gradient(180deg, transparent var(--f0), #000 var(--f1), #000 calc(100% - var(--f1)), transparent calc(100% - var(--f0))), linear-gradient(90deg, transparent var(--f0), #000 var(--f2), #000 calc(100% - var(--f2)), transparent calc(100% - var(--f0))); -webkit-mask-composite: source-in;
-            mask: linear-gradient(180deg, transparent var(--f0), #000 var(--f1), #000 calc(100% - var(--f1)), transparent calc(100% - var(--f0))), linear-gradient(90deg, transparent var(--f0), #000 var(--f2), #000 calc(100% - var(--f2)), transparent calc(100% - var(--f0))); mask-composite: intersect; }
-  html.lg-ui .lgx > i.lgx-e { box-shadow: var(--lgx-in) !important; }
+html.lg-ui body .page :not(.v3d-cta), html.lg-ui body .page *::before, html.lg-ui body .page *::after, html.lg-ui #lgTop .lg-circ { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
-  /* ── the bar: one piece of glass under two sets of labels. Scrolling down it slides and
-        shrinks into the capsule; the tabs fade out of it and the capsule's icons fade in. ── */
-  .lgd-pane { position: absolute; z-index: 0; left: 0; right: 72px; bottom: 0; height: 62px; border-radius: 31px;
-    transition: left .46s cubic-bezier(.3,1.22,.5,1), right .46s cubic-bezier(.3,1.22,.5,1), height .3s ease, bottom .3s ease; }
-  #lgDock > .lgd-pane { pointer-events: none; }
-  #lgDock.merged .lgd-pane { left: calc(50% - 136px); right: calc(50% - 136px); height: 56px; bottom: 3px; }
-  html.lg-ui #lgDock .lgd-tabs, html.lg-ui #lgDock .lgd-mini { background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-  html.lg-ui #lgDock .lgd-tabs::before, html.lg-ui #lgDock .lgd-mini::before { display: none !important; }
-  html.lg-ui #lgDock .lgd-tabs { z-index: 1; transition: transform .4s cubic-bezier(.3,1.2,.5,1), opacity .2s ease .08s; }
-  html.lg-ui #lgDock.merged .lgd-tabs { transform: scaleX(.72); transition-delay: 0s; }
-  html.lg-ui #lgDock .lgd-mini { transform: scale(.88); transition: transform .4s cubic-bezier(.3,1.2,.5,1), opacity .16s ease; }
-  html.lg-ui #lgDock.merged .lgd-mini { transform: none; transition-delay: .1s; }
-  html.lg-ui .lgd-mini .lgd-mgas, html.lg-ui .lgd-mini .lgd-mask { background: none !important; }
-  html.lg-ui .lgd-mini .lgd-cur { background: rgba(255,255,255,.1) !important; box-shadow: inset 0 .75px 0 rgba(255,255,255,.3), inset 0 -.75px 0 rgba(255,255,255,.16); }
-  html.lg-ui .lgd-mini .lgd-mgas b { color: #FFD27A; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
-  #lgDock.merged .lgd-plus { box-shadow: 0 0 0 1px rgba(255,255,255,.3), 0 6px 14px rgba(0,0,0,.35), inset 0 1px 1px rgba(255,255,255,.8); }
+/* NOTHING ANIMATES FOR EVER out of sight. An endless animation makes the browser go over its styles on every frame,
+   even below the screen: the closed chat's sound bars and the spinner at the very end of the feed cost more than
+   all the scrolling work together. The bars move while the chat is open; the end of the feed just says it is loading. */
+html.lg-ui .ai-sheet:not(.open) .v3-bars i { animation: none; }
+html.lg-ui .home-more-note::before { display: none; }
 
-  /* resting, the open tab sits on a soft patch of light; under your finger it lifts into a clear lens */
-  html.lg-ui .lgd-lens { border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.15), rgba(255,255,255,.09)), rgba(5,18,23,.24); box-shadow: inset 0 .5px 0 rgba(255,255,255,.22); }
-  html.lg-ui .lgd-lens.lift { background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.01)); -webkit-backdrop-filter: none; backdrop-filter: none;
-    box-shadow: inset 0 1px 1px rgba(255,255,255,.6), inset 0 -1px 1px rgba(255,255,255,.38), inset 0 0 0 .6px rgba(255,255,255,.22), 0 8px 22px rgba(0,0,0,.32); }
-
-  /* under the frost: a breath of softness over the whole piece, bent rim included, so letters folded into
-     the rim melt into colour instead of reading as scraps of type */
-  html.lg-ui .lgd-tile, html.lg-ui .lgd-pane { --lgx-body: blur(1.3px) saturate(155%) brightness(.95); --lgx-fill: linear-gradient(180deg, rgba(5,18,23,.14), rgba(5,18,23,.22)); }
-
-  /* the tiles sit over a section heading at the top of home: softer still */
-  html.lg-ui .lgd-tile { --lgx-frost: blur(10px) saturate(165%) contrast(.7) brightness(.76); --f0: 2px; --f1: 9px; --f2: 11px; }
-  /* the ad page's bar sits over writing: the frost reaches further out */
-  html.lg-ui body #page-detail .v3d-cta.lgx-own { --lgx-body: blur(1.4px) saturate(140%); --lgx-fill: rgba(5,18,23,.18); --f0: 0px; --f1: 8px; --f2: 9px; background: none !important; box-shadow: 0 10px 28px -4px rgba(0,0,0,.4), 0 2px 7px rgba(0,0,0,.2) !important;
-    animation-fill-mode: backwards !important; }   /* an animation that holds its end state cuts the glass off from the page behind it (Chrome) */
-
-  /* ── the lens. .yl holds the bent picture (iPhone); on Chrome the rim layer bends the live page.
-        Either way it shows only round the rim: the middle is the real page behind the bar. ── */
-  html.lg-ui .yl { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; z-index: -3; pointer-events: none; -webkit-user-select: none; user-select: none; transform: translateZ(0); opacity: 0; transition: opacity .3s ease; text-align: initial; }
-  html.lg-ui .yl-on > .yl { opacity: 1; }
-  html.lg-ui .yl-on > i.lgx-r { transition: opacity .3s ease; }
-  /* nothing true to show in the rim just now: plain clear glass (js/liquid-lens.js) */
-  html.lg-ui .yl-out > .yl { opacity: 0; transition-duration: .12s; }
-  html.lg-ui .yl-p { position: absolute; inset: 0; }
-  html.lg-ui .yl-w { position: absolute; inset: 0; overflow: hidden; contain: strict; background: var(--lg-bg); }
-  html.lg-ui .yl-g { position: absolute; left: 0; top: 0; }
-  html.lg-ui .yl-h { all: initial; position: absolute; left: 0; top: 0; display: block; }
-  html.lg-ui .yl, html.lg-ui .yl-on > i.lgx-r {
-    --m1: linear-gradient(180deg, #000 0, #000 14px, transparent 20px, transparent calc(100% - 20px), #000 calc(100% - 14px));
-    --m2: linear-gradient(90deg, #000 0, #000 18px, transparent 26px, transparent calc(100% - 26px), #000 calc(100% - 18px));
-    -webkit-mask: var(--m1), var(--m2); -webkit-mask-composite: source-over; mask: var(--m1), var(--m2); mask-composite: add; }
-  html.lg-ui .yl-drop > .yl, html.lg-ui .yl-drop > i.lgx-r {
-    --m3: linear-gradient(90deg, transparent calc(var(--dx) - 1px), #000 var(--dx), #000 calc(var(--dx) + var(--dw)), transparent calc(var(--dx) + var(--dw) + 1px));
-    -webkit-mask: var(--m1), var(--m2), var(--m3); -webkit-mask-composite: source-over; mask: var(--m1), var(--m2), var(--m3); mask-composite: add; }
-  html.lg-ui .yl-on > i.lgx-r { -webkit-backdrop-filter: var(--yl); backdrop-filter: var(--yl); }
-  html.lg-ui .yl-on:has(> .yl) > i.lgx-r { display: none !important; }
-  /* over a wall of writing only the very edge bends */
-  html.lg-ui body #page-detail .v3d-cta.yl-on > .yl, html.lg-ui body #page-detail .v3d-cta.yl-on > i.lgx-r {
-    --m1: linear-gradient(180deg, #000 0, #000 3px, transparent 9px, transparent calc(100% - 9px), #000 calc(100% - 3px));
-    --m2: linear-gradient(90deg, #000 0, #000 5px, transparent 12px, transparent calc(100% - 12px), #000 calc(100% - 5px)); }
-
-  /* Android Chrome bends the home header's own glass too */
-  html.lg-ui.lg-refract .lg-search > .lgx-b, html.lg-ui.lg-refract .lg-parish > .lgx-b { -webkit-backdrop-filter: var(--lgx-body) url(#lgPill); backdrop-filter: var(--lgx-body) url(#lgPill); }
-  html.lg-ui.lg-refract .lg-circ > .lgx-b { -webkit-backdrop-filter: var(--lgx-body) url(#lgCircle); backdrop-filter: var(--lgx-body) url(#lgCircle); }
-  /* labels stay readable on the clear glass over a bright photo */
-  html.lg-ui .lgd-tab, html.lg-ui .lgd-tile, html.lg-ui .lgd-mini, html.lg-ui .lg-search { text-shadow: 0 1px 2px rgba(0,0,0,.6), 0 0 10px rgba(0,0,0,.42); }
-  html.lg-ui .lgd-tab svg, html.lg-ui .lgd-mini svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+/* no blur wanted, or a phone that can't spare it: the same bars, nearly solid */
+@media (prefers-reduced-transparency: reduce) {
+  html.lg-ui #lgTop, html.lg-ui #lgDock .lgd-tabs, html.lg-ui #lgDock .lgd-mini, html.lg-ui #lgDock .lgd-tile, html.lg-ui body #page-detail .v3d-cta { background: #10262C !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
-@media (max-width: 640px) and (prefers-reduced-transparency: reduce) {
-  .lgx-b { background: #10262C !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-  html.lg-ui .lgx > i.lgx-r, html.lg-ui .lgx > i.lgx-t, html.lg-ui #lgDock .lgx > i.lgx-t, html.lg-ui #page-detail .v3d-cta > i.lgx-t { display: none !important; }
-}
-@media print { html.lg-ui .yl { display: none; } }
+html.lg-ui.perf-lite #lgTop, html.lg-ui.perf-lite #lgDock .lgd-tabs, html.lg-ui.perf-lite #lgDock .lgd-mini, html.lg-ui.perf-lite #lgDock .lgd-tile, html.lg-ui.perf-lite body #page-detail .v3d-cta { background: rgba(10,30,36,.95) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    COMPUTERS AND TABLETS (wider than 640px) — js/liquid-glass.js §9
@@ -763,7 +595,7 @@ html.lg-ui {
    ═══════════════════════════════════════════════════════════════════════════ */
 html.lg-ui .lgk-word { display: none; }
 @media (min-width: 641px) {
-  #lgTop, #lgDock, #lgFilters, .lg-bend, .lg-ithumb, .lg-athumb, .lg-tbg, .lg-handle, .lg-count { display: none !important; }
+  #lgTop, #lgDock, .lg-ithumb, .lg-athumb, .lg-tbg, .lg-handle, .lg-count { display: none !important; }
   #lgHome:not(.lg-desk) { display: none !important; }
 
   html.lg-ui body { background: radial-gradient(1100px 760px at -6% -8%, rgba(43,179,163,.26), rgba(43,179,163,0) 65%),
@@ -781,7 +613,6 @@ html.lg-ui .lgk-word { display: none; }
     background: linear-gradient(135deg, rgba(255,255,255,.85), rgba(255,255,255,.18) 18%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 62%, rgba(255,255,255,.18) 82%, rgba(255,255,255,.55));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
   html.lg-ui body > nav::after { display: none !important; }
-  html.lg-ui.lg-refract body > nav { -webkit-backdrop-filter: blur(14px) saturate(170%) url(#lgWide); backdrop-filter: blur(14px) saturate(170%) url(#lgWide); }
 
   /* ── header ── */
   html.lg-ui body > nav { position: sticky !important; top: 16px !important; z-index: 900; display: flex !important; align-items: center; gap: 14px;
@@ -917,11 +748,11 @@ html.lg-ui .lgk-word { display: none; }
   html.lg-ui body #homeGrid .ad-card .ad-dots { display: none !important; }
   html.lg-ui body #homeGrid .ad-card .fresh-badge { position: absolute; top: 10px !important; left: 10px !important; right: auto !important; bottom: auto !important; height: 26px; padding: 0 10px !important; border-radius: 13px !important;
     display: inline-flex; align-items: center; font: 700 12px 'Outfit', sans-serif !important; color: #FFD27A !important; border: 0 !important;
-    background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.03)), rgba(0,0,0,.24) !important; -webkit-backdrop-filter: blur(6px) saturate(165%); backdrop-filter: blur(6px) saturate(165%);
+    background: rgba(6,20,25,.6) !important;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 0 0 .5px rgba(255,255,255,.22) !important; animation: none !important; }
   html.lg-ui body #homeGrid .ad-card .fav-btn, html.lg-ui body #homeGrid .ad-card .ad-strip-nav {
     border: 0 !important; color: #fff !important; display: flex; align-items: center; justify-content: center; padding: 0 !important; cursor: pointer;
-    background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.03)), rgba(0,0,0,.22) !important; -webkit-backdrop-filter: blur(6px) saturate(165%); backdrop-filter: blur(6px) saturate(165%);
+    background: rgba(6,20,25,.52) !important;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 0 0 .5px rgba(255,255,255,.22), 0 4px 14px rgba(0,0,0,.25) !important; }
   html.lg-ui body #homeGrid .ad-card .fav-btn { position: absolute; top: 10px !important; right: 10px !important; width: 38px !important; height: 38px !important; border-radius: 19px !important; }
   html.lg-ui body #homeGrid .ad-card .ad-strip-nav { width: 34px !important; height: 34px !important; border-radius: 17px !important; opacity: 0; transition: opacity .2s; }
@@ -956,13 +787,13 @@ html.lg-ui .lgk-word { display: none; }
   html.lg-ui body .lgk-d .v3d-hero .gallery-dots { display: none !important; }
   html.lg-ui body .lgk-d .v3d-hero .gallery-nav { width: 52px !important; height: 52px !important; border-radius: 26px !important; font-size: 26px !important; color: #fff !important; border: 0 !important;
     top: 50% !important; transform: translateY(-50%) !important; display: flex !important; align-items: center; justify-content: center;
-    background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.03)), rgba(0,0,0,.22) !important; -webkit-backdrop-filter: blur(6px) saturate(165%); backdrop-filter: blur(6px) saturate(165%);
+    background: rgba(6,20,25,.52) !important;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 0 0 .5px rgba(255,255,255,.22), 0 4px 14px rgba(0,0,0,.25) !important; }
   html.lg-ui body .lgk-d .v3d-hero .gallery-prev { left: 18px !important; }
   html.lg-ui body .lgk-d .v3d-hero .gallery-next { right: 18px !important; }
   html.lg-ui body .lgk-d .v3d-bar { top: 18px !important; left: 18px !important; right: 18px !important; }
   html.lg-ui body .lgk-d .v3d-circ, html.lg-ui body .lgk-d .v3d-count {
-    background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.03)), rgba(0,0,0,.22) !important; -webkit-backdrop-filter: blur(6px) saturate(165%); backdrop-filter: blur(6px) saturate(165%);
+    background: rgba(6,20,25,.52) !important;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 0 0 .5px rgba(255,255,255,.22), 0 4px 14px rgba(0,0,0,.25) !important; border: 0 !important; color: #fff !important; }
   html.lg-ui body .lgk-d .v3d-count { left: 50% !important; right: auto !important; transform: translateX(-50%); bottom: 18px !important; }
   html.lg-ui body .lgk-d .v3d-hero .gallery-slide { position: relative; background: #0B1E23 !important; }
@@ -1024,7 +855,6 @@ html.lg-ui .lgk-word { display: none; }
   html.lg-ui body .lgk-dside .v3d-cta .v3d-wa::after { content: "WhatsApp"; }
   html.lg-ui body .lgk-dside .v3d-cta .v3d-call { grid-area: c; }
   html.lg-ui body .lgk-dside .v3d-cta .v3d-call::after { content: "Call"; }
-  html.lg-ui body .lgk-dside .v3d-cta > .lg-bend { display: none !important; }
   html.lg-ui body .lgk-dside .v3d-seller { margin: 4px 0 0 !important; padding: 18px 0 0 !important; border: 0 !important; border-top: 1px solid rgba(255,255,255,.08) !important; border-radius: 0 !important;
     background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   html.lg-ui body .lgk-dside .yat-meet { margin: 0 !important; padding: 14px 16px !important; border-radius: 18px !important; background: rgba(255,255,255,.05) !important; border: 0 !important;
@@ -1070,24 +900,7 @@ html.lg-ui .lgk-word { display: none; }
   .lgk-pick img, html.lg-ui body #homeGrid .ad-card .ad-card-img img, #lgHome .lg-cat-r { transition: none !important; }
 }
 
-/* the iPhone bend (js/liquid-glass.js §8): a canvas just above the glass fill,
-   under the rim line and the labels */
-.lg-bend { display: none; }
-@media (max-width: 640px) {
-  html.lg-ui.lg-bend-on .lg-bend-host { isolation: isolate; }
-  html.lg-ui.lg-bend-on .lg-bend { display: block; position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; z-index: -2; pointer-events: none; transition: opacity .12s linear;
-    filter: blur(.5px) saturate(1.2) brightness(.92); }
-  /* like Apple's dim under clear glass: small buttons on photos stay readable on a bright sky */
-  html.lg-ui.lg-bend-on .v3d-circ > .lg-bend, html.lg-ui.lg-bend-on .fav-btn > .lg-bend, html.lg-ui.lg-bend-on .v3s-heart > .lg-bend,
-  html.lg-ui.lg-bend-on .ad-contact-btn > .lg-bend, html.lg-ui.lg-bend-on .gallery-dots > .lg-bend { filter: saturate(1.2) brightness(.8); }
-}
-
-/* accessibility settings win: solid surfaces, no motion */
-@media (max-width: 640px) and (prefers-reduced-transparency: reduce) {
-  html.lg-ui .lg-pill, html.lg-ui .lg-circ, html.lg-ui #lgTop, html.lg-ui .lgd-tabs, html.lg-ui .lgd-mini, html.lg-ui .lgd-tile, html.lg-ui body .v3d-cta,
-  html.lg-ui body .v3d-circ, html.lg-ui body .ad-card .fav-btn, html.lg-ui body .ad-card .ad-contact-btn {
-    background: #10262C !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-}
+/* accessibility: no motion */
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
   html.lg-ui .lg-pill, html.lg-ui .lg-circ, .lg-cat-r, #lgTop, .lgd-tiles, html.lg-ui .lgd-tabs, html.lg-ui .lgd-mini, .lgd-plus { transition: none; }
 }

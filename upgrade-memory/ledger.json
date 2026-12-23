@@ -783,30 +783,57 @@
       "status": "active",
       "since": "v4.4",
       "area": "Design",
-      "title": "Liquid Glass is a material, not a copy of the page",
-      "problem": "Drawing the photos behind the floating bars into a canvas inside them (to fake the bend on iPhone) lagged the scroll, and even when in step it looked like a video playing inside the pill rather than glass.",
-      "fix": "js/liquid-glass.js §11 + THE MATERIAL block in liquid-glass.css: our floating pieces (the dock's .lgd-pane, tiles, search, header buttons, the ad page bar) are frames holding layers — .lgx-b body (barely blurred, light veil), .lgx-t frost over the middle of the pieces that carry labels (always on; --lgx-frost squeezes brightness so white paper comes out mid-grey; it stops 4-12px short of the edge so the rim stays clear), .lgx-r rim, .lgx-e hairline of light. App buttons get the hairline over their own glass. Canvas bend is kept only for buttons that sit on a photo and move with it. Apple's Clear/Tinted choice via ?glass= (html.lg-tinted). v4.5 replaced the painted 3D bevel images with the hairline and added the lens (see liquid-lens-rim-bend).",
-      "rule": "The middle of a floating bar must always be the live page (backdrop), never a drawn copy. Don't give the frame of a layered piece its own backdrop-filter, opacity<1 at rest, filter, mask, will-change or an animation that fills forwards (any of these cuts its layers off from the page). Labels must read over the worst photo there is: a white flyer full of print. Don't try to detect what is behind the glass and switch the frost on for it: that came too late while scrolling and could not see words inside a photo (recording, 22 Dec 2026).",
+      "title": "Glass is plain blur, and it scrolls smoothly",
+      "problem": "Five versions tried to bend the page behind the bars like the iPhone dock (canvas copies, SVG displacement, a bent copy of the page in a shadow root). Every one lagged, froze or trailed on his iPhone, and the layers they needed piled up: 20 live blurs at the top of home, two more over every photo. On 22 Dec 2026 he said: still laggy, just make it blur.",
+      "fix": "liquid-glass.css only: one backdrop-filter layer (--g-blur over --g-tint) on what floats over the moving page: #lgTop, the dock's tabs, capsule and tiles, the ad page's contact bar, a chat's bars. Everything inside a .page is forced to no blur. The bar folds into the capsule with transform and opacity. On a processor slowed 6x the feed went from 15 to 46 frames a second.",
+      "rule": "Don't bring back bending, page copies, SVG filters or stacked glass layers, however good they look in a screenshot. A new live blur is only for something that floats, one layer, no mask. White labels must read over a white flyer from the tint alone (4.5 to 1). Measure with harness/cost.py and harness/layers.py before and after any change to the look.",
       "guards": [
         {
           "type": "contains",
-          "file": "js/liquid-glass.js",
-          "text": "function glassify"
+          "file": "liquid-glass.css",
+          "text": "--g-blur: blur("
         },
         {
           "type": "contains",
           "file": "liquid-glass.css",
-          "text": "--lgx-line:"
+          "text": "html.lg-ui body .page :not(.v3d-cta), html.lg-ui body .page *::before"
         },
         {
-          "type": "contains",
+          "type": "absent",
           "file": "liquid-glass.css",
-          "text": "--lgx-frost:"
+          "text": "url(#"
         },
         {
           "type": "absent",
           "file": "js/liquid-glass.js",
-          "text": "function overWords"
+          "text": "drawImage"
+        },
+        {
+          "type": "absent",
+          "file": "js/liquid-glass.js",
+          "text": "feDisplacementMap"
+        }
+      ]
+    },
+    {
+      "id": "no-endless-animation-out-of-sight",
+      "status": "active",
+      "since": "v4.5",
+      "area": "Performance",
+      "title": "Nothing animates for ever out of sight",
+      "problem": "The sound bars in the closed AI chat and the spinner at the very end of the feed ran on every page, all the time. An endless animation makes the browser go over its styles on every frame; together they cost more than all the scrolling work.",
+      "fix": "liquid-glass.css: .ai-sheet:not(.open) .v3-bars i has no animation, .home-more-note::before is not shown.",
+      "rule": "An infinite animation must stop when its element is closed or off the screen. Check with document.getAnimations() (harness/anims2.py).",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "liquid-glass.css",
+          "text": ".ai-sheet:not(.open) .v3-bars i { animation: none; }"
+        },
+        {
+          "type": "contains",
+          "file": "liquid-glass.css",
+          "text": ".home-more-note::before { display: none; }"
         }
       ]
     },
@@ -815,20 +842,15 @@
       "status": "active",
       "since": "v4.5",
       "area": "Design",
-      "title": "A photo softens behind the title and price on it",
+      "title": "Titles on photos sit on a dark foot",
       "problem": "Many ads are flyers full of their own print. The card's title and price sat on top of those words with only a dark fade between, so neither could be read, and the Contact button showed a bent bit of the flyer behind its label.",
-      "fix": "liquid-glass.css §4: .ad-card-img::after blurs the bottom 188px of the photo (116px in the two-column grid) with a mask that fades it in. It belongs to the photo, not the text box, so the text can never be part of what is blurred. js/liquid-lens.js soften() does the same to the small pictures in the glass rim.",
-      "rule": "Text on a member's photo needs the photo softened behind it, not just darkened. Off for html.perf-lite.",
+      "fix": "liquid-glass.css §4: the card's text sits on a gradient that is 80% dark behind the title and 94% at the bottom. (A live blur there read a little better but was the most expensive thing on the page: 1.2 million pixels a frame.)",
+      "rule": "Text on a member's photo needs a dark foot under it, not just a shadow. No live blur on cards.",
       "guards": [
         {
           "type": "contains",
           "file": "liquid-glass.css",
-          "text": "body .ad-card .ad-card-img::after { content"
-        },
-        {
-          "type": "contains",
-          "file": "js/liquid-lens.js",
-          "text": "function soften"
+          "text": "rgba(3,12,16,.8) 50%, rgba(3,12,16,.94) 100%"
         }
       ]
     },
@@ -856,7 +878,7 @@
     },
     {
       "id": "glass-layers-immune-to-child-rules",
-      "status": "active",
+      "status": "retired",
       "since": "v4.4",
       "area": "Design",
       "title": "Glass layers must not pick up a piece's child rules",
@@ -869,7 +891,11 @@
           "file": "liquid-glass.css",
           "text": "html.lg-ui .lgx > i.lgx-b, html.lg-ui .lgx > i.lgx-t, html.lg-ui .lgx > i.lgx-r, html.lg-ui .lgx > i.lgx-e"
         }
-      ]
+      ],
+      "retired": {
+        "reason": "replaced by plain blur (plain-blur-scrolls-smoothly): bending the page behind the bars lagged on his iPhone in every version, and he asked for blur",
+        "date": "2026-12-23"
+      }
     },
     {
       "id": "snap-post-owner-only",
@@ -900,7 +926,7 @@
     },
     {
       "id": "liquid-lens-rim-bend",
-      "status": "active",
+      "status": "retired",
       "since": "v4.5",
       "area": "Design",
       "title": "The rim of the glass bends the page behind it, on iPhone too",
@@ -933,7 +959,11 @@
           "file": "js/liquid-lens.js",
           "text": "put(eD, -9, -9"
         }
-      ]
+      ],
+      "retired": {
+        "reason": "replaced by plain blur (plain-blur-scrolls-smoothly): bending the page behind the bars lagged on his iPhone in every version, and he asked for blur",
+        "date": "2026-12-23"
+      }
     },
     {
       "id": "sign-in-tells-the-truth",
@@ -1013,7 +1043,7 @@
     },
     {
       "id": "lens-never-blocks-scroll",
-      "status": "active",
+      "status": "retired",
       "since": "v4.5",
       "area": "Performance",
       "title": "The glass never does heavy work in one go",
@@ -1036,11 +1066,15 @@
           "file": "js/liquid-lens.js",
           "text": "createElement('img')"
         }
-      ]
+      ],
+      "retired": {
+        "reason": "replaced by plain blur (plain-blur-scrolls-smoothly): bending the page behind the bars lagged on his iPhone in every version, and he asked for blur",
+        "date": "2026-12-23"
+      }
     },
     {
       "id": "lens-never-judges-by-frame-rate",
-      "status": "active",
+      "status": "retired",
       "since": "v4.5",
       "area": "Performance",
       "title": "The bend never switches itself off because frames are slow",
@@ -1068,7 +1102,11 @@
           "file": "js/liquid-glass.js",
           "text": "function lensCheck"
         }
-      ]
+      ],
+      "retired": {
+        "reason": "replaced by plain blur (plain-blur-scrolls-smoothly): bending the page behind the bars lagged on his iPhone in every version, and he asked for blur",
+        "date": "2026-12-23"
+      }
     }
   ]
 }

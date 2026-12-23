@@ -5,27 +5,25 @@
 > Do not edit by hand — it regenerates itself on every commit and on
 > push to main (`npm run changelog` refreshes it manually).
 
-## 🔍 v4.5 — Clearer glass (Dec 22, 2026) · latest
+## ⚡ v4.5 — Smoother, simpler glass (Dec 22, 2026) · latest
 
-On phones, the bars are now like real glass: softly frosted in the middle so the labels are easy to read, with a clear, bright edge that bends the photos behind it like a lens, on iPhone too.
+The bars are now plain frosted glass, like the ones in iPhone apps. Scrolling is much smoother, and the labels are easy to read over any photo.
 
-- New: the bottom bar, the gas and Ask tiles and the contact bar on ads are glass, and their edges bend what is behind them
-- New: the middle of the glass is softly frosted, so the labels are easy to read over any photo or flyer
-- New: a photo softens behind its title and price, so they are easy to read even on a flyer full of writing
-- New: the tab bar now shrinks into the small pill as one piece of glass
+- Smoother: the bars are plain frosted glass, and the phone has far less to redraw while you scroll
+- New: titles and prices on photos sit on a darker foot, so they are easy to read even on a flyer full of writing
+- Fixed: in the two-across view, titles are no longer cut off
 - Fixed: "Continue with Google" under the comments was too pale to read
 - Fixed: the Trending label was hard to read on a white car
 - Fixed: signing in now shows on the home screen straight away, and if a sign-in fails you are told why
 - New: a "Forgot password?" link now lets you choose a new password
 - Easier sign-in: "Continue with Google" comes first, because that is how most members joined
-- Fixed: the bending edge switched itself off on iPhones in Low Power Mode
 - Fixed: seller pages now show when the seller joined
 - Fixed: Edit profile can now set or change your password, also if you joined with Google
 - Fixed: when you change your name, your ads show the new one
 
 ## 🫧 v4.4 — A new look: Liquid Glass (Dec 17, 2026)
 
-Yaad Adz has a new design. The home screen opens with a pick of the day, the newest listings in the busiest category and what is popular in your parish. Buttons and bars are made of clear glass that bends the photos behind it, like the latest iPhone. The tab bar shows today\u2019s gas price and Ask Yaad Brain, and folds into one small pill while you scroll so you see more photos. Ads open as a full-screen photo with the details on a glass sheet.
+Yaad Adz has a new design. The home screen opens with a pick of the day, the newest listings in the busiest category and what is popular in your parish. Buttons and bars are made of glass, like the latest iPhone. The tab bar shows today\u2019s gas price and Ask Yaad Brain, and folds into one small pill while you scroll so you see more photos. Ads open as a full-screen photo with the details on a glass sheet.
 
 - New: home screen with a pick of the day, a "New in" row and a popular list you can set to your parish
 - New: round category buttons that show a photo from that category
@@ -37,11 +35,8 @@ Yaad Adz has a new design. The home screen opens with a pick of the day, the new
 - New on phones: the glass reacts — buttons swell and light up under your finger, and the edges catch the light as you scroll
 - New on phones: a drop of glass slides to the tab you pick; press and drag along the tab bar to move it
 - Cleaner feed: order, Hide sold and Shuffle in one row, and one badge per listing
-- New glass on phones: a lit, rounded 3D edge and a bright rim where the edge catches the light, built into the page so it moves exactly with your finger — no more picture-in-a-pill
-- Two looks, like iOS 26.1: Clear (default) or Tinted — open yaadadz.com/?glass=tinted to try the frostier one (?glass=clear to go back)
 - Smoother: the tab bar folds faster, and the tab drop moves the moment you tap
 - Tidier: the gas and Ask tiles stay at the top of home, Recently viewed sits above the feed with even-sized photos, and the top bar fades the page more under the title
-- Fixed: iPhones were getting the simple frosted version — they now get the full glass, clear in the middle and bending what is behind it at the edges like Safari\u2019s own bar
 - Prefer the old look? Open yaadadz.com/?ui=classic (or use the link at the end of the feed)
 
 ## 🛡️ v4.3 — Safer deals and prices in US dollars (Dec 16, 2026)

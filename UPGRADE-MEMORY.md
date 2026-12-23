@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 179 · release v4.5 · package 4.4.0. The site never goes below these.
+**High-water mark:** build 180 · release v4.5 · package 4.4.0. The site never goes below these.
 
-40 active memories, 120 guards, 0 retired.
+37 active memories, 109 guards, 4 retired.
 
 ## Accessibility
 
@@ -107,21 +107,21 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Rule:** Keep press effects on the scale property (or WAAPI), not transform. Keep --lg-a updates on a few containers, not :root, and skip them on perf-lite and Reduce Motion. Don't request DeviceOrientation permission.
 - **Guards:** 2
 
-### Liquid Glass is a material, not a copy of the page  `liquid-glass-material`
+### Glass is plain blur, and it scrolls smoothly  `liquid-glass-material`
 
 - **Since:** v4.4
-- **Problem:** Drawing the photos behind the floating bars into a canvas inside them (to fake the bend on iPhone) lagged the scroll, and even when in step it looked like a video playing inside the pill rather than glass.
-- **Fix:** js/liquid-glass.js §11 + THE MATERIAL block in liquid-glass.css: our floating pieces (the dock's .lgd-pane, tiles, search, header buttons, the ad page bar) are frames holding layers — .lgx-b body (barely blurred, light veil), .lgx-t frost over the middle of the pieces that carry labels (always on; --lgx-frost squeezes brightness so white paper comes out mid-grey; it stops 4-12px short of the edge so the rim stays clear), .lgx-r rim, .lgx-e hairline of light. App buttons get the hairline over their own glass. Canvas bend is kept only for buttons that sit on a photo and move with it. Apple's Clear/Tinted choice via ?glass= (html.lg-tinted). v4.5 replaced the painted 3D bevel images with the hairline and added the lens (see liquid-lens-rim-bend).
-- **Rule:** The middle of a floating bar must always be the live page (backdrop), never a drawn copy. Don't give the frame of a layered piece its own backdrop-filter, opacity<1 at rest, filter, mask, will-change or an animation that fills forwards (any of these cuts its layers off from the page). Labels must read over the worst photo there is: a white flyer full of print. Don't try to detect what is behind the glass and switch the frost on for it: that came too late while scrolling and could not see words inside a photo (recording, 22 Dec 2026).
-- **Guards:** 4
+- **Problem:** Five versions tried to bend the page behind the bars like the iPhone dock (canvas copies, SVG displacement, a bent copy of the page in a shadow root). Every one lagged, froze or trailed on his iPhone, and the layers they needed piled up: 20 live blurs at the top of home, two more over every photo. On 22 Dec 2026 he said: still laggy, just make it blur.
+- **Fix:** liquid-glass.css only: one backdrop-filter layer (--g-blur over --g-tint) on what floats over the moving page: #lgTop, the dock's tabs, capsule and tiles, the ad page's contact bar, a chat's bars. Everything inside a .page is forced to no blur. The bar folds into the capsule with transform and opacity. On a processor slowed 6x the feed went from 15 to 46 frames a second.
+- **Rule:** Don't bring back bending, page copies, SVG filters or stacked glass layers, however good they look in a screenshot. A new live blur is only for something that floats, one layer, no mask. White labels must read over a white flyer from the tint alone (4.5 to 1). Measure with harness/cost.py and harness/layers.py before and after any change to the look.
+- **Guards:** 5
 
-### A photo softens behind the title and price on it  `card-photo-foot-softened`
+### Titles on photos sit on a dark foot  `card-photo-foot-softened`
 
 - **Since:** v4.5
 - **Problem:** Many ads are flyers full of their own print. The card's title and price sat on top of those words with only a dark fade between, so neither could be read, and the Contact button showed a bent bit of the flyer behind its label.
-- **Fix:** liquid-glass.css §4: .ad-card-img::after blurs the bottom 188px of the photo (116px in the two-column grid) with a mask that fades it in. It belongs to the photo, not the text box, so the text can never be part of what is blurred. js/liquid-lens.js soften() does the same to the small pictures in the glass rim.
-- **Rule:** Text on a member's photo needs the photo softened behind it, not just darkened. Off for html.perf-lite.
-- **Guards:** 2
+- **Fix:** liquid-glass.css §4: the card's text sits on a gradient that is 80% dark behind the title and 94% at the bottom. (A live blur there read a little better but was the most expensive thing on the page: 1.2 million pixels a frame.)
+- **Rule:** Text on a member's photo needs a dark foot under it, not just a shadow. No live blur on cards.
+- **Guards:** 1
 
 ### Recently viewed cards keep their width; tiles only at the top of home  `recent-strip-and-dock-overlap`
 
@@ -130,22 +130,6 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** Phone CSS: .recent-card flex 0 0 150px, min-width 0, photo 150×112, title ellipsis, scroll-padding on the row; render() moves #recentStrip into #lgHome before the feed heading (kept by reference across re-renders). §5 setDeep(): past the feed heading the dock drops its tiles (#lgDock.deep). Glass saturate 140%, rim 135%. Stronger #lgTop scroll-edge fade.
 - **Rule:** A flex card with overflow:visible needs min-width:0 or its content sets its width. Keep the tiles to the top of home.
 - **Guards:** 2
-
-### Glass layers must not pick up a piece's child rules  `glass-layers-immune-to-child-rules`
-
-- **Since:** v4.4
-- **Problem:** The folded tab-bar capsule styles every direct child (.lgd-mini > * { height: 40px; border: 0; border-radius: 20px }), which also hit the injected .lgx-b/.lgx-r/.lgx-e layers: the glass shrank to 40px inside a 56px pill (icons poked out below) and border: 0 removed the bevel. The gold + button's glow also bled into the capsule as a yellow band.
-- **Fix:** High-specificity !important geometry for .lgx > i.lgx-* (absolute, inset 0, auto size, inherit radius). Folded capsule: slightly frostier/dimmer body, no grey bubbles around gas/Ask, + loses its gold glow while folded.
-- **Rule:** Any '> *' rule on a glass piece must not be allowed to resize the .lgx layers — keep the !important block in liquid-glass.css.
-- **Guards:** 1
-
-### The rim of the glass bends the page behind it, on iPhone too  `liquid-lens-rim-bend`
-
-- **Since:** v4.5
-- **Problem:** WebKit ignores SVG filters in backdrop-filter (bug 245510), so on iPhone the bars could only blur. Two earlier canvas versions trailed the scroll and read as a video inside the pill. The Marine Workshop lab solved it with a page copy inside the bar bent by an SVG displacement filter.
-- **Fix:** js/liquid-lens.js (from the lab's glass.js), loaded by js/liquid-glass.js §12 on phones only. iPhone (iOS 18+): a copy of the page in a closed shadow root, clipped, lined up and bent, under the tab bar / folded capsule only (.lgd-pane, one piece that changes shape); the tiles and the ad page bar are plain glass there. Chrome/Android: the same lens on the live backdrop for all of them. Only the RIM shows the copy (CSS mask on .yl); frames are drawn two frames ahead (ahead); card heights are followed because content-visibility:auto resizes off-screen cards without a page change (heights). Look measured from the iPhone dock: band 20 / pull 30, the rim softened by 1.3px so folded letters melt into colour, a 1px edge line that is half-bright on top, nearly gone at the sides and tinted by the backdrop.
-- **Rule:** Clip first, bend second (.yl-w inside .yl-p) or WebKit sizes the filter by the whole page. Move the copy with left/top, never transform. No blur or shadow filters inside the copy. WebKit silently drops the WHOLE filter when any feImage falls outside the filter region or the last primitive has zero values (bug 334268): add and remove primitives, never park them. Prove a bend by comparing the rim with the filter on and off in real WebKit (WebKitGTK) — it looked right by eye in v4.5 while the filter was doing nothing. Bars over writing use pull ≤ band ÷ 2.
-- **Guards:** 5
 
 ## Layout
 
@@ -297,21 +281,13 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Rule:** Never move or redraw anything per scroll frame from JavaScript on iPhone if CSS or the compositor can do it. Don't animate filter: blur. Keep the bend's middle as live backdrop, not canvas.
 - **Guards:** 2
 
-### The glass never does heavy work in one go  `lens-never-blocks-scroll`
+### Nothing animates for ever out of sight  `no-endless-animation-out-of-sight`
 
 - **Since:** v4.5
-- **Problem:** First iPhone recording of v4.5: scrolling into the feed, the script froze for 1.7 s and the rim kept showing a stale strip of the page. Each new card was copied in the middle of the flick with its photos as <img decoding=sync>: up to 7 full-size photos a card were fetched (twice the downloads) and decoded on the spot. Test photos were too small and too few to show it.
-- **Fix:** js/liquid-lens.js pump(): the copy is built in small steps a few screens ahead: up to 9 ms at a time while the page is still, one step with a 90 ms pause while it moves. Photos are never loaded for it: small canvases are drawn from photos the page has already shown, after img.decode(). What can't be shown yet (holes) or lined up (Safari's bars sliding) fades the rim to plain clear glass (.yl-out). Positions are read from the copy, so off-screen cards are not laid out to be measured.
-- **Rule:** Test the feed with 60+ ads of six 1200 px photos (harness: HEAVY=1). Lens on and off must fetch the same number of photos and stall for the same time. Never copy a whole card with its photos in one go; a step while the page moves is one box or one already-unpacked photo. A wrong picture in the rim is worse than none.
-- **Guards:** 3
-
-### The bend never switches itself off because frames are slow  `lens-never-judges-by-frame-rate`
-
-- **Since:** v4.5
-- **Problem:** On his iPhone the bend was missing from every frame of the 22 Dec 2026, 20:01 recording (Chrome, Low Power Mode, screen recorder on). A safety rule dropped the lens for the whole visit when scrolling averaged over 42 ms a frame; Low Power Mode holds every page to 30 frames a second and the recorder adds jitter, so the rule fired within about 5 seconds. Every test ran with YA_LENS_KEEP, which turned that rule off, so none of them could show it.
-- **Fix:** js/liquid-lens.js tooSlow(ms, frames) looks only at the lens's own script time (over 14 ms a frame, averaged over 90+ moving frames), and then only rests the bend while the page moves; it is back when the page stops. Nothing is remembered in sessionStorage. js/liquid-glass.js lensSoon starts it with the first card instead of after the page's load event, and ?glass=check prints its state on the screen.
-- **Rule:** Never drop a visual feature because of the time between frames. Test with the site's own safety switches on, at 30 frames a second, by replaying a real recording's scroll and frame times (harness: wk/replay.py). When a phone disagrees with the harness, ask for yaadadz.com/?glass=check.
-- **Guards:** 4
+- **Problem:** The sound bars in the closed AI chat and the spinner at the very end of the feed ran on every page, all the time. An endless animation makes the browser go over its styles on every frame; together they cost more than all the scrolling work.
+- **Fix:** liquid-glass.css: .ai-sheet:not(.open) .v3-bars i has no animation, .home-more-note::before is not shown.
+- **Rule:** An infinite animation must stop when its element is closed or off the screen. Check with document.getAnimations() (harness/anims2.py).
+- **Guards:** 2
 
 ## Posting
 
@@ -360,3 +336,10 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** js/scam-radar.js matches incoming messages on the phone and shows one static warning per thread, dismissible per chat. Normal rental security deposits are not flagged.
 - **Rule:** Only check INCOMING messages; never echo message text into the warning; keep the rental security-deposit case unflagged.
 - **Guards:** 3
+
+## Retired
+
+- `glass-layers-immune-to-child-rules` — Glass layers must not pick up a piece's child rules. Retired: replaced by plain blur (plain-blur-scrolls-smoothly): bending the page behind the bars lagged on his iPhone in every version, and he asked for blur
+- `liquid-lens-rim-bend` — The rim of the glass bends the page behind it, on iPhone too. Retired: replaced by plain blur (plain-blur-scrolls-smoothly): bending the page behind the bars lagged on his iPhone in every version, and he asked for blur
+- `lens-never-blocks-scroll` — The glass never does heavy work in one go. Retired: replaced by plain blur (plain-blur-scrolls-smoothly): bending the page behind the bars lagged on his iPhone in every version, and he asked for blur
+- `lens-never-judges-by-frame-rate` — The bend never switches itself off because frames are slow. Retired: replaced by plain blur (plain-blur-scrolls-smoothly): bending the page behind the bars lagged on his iPhone in every version, and he asked for blur

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "build": 179,
+  "build": 180,
   "release": "v4.5",
   "package": "4.4.0",
   "ledgerIds": [
@@ -29,6 +29,7 @@
     "liquid-glass-preview-opt-in",
     "liquid-lens-rim-bend",
     "listing-scroll-shake",
+    "no-endless-animation-out-of-sight",
     "no-floating-helpers-overlap",
     "no-transition-all-small-controls",
     "notification-popup-to-bell",

@@ -81,7 +81,6 @@ ok(uses.length >= 6 && raw.length === 0, 'every title / parish in markup goes th
 ok(/esc\(headline\(pick\)\)/.test(js), 'the pick headline is escaped too');
 const cleanTitle = new Function(js.match(/function cleanTitle\(t\) \{[^\n]*\}/)[0] + '; return cleanTitle;')();
 ok(cleanTitle('🚙 **2004 NISSAN X-TRAIL – FOR SALE**') === '🚙 2004 NISSAN X-TRAIL – FOR SALE', 'WhatsApp **bold** markers are taken out of titles');
-ok(/webkitOnly/.test(js) && /lg-refract/.test(js) && /perf-lite/.test(js), 'refraction only on Chromium and never on lite phones');
 const fetches = js.match(/fetch\(([^)]*)\)/g) || [];
 ok(!/XMLHttpRequest|supabase/.test(js) && fetches.length === 1 && fetches[0] === "fetch('/gas-prices-data.json')", 'only network call is the same-origin gas file (ads come from what is already loaded)');
 ok(/location\.replace\(location\.pathname \+ '\?ui=classic'\)/.test(js), '"classic design" link at the end of the feed switches over');
@@ -104,26 +103,11 @@ ok(/setMerged\(y < 60 \? false : d > 0\)/.test(js), 'down = merge, up or near th
 ok(/page-detail\.active\) #lgDock/.test(css), 'hidden on the ad page (its own contact bar is there)');
 ok(/kb-open #lgDock/.test(css), 'steps aside while typing');
 
-console.log('\n§LIQUID-GLASS — the bend');
-ok(/feDisplacementMap[\s\S]*feBlend in="rg" in2="b" mode="screen"/.test(js), 'Chromium: three displaced channels recombined (edge dispersion)');
-ok(/saturate\(1[0-9]{2}%\)( brightness\([.0-9]+\))? url\(#lg(Pill|Round|Wide|Circle)\)/.test(css), 'the bend runs after the blur, so the blur never smears it');
-ok(!/lg-lens|lensUpdate/.test(js + css), 'no photo-copy "lens" on iPhone (it made muddy blobs)');
-const scale = n => Number((js.match(new RegExp("f\\('" + n + "', '[a-z]+', ([0-9.]+)\\)")) || [])[1]);
-ok(scale('lgPill') <= 0.08 && scale('lgRound') <= 0.06 && scale('lgCircle') <= 0.2, 'refraction is gentle: bends at the rim without folding text back');
-
-ok(/function bendDraw/.test(js) && !/getImageData|toDataURL/.test(js), 'iPhone bend draws photo strips without reading pixels (photos from other sites still work)');
-ok(/bendOn = !root\.classList\.contains\('lg-refract'\) && !lite/.test(js), 'iPhone bend only where SVG refraction is off, never on lite phones');
-ok(/Math\.pow\(1 - d \/ band, 2\.2\)/.test(js) && /y < H \/ 2 \? y - sv : y \+ sv/.test(js), 'the rim squeezes in what is just outside the glass (outward sampling only adds to the slope, so the picture never folds)');
-ok(/Math\.max\(0, Math\.min\(SH - 1/.test(js) && /Math\.max\(0, Math\.min\(SW - 1/.test(js), 'the bend never reads outside its canvas (Safari draws nothing for that)');
-
 console.log('\n§LIQUID-GLASS — Apple\'s rule: glass for controls, never for content');
 const ruleFor = sel => { const i = css.indexOf(sel); return i < 0 ? '' : css.slice(i, css.indexOf('}', i)); };
-ok(/backdrop-filter: none/.test(ruleFor('html.lg-ui body .ad-card .ad-card-body {')), 'feed card text sits on a photo fade, not glass');
 ok(/backdrop-filter: none !important/.test(ruleFor('html.lg-ui body .v3d-panel.detail-body {')) && /var\(--s-1\)/.test(ruleFor('html.lg-ui body .v3d-panel.detail-body {')), 'the ad sheet is a plain surface, not glass');
 ok(!/lg-pill/.test((js.match(/class="lg-tile-p"[^;]*/) || [''])[0]) && /lg-tile-pr/.test(js), 'prices in the rows are text, not glass labels');
 ok(!/lg-pick-bar/.test(js) && /lg-pick-info/.test(js), 'pick of the day: no glass bar over the photo');
-ok(/var\(--g-blur\)/.test(ruleFor('html.lg-ui .lg-pill, html.lg-ui .lg-circ {')), 'controls use the regular glass material');
-['pill', 'round', 'circle', 'wide'].forEach(n => ok(fs.existsSync(path.join(root, 'img/lg/' + n + '.png')), 'map img/lg/' + n + '.png'));
 
 console.log('\n§LIQUID-GLASS — computers (§9)');
 const deskCss = (css.match(/COMPUTERS AND TABLETS[\s\S]*?\/\* narrower computers and tablets \*\//) || [''])[0];
@@ -166,89 +150,38 @@ ok(tier(iphoneNav) === 'full', 'an iPhone (Safari says 4 cores, no memory figure
 ok(tier({ userAgent: 'Mozilla/5.0 (Linux; Android 12; SM-A125F) Chrome/120 Mobile', hardwareConcurrency: 4, deviceMemory: 2 }) === 'lite', 'a budget Android (4 cores, 2 GB) still gets the light version');
 ok(tier({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131 Mobile', hardwareConcurrency: 8, deviceMemory: 8 }) === 'full', 'a strong Android gets the full version');
 ok(tier(Object.assign({ connection: { saveData: true } }, iphoneNav)) === 'lite' && tier(iphoneNav, '?perf=lite') === 'lite', 'Low Data Mode or ?perf=lite still switch an iPhone to the light version');
-ok(/if \(x >= b0 && x < W - b0\)/.test(js), 'only the rim band is bent strip by strip; the middle is one copy (cheap enough to run while scrolling)');
 
 console.log('\n§LIQUID-GLASS — keeps up with the finger (v4.4.3)');
 ok(/animation-timeline: view\(\)/.test(css) && !/--lg-par/.test(js), 'pick drift runs as a scroll-driven animation, not from JavaScript');
 ok(!/#lgDock\.merged[^{]*\{[^}]*filter: blur/.test(css) && !/filter \.4s ease/.test(css), 'tab bar folds with transform and opacity only (no animated blur, which repaints every frame)');
 ok(/Math\.abs\(d\) < 4\) return;/.test(js), 'the tab bar answers smaller scroll moves');
 
-console.log('\n§LIQUID-GLASS — the material (v4.5)');
-const tgt = (js.match(/function bendTargets\(\) \{[\s\S]*?\n  \}/) || [''])[0];
-ok(tgt && !/'page'\)/.test(tgt) && !/#lgDock/.test(tgt) && !/#lgTop/.test(tgt), 'floating bars never draw a copy of the page inside the glass (it read as a video in the pill)');
-ok(/\.ad-card \.fav-btn/.test(tgt), 'buttons that sit on a photo and move with it still bend that photo (true refraction, no lag)');
-ok(!/window\.addEventListener\('scroll', function \(\) \{ bendSpeed/.test(js) && !/function bendSpeed/.test(js), 'nothing is redrawn while the page scrolls');
-ok(/ad-strip[\s\S]{0,200}gallery-track[\s\S]{0,400}style\.opacity = '0'/.test(js), 'swiping a card\'s photos: its buttons go plain until the photo settles, then bend again');
-const lens = read('js/liquid-lens.js');
-ok(/\.lgx-e::before \{[^}]*padding: 1\.1px; background: linear-gradient\(164deg, var\(--lgx-line\)\)/.test(css), 'a thin line of light round every piece of glass, brightest along the top');
-const lineA = ((css.match(/--lgx-line: ([^;]+);/) || [])[1] || '').match(/[\d.]+(?=\))/g).map(Number);
-ok(Math.max(...lineA) <= .6 && Math.min(...lineA) <= .12, 'and faint like the iPhone dock (measured: about half-bright at the top, almost gone at the sides), not a white outline');
-ok(!/bevel-(pill|rect)/.test(css + js) , 'no painted bevel images any more');
-ok(/\.lgx-r \{[^}]*mask-composite: add/.test(css) && /\.lgx-b \{[^}]*var\(--lgx-body\)/.test(css), 'body and bright rim are separate layers over the page');
-ok(/\.lgx-own \{[^}]*backdrop-filter: none !important; will-change: auto !important/.test(css), 'the frame of our own pieces has no glass of its own (so its layers can see the page behind)');
-ok(!/\.lgd-tiles \{[^}]*will-change/.test(css) && !/\.lgd-tabs \{[^}]*will-change/.test(css), 'no will-change on glass containers (it would cut the layers off from the page)');
-ok(/html\.lg-ui\.lg-tinted \{/.test(css) && /\?glass=tinted\|clear/.test(html) && /ya_glass/.test(html), 'Apple\'s two looks: Clear (default) and Tinted, chosen with ?glass= and remembered');
-ok(/\.lg-bend \{[^}]*z-index: -2/.test(css) && /\.lgx-e \{[^}]*z-index: -1/.test(css), 'the lit edge sits above a bent photo, below the label');
-ok(/#lgDock \.lgx > i\.lgx-t, html\.lg-ui #page-detail \.v3d-cta > i\.lgx-t \{ display: block !important/.test(css) && /--lgx-frost: blur\([\d.]+px\) saturate\(\d+%\) contrast\(\.\d+\) brightness\(\.\d+\)/.test(css), 'the middle of the bar and its tiles is always softly frosted, so labels read over a flyer as well as over a car');
-ok(!/over-words|overWords|elementsFromPoint/.test(js + css), 'and no longer depends on spotting the words behind it (too late while scrolling, blind to words inside a photo)');
-
 console.log('\n§LIQUID-GLASS — nothing overlaps (v4.4.5)');
 ok(/flex: 0 0 150px !important; width: 150px; min-width: 0 !important/.test(css), 'recently viewed cards keep their width (a long title no longer stretches a card and its photo)');
 ok(/host\.insertBefore\(rs, fh\)/.test(js), 'recently viewed sits with the home shelf, above "Everything new" — not between the order chips and the feed');
 ok(/function setDeep/.test(js) && /#lgDock\.deep \.lgd-tiles \{[^}]*opacity: 0/.test(css), 'down in the feed only the tab bar comes back (the gas/Ask tiles stay at the top of home)');
-ok(/--lgx-body: blur\(1\.6px\) saturate\(150%\) brightness\(1\.04\)/.test(css), 'clear glass: barely any blur, colour lifted gently (no neon smears over bright photos)');
 ok(/\.recent-card-title/.test((js.match(/function tidyTitles[\s\S]*?\n  \}/) || [''])[0]), 'WhatsApp ** marks are taken out of recently viewed titles too');
 
-ok(/html\.lg-ui \.lgx > i\.lgx-b, html\.lg-ui \.lgx > i\.lgx-t, html\.lg-ui \.lgx > i\.lgx-r, html\.lg-ui \.lgx > i\.lgx-e \{\s*position: absolute !important/.test(css) && /height: auto !important/.test(css), 'glass layers keep their size even inside pieces that style all their children (the folded capsule)');
-ok(/#lgDock\.merged \.lgd-plus \{ box-shadow/.test(css) && /\.lgd-mini \.lgd-mgas, html\.lg-ui \.lgd-mini \.lgd-mask \{ background: none/.test(css), 'folded capsule: no gold glow bleeding in, no grey bubbles inside');
 
-console.log('\n§LIQUID-LENS — the rim bends the page, on iPhone too (v4.5, from the Marine Workshop lab)');
-const pick = n => { const i = lens.indexOf('function ' + n + '('); let d = 0, j = lens.indexOf('{', i); do { d += lens[j] === '{' ? 1 : lens[j] === '}' ? -1 : 0; j++; } while (d); return lens.slice(i, j); };
-const O = new Function(pick('bend') + pick('rbox') + 'return { bend: bend, rbox: rbox };')();
-ok(O.bend(20, 20, 30) === 0 && O.bend(30, 20, 30) === 0 && O.bend(0, 20, 30) === 30, 'the bend is all in the rim: nothing moves in the middle');
-const look = (b, p) => { let up = true; for (let e = 0; e < b; e += .5) if (e + .5 + O.bend(e + .5, b, p) < e + O.bend(e, b, p) - 1e-9) up = false; return up; };
-ok(!look(20, 30), 'the bar folds the picture back at the very edge, like the iPhone dock');
-ok(look(16, 8), 'the ad page bar stretches writing but never turns it upside down');
-const box = O.rbox(300, 62, 31);
-ok(box(150, 1)[2] === 1 && box(150, 61)[2] === -1 && box(2, 31)[1] > .99 && box(298, 31)[1] < -.99, 'every edge looks inward');
-ok(/Y\.add\(bar, \{ h: 68, r: 34, band: 16, pull: 8 \}\)/.test(js) && /band: 20, pull: 30/.test(js), 'the pieces use those lenses');
-ok(/attachShadow\(\{ mode: KEEP \? 'open' : 'closed' \}\)/.test(lens) && /box\.inert = true/.test(lens) && /aria-hidden/.test(lens), 'the copy is out of reach of page scripts, taps and screen readers');
-ok(/\/\^on\/i\.test\(c\.attributes\[i\]\.name\)/.test(lens), 'copied elements carry no onclick / onerror code');
-ok(/if \(busy\(\) \|\| held\(\)\) \{ tm = setTimeout\(wait, 120\); return; \}/.test(lens) && /while \(k === 1 && !moving && performance\.now\(\) - t0 < 9\)/.test(lens) && /pump\(moving \? 90 : held\(\) \? 40 : 16\)/.test(lens), 'copying goes in small steps: 9 ms at a time while still, one step at a time with a pause while the page moves');
-ok(/if \(moving && g\.copy\.ready && \(waited \+= 1\) < 12\)/.test(lens), 'a whole new copy waits for a still moment, but not for ever');
-ok(/contentVisibility === 'auto'/.test(lens) && /this\.heights = function/.test(lens), 'card heights are followed (off-screen cards change size without a page change)');
-const tooSlow = new Function(lens.match(/function tooSlow\(ms, frames\) \{[^}]*\}/)[0] + 'return tooSlow;')();
-ok(!tooSlow(1.4, 5000) && !tooSlow(9, 5000) && !tooSlow(40, 60) && tooSlow(20, 200), 'the lens judges itself by its own work only, over a few seconds');
-ok(!/gaps\s*[<>]/.test(lens) && !/sessionStorage|stepDown/.test(lens) && !/ya_lens_step/.test(js), 'never by frame rate, never for good: Low Power Mode (30 a second) had switched the bend off on his iPhone');
-ok(/out = \(tired && !resting\) \|\| sliding\(\)/.test(lens), 'a phone it is too much for gets the bend back the moment the page stops');
-ok(/function lensSoon/.test(js) && /#homeGrid \.ad-card img/.test(js), 'it starts with the first card, not after every photo and ad script has loaded');
-ok(/if\(g==='check'\)r\.classList\.add\('lg-check'\)/.test(html) && /contains\('lg-check'\)/.test(js) && /'BEND OFF'/.test(js), '?glass=check says on the screen whether it is bending, and why not');
-ok(/perf-lite/.test(lens) && /prefers-reduced-transparency/.test(lens) && /prefers-contrast: more/.test(lens), 'off for Low Data Mode, reduced transparency and high contrast');
-ok(/html\.lg-ui \.yl, html\.lg-ui \.yl-on > i\.lgx-r \{\s*--m1: linear-gradient\(180deg, #000 0, #000 14px, transparent 20px/.test(css), 'only the rim shows the copy: the middle of the bar is the real page');
-ok(/\.lgd-pane/.test(css) && /#lgDock\.merged \.lgd-pane \{/.test(css) && !/\.lgd-tabs, #lgDock \.lgd-mini, #lgDock \.lgd-tile/.test(js), 'the tab bar and the folded capsule are one piece of glass that changes shape');
-ok(/v3d-cta\.lgx-own \{[\s\S]{0,420}animation-fill-mode: backwards !important/.test(css), 'the ad page bar\'s entrance animation lets go, so its glass can see the page (Chrome)');
-ok(sw.includes("'/js/liquid-lens.js'"), 'lens precached');
-
-console.log('\n§LIQUID-LENS — what his iPhone recordings taught us (22 Dec 2026)');
-const pic = pick('picture');
-ok(!/createElement\('img'\)/.test(lens) && /createElement\('canvas'\)/.test(pic) && !/\.src\s*=/.test(pic), 'the copy never loads a photo (it used to fetch and decode all 7 of every card, mid-scroll: a 1.7 s freeze)');
-ok(!/\.value = /.test(lens) && !/addEventListener\('input'/.test(lens), 'what someone types is never copied');
-ok(/getContextAttributes\(\)\.willReadFrequently/.test(lens), 'iPhones older than iOS 18 keep the plain clear glass');
-ok(/function ready\(n\) \{ return n\.complete && n\.naturalWidth > 0; \}/.test(lens) && /if \(!ready\(e\._o\)\) continue;/.test(lens), 'it only redraws photos the page has already shown');
-ok(/n\.decode \? n\.decode\(\)/.test(lens) && /if \(best\._pic && best\.isConnected\) \{ draw\(best\)/.test(lens), 'a photo is unpacked in the background first, then drawn small, one at a time');
-ok(/willReadFrequently: true/.test(lens), 'as plain bitmaps (a graphics-card canvas would sit outside the bend)');
-ok(/eD\.remove\(\); nD = svgEl\('feMergeNode'/.test(lens) && !/-9, -9, \.01/.test(lens), 'no idle placeholder in the filter: it made WebKit drop the whole filter, so the bar never bent');
-ok(/if \(mode === 'backdrop'\) f\.appendChild\(svgEl\('feGaussianBlur'/.test(lens) && !/setAttribute\('stdDeviation'/.test(lens), 'and no zero-value last step (WebKit bug 334268)');
-ok(/this\.gaps = function/.test(lens) && /classList\.toggle\('yl-out', out\)/.test(lens) && /html\.lg-ui \.yl-out > \.yl \{ opacity: 0/.test(css), 'nothing true to show → plain clear glass, never a wrong picture');
-ok(/animation-duration:1ms!important;animation-delay:-1s!important/.test(lens) && /animation-fill-mode:both!important/.test(lens), 'animations in the copy start finished: at 0 a new card was invisible there for a moment, a dark flash in the rim');
-ok(/function sliding\(\)/.test(lens), 'plain while Safari\'s own bars slide (the page moves without telling scripts)');
-ok(/classList\.contains\('loaded'\)\) \{ imp\(c, 'opacity', '1'\); imp\(c, 'transform', 'none'\); \}/.test(lens), 'photos are copied where their load-in animation ends, not halfway');
-ok(!/this\.(map|gaps|step|prune) = function[\s\S]{0,700}?_o\.getBoundingClientRect/.test(lens), 'positions are read from the copy, so off-screen cards are not laid out just to be measured');
-ok(/--f0: 4px; --f1: 12px/.test(css) && /mask: linear-gradient\(180deg, transparent var\(--f0\), #000 var\(--f1\)/.test(css), 'the frost stops short of the edge, so the bent rim stays bright and clear');
-ok(/\.lgd-tile, html\.lg-ui \.lgd-pane \{ --lgx-body: blur\(1\.3px\)/.test(css) && /function soften/.test(lens), 'folded letters melt into colour in the rim, and the copy is soft wherever the page is');
-ok(/\.ad-card \.ad-card-img::after \{[^}]*height: 188px[^}]*backdrop-filter: blur\(11px\)/.test(css) && !/#homeGrid \.ad-card \.fav-btn, #homeGrid \.ad-card \.ad-contact-btn/.test(js), 'the foot of a card\'s photo is softened behind its title and price: many ads are flyers full of print');
-ok(/if \(Y\.mode === 'backdrop'\) Array\.prototype\.forEach\.call\(dock\.querySelectorAll\('\.lgd-tile'\)/.test(js) && /if \(Y\.mode === 'backdrop' && bar/.test(js) && !/if \(webkitOnly\) return;/.test(js), 'on iPhone one page copy serves the bar; the tiles and the ad page bar are plain glass');
 ok((css.match(/scroll-snap-type: x (proximity|mandatory); scroll-padding: 0 20px/g) || []).length === 2, 'the category and "New in" rows rest at the page margin, not against the edge of the screen');
+
+console.log('\n§LIQUID-GLASS — plain blur that scrolls smoothly (22 Dec 2026: "It\'s still laggy just make it blur")');
+ok(!/feDisplacementMap|drawImage|YaadLens|getContext\(|requestAnimationFrame\(bend/.test(js) && !/url\(#/.test(css) && !/liquid-lens|lg-bend|lg-refract/.test(js + css + html + sw), 'nothing bends, copies or redraws the page behind the bars');
+ok(!fs.existsSync(path.join(root, 'js/liquid-lens.js')) && !fs.existsSync(path.join(root, 'img/lg')), 'and the lens files are gone');
+const blurs = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => /(^|[^-])backdrop-filter:(?!\s*none)/.test(m[2]));
+const floats = /#lgTop|#lgDock \.lgd-(tabs|mini|tile)|#page-detail \.v3d-cta|#ovChat \.(chat-header|chat-composer|chat-input-row|chat-foot|chat-bar)|body > nav|\.lgk-(g|seg|btn)/;
+const stray = blurs.flatMap(m => m[1].split(',')).map(x => x.trim()).filter(x => !floats.test(x) && !/#ovChat/.test(x));
+ok(blurs.length >= 3 && stray.length === 0, 'a live blur only on what floats: header strip, tab bar, tiles, contact bar, chat bars, the computer header' + (stray.length ? ' — not on ' + stray.join(' · ') : ''));
+ok(blurs.every(m => !/mask/.test(m[2])), 'and never with a mask (each one is a second pass on every frame)');
+ok(/html\.lg-ui body \.page :not\(\.v3d-cta\), html\.lg-ui body \.page \*::before, html\.lg-ui body \.page \*::after, html\.lg-ui #lgTop \.lg-circ \{ -webkit-backdrop-filter: none !important; backdrop-filter: none !important; \}/.test(css), 'nothing inside a page blurs, whatever the older style sheets say');
+const moves = ['.lgd-tabs { position', '.lgd-mini { position', '.lgd-plus { position', '.lgd-tiles { position'].map(x => { const r = ruleFor(x); return ((r.match(/transition:([^;}]*)/) || [])[1] || '').split(/,(?![^(]*\))/).map(t => t.trim().split(' ')[0]); });
+ok(moves.every(t => t.length && t.every(x => ['transform', 'opacity', 'visibility'].includes(x))), 'the bar folds with transform and opacity only, which the phone runs by itself');
+const lin = v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }, lum = c => .2126 * lin(c[0]) + .7152 * lin(c[1]) + .0722 * lin(c[2]);
+const tint = css.match(/--g-tint: rgba\((\d+),(\d+),(\d+),([.\d]+)\)/).slice(1).map(Number), paper = [0, 1, 2].map(i => { const v = 255 * (1 - tint[3]) + tint[i] * tint[3]; return v + (255 - v) * .06; });
+ok(1.05 / (lum(paper) + .05) >= 4.5, 'white labels read on the bar even over a white flyer (' + (1.05 / (lum(paper) + .05)).toFixed(1) + ' to 1)');
+ok(/\.ai-sheet:not\(\.open\) \.v3-bars i \{ animation: none; \}/.test(css) && /\.home-more-note::before \{ display: none; \}/.test(css), 'nothing animates for ever out of sight (it cost more than all the scrolling work together)');
+ok(/Date\.now\(\) - feedT > 800/.test(js) && !/MutationObserver\(glassSoon\)/.test(js), 'the page is not measured on every frame of a scroll');
+ok(/rgba\(3,12,16,\.8\) 50%, rgba\(3,12,16,\.94\) 100%/.test(css), 'titles on photos sit on a dark foot (many ads are flyers full of print), no blur needed');
 
 console.log('\n§LIQUID-GLASS — the pick never shouts gibberish');
 ok(headline({ title: 'Honda Stream RSZ', desc: 'PliumNarto 70 real. Push start' }) === 'Honda Stream RSZ', 'noise from a pasted description falls back to the title');
@@ -260,7 +193,6 @@ const iL = html.indexOf('src="js/liquid-glass.js"'), iB = html.indexOf('src="js/
 ok(iL > iD && iL < iB, 'loads after dock.js and before boot.js (so the renderHome hook is in place)');
 ok(html.indexOf('href="liquid-glass.css"') > html.indexOf('href="motion.css"'), 'stylesheet loads after motion.css');
 ok(sw.includes("'/liquid-glass.css'") && sw.includes("'/js/liquid-glass.js'"), 'both files precached');
-['pill', 'round', 'circle'].forEach(n => ok(fs.existsSync(path.join(root, 'img/lg/' + n + '.png')), 'displacement map img/lg/' + n + '.png exists'));
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
