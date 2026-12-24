@@ -1648,6 +1648,38 @@
           "text": "every button that names a function"
         }
       ]
+    },
+    {
+      "id": "a-click-on-a-car-opens-it",
+      "status": "active",
+      "since": "v5.1",
+      "area": "Home page",
+      "title": "A quick click on a car did nothing but show it big",
+      "problem": "On a computer, a click opened a car only if the mouse had already rested on it for 0.17 seconds. A quicker click, or a finger on a touch screen, just put it on show beside the list, and the owner reported the home page as stuck. At his own window (1525 by 826) the scrollbar also took the 9 pixels the third car across needed, and on a very wide screen only one fitted.",
+      "fix": "js/v5.js: a click or a tap opens the car at once, and pointing still shows it big. The big car keeps up with the list once its own tile has scrolled away. The second half of a double-click is dropped. v5.css: the list takes three across from 196px each, and the big photo never takes more than 54% of the content's own width.",
+      "rule": "One click does the thing. Try every main control with a quick click, a slow click and a finger, at the window sizes people really have (screen minus scrollbar).",
+      "guards": [
+        {
+          "type": "contains",
+          "file": "js/v5.js",
+          "text": "went = e.timeStamp; open(id); return;"
+        },
+        {
+          "type": "contains",
+          "file": "js/v5.js",
+          "text": "function keepUp()"
+        },
+        {
+          "type": "contains",
+          "file": "v5.css",
+          "text": "minmax(max(196px,25%),1fr)"
+        },
+        {
+          "type": "contains",
+          "file": "tools/test-v5-browser.js",
+          "text": "one quick click on a car opens it"
+        }
+      ]
     }
   ]
 }

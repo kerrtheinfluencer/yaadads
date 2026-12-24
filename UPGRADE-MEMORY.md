@@ -3,9 +3,9 @@
 Everything this site has already fixed, and the guards that stop an update from bringing it back.
 Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js docs` — edit the ledger, not this file.
 
-**High-water mark:** build 184 · release v5.1 · package 5.1.0. The site never goes below these.
+**High-water mark:** build 185 · release v5.1 · package 5.1.0. The site never goes below these.
 
-53 active memories, 179 guards, 4 retired.
+54 active memories, 183 guards, 4 retired.
 
 ## Accessibility
 
@@ -150,6 +150,16 @@ Generated from `upgrade-memory/ledger.json` by `node tools/upgrade-memory.js doc
 - **Fix:** The headline only uses 87, 90, diesel and ULSD, and drops a figure that is less than half or more than double the week before.
 - **Rule:** A headline about prices never rests on a single figure nobody checked.
 - **Guards:** 1
+
+## Home page
+
+### A quick click on a car did nothing but show it big  `a-click-on-a-car-opens-it`
+
+- **Since:** v5.1
+- **Problem:** On a computer, a click opened a car only if the mouse had already rested on it for 0.17 seconds. A quicker click, or a finger on a touch screen, just put it on show beside the list, and the owner reported the home page as stuck. At his own window (1525 by 826) the scrollbar also took the 9 pixels the third car across needed, and on a very wide screen only one fitted.
+- **Fix:** js/v5.js: a click or a tap opens the car at once, and pointing still shows it big. The big car keeps up with the list once its own tile has scrolled away. The second half of a double-click is dropped. v5.css: the list takes three across from 196px each, and the big photo never takes more than 54% of the content's own width.
+- **Rule:** One click does the thing. Try every main control with a quick click, a slow click and a finger, at the window sizes people really have (screen minus scrollbar).
+- **Guards:** 4
 
 ## Layout
 

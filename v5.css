@@ -185,7 +185,7 @@ input[type=checkbox]{accent-color:var(--ok);width:18px;height:18px}
 .v5-panel-f .v5-btn:first-child:not(:last-child){flex:none}
 
 /* ── 5. home: the car on show and the wall ── */
-.v5-home{display:grid;grid-template-columns:var(--stage) minmax(0,1fr);gap:28px;align-items:start;padding:132px var(--side) 72px;--stage:clamp(480px,calc((100dvh - 386px)*1.7778),52vw)}
+.v5-home{display:grid;grid-template-columns:var(--stage) minmax(0,1fr);gap:28px;align-items:start;padding:132px var(--side) 72px;--stage:clamp(480px,calc((100dvh - 386px)*1.7778),calc((100vw - 2*var(--side))*.54))}
 .v5-stage{position:sticky;top:132px;min-width:0}
 .v5-show{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:22px;overflow:hidden;background:var(--fill);box-shadow:var(--shade)}
 .v5-show>button.pic{position:absolute;inset:0;width:100%;height:100%;cursor:zoom-in}
@@ -214,7 +214,7 @@ input[type=checkbox]{accent-color:var(--ok);width:18px;height:18px}
 .v5-wallw{min-width:0}
 .v5-note{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:0 0 16px;min-height:38px}
 .v5-note h2{margin-right:auto}
-.v5-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:18px 16px}
+.v5-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(196px,25%),1fr));gap:18px 16px}   /* 196: still three across on a laptop once the scrollbar has had its share. 25%: never four */
 @media (min-width:1000px) and (max-width:1180px){#v5Wall{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .v5-also{grid-column:1/-1;margin-top:14px}
 .v5-tile{position:relative;min-width:0;text-align:left}
@@ -323,7 +323,7 @@ html[data-mode=night] .v5-av .v5-dot.plain{box-shadow:0 0 0 2.5px var(--g2)}
 }
 @media (min-width:1000px) and (max-width:1339px){.v5-row2 .v5-filters .v5-fw:not(.v5-all):not(:last-child){display:none}.v5-row2 .v5-all{display:block}}
 @media (min-width:1000px) and (max-height:719px){
-  .v5-home{--stage:clamp(440px,calc((100dvh - 312px)*1.7778),52vw)}
+  .v5-home{--stage:clamp(440px,calc((100dvh - 312px)*1.7778),calc((100vw - 2*var(--side))*.54))}
   .v5-strip{display:none}
 }
 @media (min-width:1000px) and (max-width:1240px){.v5-bar{gap:18px}.v5-l{gap:18px}.v5-l .v5-lk+.v5-lk{display:none}.v5-tab{padding:0 12px}}
@@ -1166,7 +1166,7 @@ html[data-mode=night] .v5-bars{--mark:#22a892}
 @media print{.v5-top,.v5-dock,.v5-ad-bar,.v5-like,footer,.seo-about{display:none!important}}
 
 /* ── the first paint, and the older design ── */
-.v5-boot{display:grid;grid-template-columns:var(--stage) minmax(0,1fr);gap:28px;padding:132px var(--side) 72px;--stage:clamp(480px,calc((100dvh - 386px)*1.7778),52vw)}
+.v5-boot{display:grid;grid-template-columns:var(--stage) minmax(0,1fr);gap:28px;padding:132px var(--side) 72px;--stage:clamp(480px,calc((100dvh - 386px)*1.7778),calc((100vw - 2*var(--side))*.54))}
 .v5-boot .l.a{height:30px;width:54%;margin-top:26px}.v5-boot .l.b{width:38%}
 @media (max-width:999px){.v5-boot{display:block;padding:2px var(--side)}.v5-boot .v5-stage{position:static;margin-bottom:26px}.v5-boot .v5-show{aspect-ratio:4/3}.v5-boot .v5-wall{--shape:4/3}}
 @media (max-width:999px){.v5-page .v5-top{display:block!important;padding-bottom:8px}.v5-page .v5-search{display:none}.v5-page .v5-r .v5-btn{min-height:42px;padding:0 16px;margin-left:4px}.v5-page .v5-r{margin-right:0}.v5-page .v5-gal-b>a{display:none}.v5-page .v5-gal-b{top:12px}.v5-page .v5-gal-t{border-radius:26px;margin:0 10px}.v5-page .v5-gal-n{right:26px}}

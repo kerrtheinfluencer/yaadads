@@ -15,6 +15,8 @@ Your account now says how often each of your ads was seen, how many of those wer
 - Fixed: "Copy the link", on the last screen after you post an ad, copies the link now
 - Fixed: blank gaps on ad pages where there was no advert to show
 - Easier: on a computer the gas map opens on the whole island
+- Fixed: on a computer one click on a car opens it. A quick click only showed it big, and the page looked stuck
+- Better: on a laptop there are three cars across, and the big one keeps up as you scroll
 
 ## ✨ v5.0 — A whole new Yaad Adz (Dec 23, 2026)
 

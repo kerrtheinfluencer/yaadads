@@ -8,7 +8,7 @@
  *  - Everything else → Network First with cache fallback
  */
 
-const CACHE_VERSION  = 'yaadadz-v184'; // bump this with every update
+const CACHE_VERSION  = 'yaadadz-v185'; // bump this with every update
 const STATIC_CACHE   = CACHE_VERSION + '-static';
 const PAGES_CACHE    = CACHE_VERSION + '-pages';
 
@@ -57,9 +57,9 @@ const PRECACHE_URLS = [
    so without the fingerprint the first visit after an update paired a new page with old files
    (23 Dec 2026: a laptop with files from the 17th showed a page with no styling at all). */
 const FILE_V = {
-  "/v5.css": "03e28463",
+  "/v5.css": "6be89cd7",
   "/v5-gas.css": "899860c3",
-  "/js/build.js": "5718bd3a",
+  "/js/build.js": "f18a5d97",
   "/js/track.js": "d0d3d970",
   "/js/core.js": "cd00c845",
   "/js/scam-radar.js": "ebf1e1cf",
@@ -78,10 +78,10 @@ const FILE_V = {
   "/js/widgets-pwa.js": "aacd4c46",
   "/js/for-you.js": "9948ecf0",
   "/js/v3-screens.js": "59d8f236",
-  "/js/site-updates.js": "6267a503",
+  "/js/site-updates.js": "7726dfb1",
   "/js/v5-kit.js": "71a072c7",
   "/js/v5-ad.js": "ac2f1791",
-  "/js/v5.js": "e2dd9c0b",
+  "/js/v5.js": "c657ee0f",
   "/js/v5-app.js": "f78f62ab",
   "/js/v5-page.js": "0908a688",
   "/js/boot.js": "ac1bc190"

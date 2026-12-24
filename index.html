@@ -7,7 +7,7 @@
 <!-- §HOME-VIEW: stamp the saved listing layout on <html> before the first paint,
      so a returning visitor who chose Grid never sees a flash of Single.
      Kept inline + tiny; js/search-ai.js §HOME-VIEW owns the logic after boot. -->
-<script src="js/build.js?v=5718bd3a"></script>
+<script src="js/build.js?v=f18a5d97"></script>
 <script>
 try {
   var _hv = localStorage.getItem('ya_home_view');
@@ -203,6 +203,7 @@ try {
 <!-- black-translucent lets the app draw under the status bar (full bleed) -->
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Yaad Adz">
+<link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="https://fav.farm/🇯🇲">
 
 <!-- iOS splash screens — covers the most common iPhone/iPad sizes.
@@ -272,7 +273,7 @@ var dark=!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matche
 <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" id="v5First" media="(max-width:999px)" href="https://cquwshpsfybvgqodbxsf.supabase.co/storage/v1/render/image/public/ad-images/da84e67c-9f8b-442f-afa9-6539c3f6a479/1797984626023_otufq8.jpg?width=860&amp;resize=contain&amp;quality=74" fetchpriority="high">
 <link rel="preload" as="image" id="v5FirstD" media="(min-width:1000px)" href="https://cquwshpsfybvgqodbxsf.supabase.co/storage/v1/render/image/public/ad-images/da84e67c-9f8b-442f-afa9-6539c3f6a479/1797984626023_otufq8.jpg?width=1280&amp;resize=contain&amp;quality=76" fetchpriority="high">
-<link rel="stylesheet" href="v5.css?v=03e28463" id="v5css">
+<link rel="stylesheet" href="v5.css?v=6be89cd7" id="v5css">
 <script>/* the v4.5 design, only for people who asked to keep it */
 if(window.YA_OLD){document.getElementById('v5css').remove();document.write('<style>#v5Glow,#v5Top,#v5Home{display:none!important}</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,800;1,9..144,700;1,9..144,800&family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap"><link rel="stylesheet" href="style.css?v=eb0ff4b8"><link rel="stylesheet" href="ad-feedback.css?v=252005d1"><link rel="stylesheet" href="ad-report.css?v=4480df89"><link rel="stylesheet" href="v3-glass.css?v=fa6828ce"><link rel="stylesheet" href="smooth.css?v=4880ac7e"><link rel="stylesheet" href="hybrid.css?v=01c04c07"><link rel="stylesheet" href="motion.css?v=744faa89"><link rel="stylesheet" href="liquid-glass.css?v=3f9570b7">');}</script>
 
@@ -1284,7 +1285,7 @@ function v3HeroSearch(e){
 <script src="js/for-you.js?v=9948ecf0" defer></script>
 <script>if(window.YA_OLD)document.write('<script src="js/v3-home.js?v=7ca30b1c" defer><\/script>')</script>
 <script src="js/v3-screens.js?v=59d8f236" defer></script>
-<script src="js/site-updates.js?v=6267a503" defer></script>
+<script src="js/site-updates.js?v=7726dfb1" defer></script>
 <script>if(window.YA_OLD)document.write('<script src="js/smooth.js?v=8a3e7eff" defer><\/script>')</script>
 <script>if(window.YA_OLD)document.write('<script src="js/dock.js?v=521d3fd4" defer><\/script>')</script>
 <!-- §LIQUID-GLASS — v4.4 default design (yaadadz.com/?ui=classic keeps the previous one). Delete this line, the liquid-glass.css link and the switch in <head> to remove it. -->
@@ -1292,7 +1293,7 @@ function v3HeroSearch(e){
 <!-- §V5 — the design everyone sees. Shared helpers, the ad page, home, then the other screens. -->
 <script src="js/v5-kit.js?v=71a072c7" defer></script>
 <script src="js/v5-ad.js?v=ac2f1791" defer></script>
-<script src="js/v5.js?v=e2dd9c0b" defer></script>
+<script src="js/v5.js?v=c657ee0f" defer></script>
 <script src="js/v5-app.js?v=f78f62ab" defer></script>
 <script src="js/boot.js?v=ac1bc190" defer></script>
 <!-- ── REFERRAL ENV BINDINGS ── -->

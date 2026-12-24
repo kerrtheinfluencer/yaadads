@@ -51,6 +51,7 @@ async function page(cdpPort, base, o) {
   await send('Page.enable'); await send('Runtime.enable'); await send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
   await send('Network.enable'); await send('Network.setBypassServiceWorker', { bypass: true });
   await send('Emulation.setDeviceMetricsOverride', { width: o.w || 1366, height: o.h || 768, deviceScaleFactor: 1, mobile: !!o.phone });
+  if (o.touch) await send('Emulation.setTouchEmulationEnabled', { enabled: true });                    // a laptop with a touch screen
   if (o.phone) { await send('Emulation.setTouchEmulationEnabled', { enabled: true }); await send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36' }); }
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: o.night ? 'dark' : 'light' }] });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: "try{localStorage.setItem('ya_visits','1')}catch(e){}" + (o.init || '') });
@@ -64,6 +65,8 @@ async function page(cdpPort, base, o) {
   /* a finger: [[x,y],[x,y],…], or two fingers with [[[x,y],[x,y]],…] */
   p.touch = async (path, ms = 12) => { const at = q => (Array.isArray(q[0]) ? q : [q]).map(([x, y], i) => ({ x, y, id: i })); await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(path[0]) }); for (const q of path.slice(1)) { await sleep(ms); await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(q) }); } await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
   p.tap = async sel => { const b = await p.box(sel); await p.touch([[b.x + b.w / 2, b.y + b.h / 2]]); };
+  /* a mouse: p.mouse(x, y) points at a place, p.mouse(x, y, 1) clicks there at once, 2 is a double-click */
+  p.mouse = async (x, y, clicks = 0) => { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }); for (let n = 1; n <= clicks; n++) for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: n }); };
   p.box = sel => p.eval('(()=>{const e=' + (sel.startsWith('(') ? sel : 'document.querySelector(' + JSON.stringify(sel) + ')') + ';if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()');
   p.close = () => { try { ws.close(); } catch (e) {} };
   return p;

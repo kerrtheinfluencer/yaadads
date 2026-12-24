@@ -636,7 +636,9 @@
   }
 
   /* ── 15. wiring ── */
-  var hov = 0;
+  var hov = 0, over = '', went = -1e4;
+  /* the second half of a double-click must not press whatever is under the mouse on the page that just opened */
+  document.addEventListener('click', function (e) { if (e.isTrusted && e.detail > 1 && e.timeStamp - went < 700) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t.closest) return; var x;
     if ((x = t.closest('[data-v5-mode]'))) { setLook(mode() === 'night' ? 'day' : 'night'); return; }
@@ -649,7 +651,9 @@
     if ((x = t.closest('#v5Home [data-fav]'))) { fav(x.closest('[data-ad]').getAttribute('data-ad')); return; }
     if ((x = t.closest('#v5Home [data-shot]'))) { S.shot = +x.getAttribute('data-shot'); Array.prototype.forEach.call(x.parentNode.children, function (b, j) { b.setAttribute('aria-pressed', String(j === S.shot)); }); photo(adById(S.show), S.shot); return; }
     if ((x = t.closest('#v5Home [data-act]'))) { act(x.getAttribute('data-act'), x.closest('[data-ad]').getAttribute('data-ad')); return; }
-    if ((x = t.closest('#v5Home .go'))) { var id = x.closest('[data-ad]').getAttribute('data-ad'); if (desk() && String(S.show) !== id) { clearTimeout(hov); put2(id); } else open(id); return; }
+    if ((x = t.closest('#v5Home .go'))) {                              // one click or tap opens a car. Until build 184 a quick one only put it on show, and the page looked stuck
+      var id = x.closest('[data-ad]').getAttribute('data-ad'); clearTimeout(hov); if (desk()) put2(id); went = e.timeStamp; open(id); return;
+    }
     if ((x = t.closest('#v5Sug [data-q]'))) { find(x.getAttribute('data-q')); return; }
     if ((x = t.closest('#v5Sug [data-open]'))) { var o = x.getAttribute('data-open'); closeSug(true); open(o); return; }
     if ((x = t.closest('#v5Sug [data-ask]'))) { var q = x.getAttribute('data-ask'); closeSug(true); ask(q); return; }
@@ -659,9 +663,19 @@
     closePanels(false); clearFilters(); S.shelf = id; if (S.sort === 'best' && !S.words.length) S.sort = 'newest'; draw({ first: true }); scrollTo({ top: 0, behavior: 'auto' }); ga('shelf', { name: id });
   }
   document.addEventListener('pointerover', function (e) {
-    if (e.pointerType !== 'mouse' || !desk() || !e.target.closest) return; clearTimeout(hov);
-    var t = e.target.closest('#v5Wall .v5-tile'); if (!t) return; var id = t.getAttribute('data-ad'); if (id !== String(S.show)) hov = setTimeout(function () { put2(id); }, 170);
+    if (e.pointerType !== 'mouse' || !desk() || !e.target.closest) return;
+    var t = e.target.closest('#v5Wall .v5-tile'), id = t ? t.getAttribute('data-ad') : ''; if (id && id === over) return;      // still on the same car: the wait runs on
+    clearTimeout(hov); over = id; if (id && id !== String(S.show)) hov = setTimeout(function () { put2(id); }, 170);
   });
+  document.addEventListener('pointerout', function (e) { if (!e.relatedTarget) { clearTimeout(hov); over = ''; } });
+  /* the big car keeps up with the list: once its own tile has gone off the screen, the first one in view takes its place */
+  var kt = 0;
+  addEventListener('scroll', function () { if (!desk()) return; clearTimeout(kt); kt = setTimeout(keepUp, 160); }, { passive: true });
+  function keepUp() {
+    if (!desk() || over || sheet || panel || !document.querySelector('#page-home.active')) return;                              // a mouse resting on the list has chosen its own
+    var t = document.querySelectorAll('#v5Wall .v5-tile'), on = document.querySelector('#v5Wall .v5-tile.on'), r = on && on.getBoundingClientRect(); if (r && r.bottom > 160 && r.top < innerHeight - 30) return;
+    for (var i = 0; i < t.length; i++) { r = t[i].getBoundingClientRect(); var m = r.top + r.height / 2; if (m > 132 && m < innerHeight) { put2(t[i].getAttribute('data-ad')); return; } }      // 132: under the two bars
+  }
   document.addEventListener('focusin', function (e) { if (!desk() || !e.target.closest) return; var t = e.target.closest('#v5Wall .v5-tile'); if (t && e.target.matches(':focus-visible')) put2(t.getAttribute('data-ad')); });
   document.addEventListener('keydown', function (e) {
     var a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
